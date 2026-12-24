@@ -1,72 +1,105 @@
 <!DOCTYPE html>
-<html lang="hi">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tournaments</title>
-</head>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Tournaments</title></head>
 <body>
-<h1>🏆 Tournaments</h1>
-<p>Entry बिल्कुल free है।</p>
-<div id="box">Loading...</div>
-<section><h2>🥇 Overall leaderboard</h2><div id="board"></div></section>
-<section id="support">
-  <h2>💛 Stream को support करो</h2>
-  <p>ये पूरी तरह आपकी मर्ज़ी है। इससे join, points या इनाम पर कोई फ़र्क नहीं पड़ता।</p>
-  <img src="qr.png" alt="UPI QR code" onerror="document.getElementById('support').remove()">
-</section>
+<header><b>SB</b><div><h1>SpyBoy Tournaments</h1>FF + MCPE | Free entry</div></header>
+<div id="me" class="card"></div>
+<div id="nav"></div>
+<main id="matches">Loading...</main>
+<div id="leaders"></div>
+<div id="wallet"></div>
+<div id="sponsor"></div>
 <script type="module">
-import { auth, db, A, F, el, fail, watch } from "./app.js?v=2";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs } from "./app.js?v=3";
+tabs([["matches","🎮 Matches"],["leaders","🏆 Leaders"],["wallet","💰 Wallet"],["sponsor","🤝 Sponsor"]]);
+let user = null, me = null, matches = [], stops = [], mine = [], first = true;
+const col = (...p) => F.collection(db, ...p), ref = (...p) => F.doc(db, ...p);
+const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
+const row = (a, b) => add(el("div", null, { className: "row" }), el("span", a), el("b", b));
 
-await auth.authStateReady();
-if (!auth.currentUser) await A.signInAnonymously(auth).catch(fail);
+const bell = btn("🔔 Match notification चालू करो", async () => {
+  if (!("Notification" in window)) return alert("इस browser में notification नहीं चलती");
+  if (await Notification.requestPermission() === "granted") { await navigator.serviceWorker.register("sw.js"); alert("चालू हो गई"); }
+});
 
-function leaderboard(players) {
-  const total = new Map();
-  for (const p of players) {
-    const old = total.get(p.id);
-    total.set(p.id, { tag: p.tag, points: p.points + (old?.points || 0) });
+function profile() {
+  const box = $("me"); box.replaceChildren();
+  if (!user) return add(box, btn("Google से login करो", login), bell);
+  if (!me) {
+    const tag = input("अपना gamertag लिखो"); tag.maxLength = 20;
+    return add(box, tag, btn("Profile बनाओ", () => F.setDoc(ref("users", user.uid), { tag: tag.value.trim(), points: 0 }).catch(fail)));
   }
-  const top = [...total.values()].sort((a, b) => b.points - a.points).slice(0, 10);
-  document.getElementById("board").replaceChildren(...top.map((p, i) => {
-    const row = el("div", null, { className: "row" });
-    row.append(el("span", `${i + 1}. ${p.tag}`), el("b", `${p.points} pts`));
-    return row;
-  }));
+  add(box, row("👤 " + me.tag, "⭐ " + me.points + " points"), bell, btn("Logout", () => A.signOut(auth)));
 }
 
-watch(document.getElementById("box"), (card, id, t, keep) => {
-  const form = el("div"), status = el("p");
-  const room = el("div", null, { className: "room", hidden: true });
-  const input = el("input", null, { placeholder: "अपना gamertag लिखो", maxLength: 20 });
-  const button = el("button", "Join tournament");
-  button.onclick = async () => {
-    const tag = input.value.trim();
-    if (tag.length < 3) return alert("Gamertag कम से कम 3 अक्षर का होना चाहिए");
-    button.disabled = true;
-    await F.setDoc(F.doc(db, "tournaments", id, "players", auth.currentUser.uid),
-      { tag, points: 0, joinedAt: F.serverTimestamp() }).catch(fail);
-    button.disabled = false;
-  };
-  form.append(input, button);
-  card.append(form, status, room);
-  let stopRoom;
-  keep(() => stopRoom?.());
-  return {
-    list: players => {
-      const me = players.find(p => p.id === auth.currentUser?.uid);
-      const full = t.max && players.length >= t.max;
-      form.hidden = !!me || !t.open || full;
-      status.textContent = me ? "✅ तुम join हो चुके हो" : !t.open ? "Registration बंद है" : full ? "सारे slots भर गए" : "";
-      room.hidden = !me;
-      if (me && !me.pending && !stopRoom) {
-        stopRoom = F.onSnapshot(F.doc(db, "tournaments", id, "private", "room"),
-          s => room.textContent = "🔑 " + (s.data()?.info || "Room details जल्दी आएँगे"),
-          () => room.hidden = true);
-      }
-    }
-  };
-}, leaderboard);
+function render() {
+  stops.forEach(s => s()); stops = [];
+  $("matches").replaceChildren(...matches.map(t => {
+    const count = el("h3"), list = el("div"), status = el("p"), room = el("div", null, { className: "room", hidden: true });
+    const join = btn("⚔️ Join match", () => me
+      ? F.setDoc(ref("tournaments", t.id, "players", user.uid), { tag: me.tag, joinedAt: F.serverTimestamp() }).catch(fail)
+      : alert("पहले login करके profile बनाओ"));
+    join.className = "go"; join.hidden = true;
+    const box = card(t.photo && el("img", null, { src: t.photo, alt: t.name }), el("h2", t.name),
+      el("p", `🎮 ${t.game}  📅 ${t.date}`), el("p", `🏆 Prize: ${t.prize || 0} points`),
+      t.sponsor && el("p", "🤝 Sponsored by " + t.sponsor), el("p", t.details), link("▶ Video / Live", t.link),
+      t.winner && el("h3", "👑 Winner: " + t.winner), status, join, room, count, list);
+    let stopRoom;
+    stops.push(() => stopRoom?.());
+    stops.push(F.onSnapshot(col("tournaments", t.id, "players"), { includeMetadataChanges: true }, s => {
+      const my = s.docs.find(d => d.id === user?.uid), full = t.max && s.size >= t.max;
+      join.hidden = !!my || !t.open || full;
+      status.textContent = my ? "✅ तुम join हो" : !t.open ? "Registration बंद है" : full ? "Slots भर गए" : "";
+      room.hidden = !my;
+      count.textContent = `Joined: ${s.size}${t.max ? " / " + t.max : ""}`;
+      list.replaceChildren(...s.docs.map((d, i) => row(`${i + 1}. ${d.data().tag}`, "")));
+      if (my && !my.metadata.hasPendingWrites && !stopRoom) stopRoom = F.onSnapshot(ref("tournaments", t.id, "private", "room"),
+        r => room.textContent = "🔑 " + (r.data()?.info || "Room details जल्दी आएँगे"), () => room.hidden = true);
+    }, fail));
+    return box;
+  }));
+  if (!matches.length) $("matches").textContent = "जल्द नया match आएगा।";
+}
+
+function wallet() {
+  if (!me) return $("wallet").replaceChildren(card(el("p", "Wallet देखने के लिए login करो।")));
+  const points = input("कितने points redeem करने हैं", "number"), upi = input("अपनी UPI ID");
+  $("wallet").replaceChildren(card(el("h2", "⭐ " + me.points + " points"),
+    el("p", "Points सिर्फ़ जीतने पर मिलते हैं। 18 से कम हो तो parents की UPI ID दो।"), points, upi,
+    btn("Redeem request भेजो", () => {
+      const n = Number(points.value);
+      if (!Number.isInteger(n) || n < 1 || n > me.points || !upi.value.includes("@")) return alert("Points या UPI ID गलत है");
+      F.addDoc(col("redeems"), { uid: user.uid, tag: me.tag, points: n, upi: upi.value.trim(), status: "pending" }).then(() => alert("Request भेज दी"), fail);
+    }),
+    ...mine.map(r => row(r.points + " points", r.status))));
+}
+
+const fields = ["आपका नाम","YouTube channel का नाम","आपका email","Sponsor amount (₹)","किस तरह का tournament / promotion चाहिए"].map(p => input(p));
+add($("sponsor"), card(el("h2", "🤝 Tournament sponsor करो"), ...fields, btn("भेजो", () => {
+  if (!user) return login();
+  const [name, channel, email, budget, message] = fields.map(f => f.value.trim());
+  if (!name || !channel || !email.includes("@")) return alert("नाम, channel और email भरो");
+  F.addDoc(col("sponsors"), { name, channel, email, budget, message }).then(() => { fields.forEach(f => f.value = ""); alert("मिल गया, email पर जवाब आएगा"); }, fail);
+})));
+
+F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), async s => {
+  matches = s.docs.map(d => ({ id: d.id, ...d.data() })); render();
+  const fresh = !first && s.docChanges().find(c => c.type === "added");
+  first = false;
+  if (fresh && window.Notification?.permission === "granted")
+    (await navigator.serviceWorker.register("sw.js")).showNotification("नया match 🎮", { body: fresh.doc.data().name });
+}, fail);
+F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc"), F.limit(20)), s =>
+  $("leaders").replaceChildren(card(el("h2", "🏆 Leaderboard"), ...s.docs.map((d, i) => row(`${["🥇","🥈","🥉"][i] || i + 1 + "."} ${d.data().tag}`, d.data().points)))), fail);
+
+let offMe, offMine;
+A.onAuthStateChanged(auth, u => {
+  offMe?.(); offMine?.(); me = null; mine = [];
+  user = u && !u.isAnonymous ? u : null;
+  const update = () => { profile(); wallet(); render(); };
+  update();
+  if (!user) return;
+  offMe = F.onSnapshot(ref("users", user.uid), d => { me = d.data() || null; update(); }, fail);
+  offMine = F.onSnapshot(F.query(col("redeems"), F.where("uid", "==", user.uid)), s => { mine = s.docs.map(d => d.data()); wallet(); }, fail);
+});
 </script>
-</body>
-</html>
+</body></html>

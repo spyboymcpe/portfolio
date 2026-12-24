@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email in ['ytspyboy@gmail.com'];
+    }
+    function signedIn() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function goodTag() {
+      return request.resource.data.tag is string && request.resource.data.tag.size() >= 3 && request.resource.data.tag.size() <= 20;
+    }
+    match /users/{uid} {
+      allow read: if true;
+      allow create: if signedIn() && request.auth.uid == uid && goodTag()
+        && request.resource.data.keys().hasOnly(['tag', 'points']) && request.resource.data.points == 0;
+      allow update: if isAdmin();
+    }
+    match /tournaments/{t} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /private/{doc} {
+        allow write: if isAdmin();
+        allow read: if isAdmin() || (signedIn()
+          && exists(/databases/$(database)/documents/tournaments/$(t)/players/$(request.auth.uid)));
+      }
+      match /players/{uid} {
+        allow read: if true;
+        allow create: if signedIn() && request.auth.uid == uid
+          && get(/databases/$(database)/documents/tournaments/$(t)).data.open == true
+          && request.resource.data.keys().hasOnly(['tag', 'joinedAt'])
+          && request.resource.data.tag == get(/databases/$(database)/documents/users/$(uid)).data.tag;
+        allow update, delete: if isAdmin();
+      }
+    }
+    match /redeems/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'tag', 'points', 'upi', 'status'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.points is int && request.resource.data.points > 0
+        && request.resource.data.points <= get(/databases/$(database)/documents/users/$(request.auth.uid)).data.points;
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+    match /sponsors/{id} {
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['name', 'channel', 'email', 'budget', 'message']);
+      allow read, delete: if isAdmin();
+    }
+  }
+}
