@@ -1,19 +1,46 @@
 <!DOCTYPE html>
+<html lang="hi">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tournament</title>
-<style>
-  body { background: linear-gradient(#0f172a, #581c87) fixed; color: white; font-family: sans-serif; text-align: center; padding: 30px 16px; }
-  a { display: block; background: orange; color: black; padding: 14px; border-radius: 30px; }
-  table { width: 100%; }
-  td, th { background: #1e293b; padding: 10px; }
-</style>
-<h1>Minecraft Tournament</h1>
-<p>Date: jald aayegi | Entry: FREE</p>
-<a <a href="https://docs.google.com/forms/d/e/1FAIpQLSeJy4defLUq-pypDg2XdWkT7Py3NdxXkEbSUd67Zozv8qx4fw/viewform?usp=dialog">Join Tournament</a>
-<h2>Points Table</h2>
-<table>
-  <tr><th>Player</th><th>Points</th></tr>
-  <tr><td>Player 1</td><td>10</td></tr>
-  <tr><td>Player 2</td><td>5</td></tr>
-</table>
+<title>Tournaments</title>
+</head>
+<body>
+<h1>🎮 Tournaments</h1>
+<div id="box">Loading...</div>
+<script type="module">
+import { auth, db, A, F, el, fail, watch } from "./app.js";
+
+await auth.authStateReady();
+if (!auth.currentUser) await A.signInAnonymously(auth).catch(fail);
+
+watch(document.getElementById("box"), (card, id, t) => {
+  const form = el("div");
+  const done = el("p", "✅ तुम join हो चुके हो", { hidden: true });
+  if (t.open) {
+    const input = el("input", null, { placeholder: "अपना gamertag लिखो", maxLength: 20 });
+    const button = el("button", "Join tournament");
+    button.onclick = async () => {
+      const tag = input.value.trim();
+      if (tag.length < 3) return alert("Gamertag कम से कम 3 अक्षर का होना चाहिए");
+      button.disabled = true;
+      await F.setDoc(F.doc(db, "tournaments", id, "players", auth.currentUser.uid),
+        { tag, points: 0, joinedAt: F.serverTimestamp() }).catch(fail);
+      button.disabled = false;
+    };
+    form.append(input, button);
+  } else {
+    form.append(el("p", "Registration बंद है"));
+  }
+  card.append(form, done);
+  return {
+    list: players => {
+      const joined = players.some(p => p.id === auth.currentUser?.uid);
+      form.hidden = joined;
+      done.hidden = !joined;
+    }
+  };
+});
+</script>
+</body>
+</html>
