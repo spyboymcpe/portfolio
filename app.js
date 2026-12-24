@@ -36,5 +36,22 @@ button.on,.go{background:#ffd23f;color:#141033}
 a{color:#00e5c0;display:inline-block;margin-right:12px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid #3a2d80;padding:8px 0}
 .row span{flex:1}
-.room{white-space:pre-line;border:2px dashed #00e5c0;border-radius:10px;padding:10px}`);
+.room{white-space:pre-line;border:2px dashed #00e5c0;border-radius:10px;padding:10px}
+body{background:radial-gradient(circle at 10% 0,#2a1b6b,transparent 55%),radial-gradient(circle at 100% 35%,#064e63,transparent 50%),#07061a;background-attachment:fixed;line-height:1.5}
+header{box-shadow:0 8px 30px #7b2ff766}
+header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ffd23f}
+.card{background:linear-gradient(160deg,#1d1748,#110d2c);box-shadow:0 8px 24px #0006}
+.go,button.on{background:linear-gradient(90deg,#ffd23f,#ff8a3d)}
+#nav button{flex:1}
+img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #00e5c0}
+.tag{background:#00e5c0;color:#062b25;border-radius:20px;padding:0 10px;font-size:.8rem;font-weight:700}
+select{font:inherit;padding:10px;border-radius:10px}`);
 document.head.append(css);
+export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av", alt: "" }) : el("span", "👤");
+export const badge = text => text ? el("span", text, { className: "tag" }) : null;
+export async function shrink(file, max) {
+  const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = el("canvas", null, { width: img.width * k, height: img.height * k });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.7);
+}

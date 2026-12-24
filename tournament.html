@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Tournaments</title></head>
 <body>
-<header><b>SB</b><div><h1>SpyBoy Tournaments</h1>FF + MCPE | Free entry</div></header>
+<header><img src="logo.jpg" alt="SpyBoy logo" onerror="this.outerHTML='<b>SB</b>'"><div><h1>SpyBoy Tournaments</h1>FF + MCPE | Free entry</div></header>
+<div id="ads" style="display:none;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:12px;border-radius:16px"></div>
 <div id="me" class="card"></div>
 <div id="nav"></div>
 <main id="matches">Loading...</main>
@@ -9,7 +10,7 @@
 <div id="wallet"></div>
 <div id="sponsor"></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs } from "./app.js?v=3";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=4";
 tabs([["matches","🎮 Matches"],["leaders","🏆 Leaders"],["wallet","💰 Wallet"],["sponsor","🤝 Sponsor"]]);
 let user = null, me = null, matches = [], stops = [], mine = [], first = true;
 const col = (...p) => F.collection(db, ...p), ref = (...p) => F.doc(db, ...p);
@@ -26,9 +27,24 @@ function profile() {
   if (!user) return add(box, btn("Google से login करो", login), bell);
   if (!me) {
     const tag = input("अपना gamertag लिखो"); tag.maxLength = 20;
-    return add(box, tag, btn("Profile बनाओ", () => F.setDoc(ref("users", user.uid), { tag: tag.value.trim(), points: 0 }).catch(fail)));
+    return add(box, tag, btn("Profile बनाओ", () => {
+      const name = tag.value.trim();
+      if (name.length < 3) return alert("Gamertag कम से कम 3 अक्षर का लिखो");
+      F.setDoc(ref("users", user.uid), { tag: name, points: 0 }).catch(fail);
+    }));
   }
-  add(box, row("👤 " + me.tag, "⭐ " + me.points + " points"), bell, btn("Logout", () => A.signOut(auth)));
+  const file = el("input", null, { type: "file", accept: "image/*" }), bio = input("Bio (phone number या address मत लिखो)");
+  bio.maxLength = 150; bio.value = me.bio || "";
+  const edit = add(el("details"), el("summary", "✏️ Profile edit करो"), el("p", "Profile photo या avatar"), file, bio, btn("Save", async () => {
+    try {
+      const d = { bio: bio.value.trim() };
+      if (file.files[0]) d.photo = await shrink(file.files[0], 200);
+      await F.updateDoc(ref("users", user.uid), d);
+      alert("Save हो गया");
+    } catch (e) { fail(e); }
+  }));
+  add(box, add(el("div", null, { className: "row" }), face(me), el("span", me.tag), badge(me.badge), el("b", "⭐ " + me.points)),
+    me.bio && el("p", me.bio), edit, bell, btn("Logout", () => A.signOut(auth)));
 }
 
 function render() {
@@ -89,7 +105,28 @@ F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), async 
     (await navigator.serviceWorker.register("sw.js")).showNotification("नया match 🎮", { body: fresh.doc.data().name });
 }, fail);
 F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc"), F.limit(20)), s =>
-  $("leaders").replaceChildren(card(el("h2", "🏆 Leaderboard"), ...s.docs.map((d, i) => row(`${["🥇","🥈","🥉"][i] || i + 1 + "."} ${d.data().tag}`, d.data().points)))), fail);
+  $("leaders").replaceChildren(card(el("h2", "🏆 Leaderboard"), ...(s.empty ? [el("p", "अभी कोई player नहीं है।")] : s.docs.map((d, i) => {
+    const p = d.data();
+    return add(el("div", null, { className: "row" }), el("b", ["🥇","🥈","🥉"][i] || "#" + (i + 1)), face(p),
+      add(el("span", p.tag), p.bio && el("div", p.bio)), badge(p.badge), badge(!i && p.points > 0 ? "🔥 Top points" : ""), el("b", "⭐ " + p.points));
+  })))), fail);
+
+F.onSnapshot(col("banners"), s => {
+  const ads = s.docs.map(d => {
+    const a = link("", d.data().url);
+    if (!a) return null;
+    a.style.cssText = "flex:0 0 100%;margin:0;scroll-snap-align:start";
+    add(a, el("img", null, { src: d.data().photo, alt: "Sponsor banner", style: "width:100%;aspect-ratio:3/1;object-fit:cover;display:block" }));
+    return a;
+  }).filter(Boolean);
+  $("ads").replaceChildren(...ads);
+  $("ads").hidden = !ads.length;
+  $("ads").style.display = ads.length ? "flex" : "none";
+}, fail);
+setInterval(() => {
+  const box = $("ads"), n = box.children.length, w = box.clientWidth;
+  if (n > 1 && w) box.scrollTo({ left: ((Math.round(box.scrollLeft / w) + 1) % n) * w, behavior: "smooth" });
+}, 3500);
 
 let offMe, offMine;
 A.onAuthStateChanged(auth, u => {
