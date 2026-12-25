@@ -22,34 +22,37 @@ export function tabs(names) {
 }
 const css = el("style", `
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
-body{margin:auto;max-width:560px;padding:16px;background:radial-gradient(circle at top,#3b1d7a,#0b0820 60%) fixed;color:#f4f2ff;font-family:'Chakra Petch',sans-serif}
-header{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff)}
+body{margin:auto;max-width:560px;padding:16px;background:radial-gradient(circle at 10% 0,#2a1b6b,transparent 55%),radial-gradient(circle at 100% 35%,#064e63,transparent 50%),#07061a;background-attachment:fixed;color:#f4f2ff;font-family:'Chakra Petch',sans-serif;line-height:1.5}
+header{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff);box-shadow:0 8px 30px #7b2ff766}
 header b{background:#ffd23f;color:#141033;border-radius:14px;padding:14px;font-size:1.5rem}
+header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ffd23f}
 h1{font-size:1.4rem;margin:0}
-#nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;padding:10px 0;background:#0b0820}
-.card{background:#1b1440;border:1px solid #4b39a8;border-radius:16px;padding:14px;margin:14px 0}
+#nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:10;padding:10px 0;background:#0b0820}
+#nav button{flex:1}
+.card{background:linear-gradient(160deg,#1d1748,#110d2c);border:1px solid #4b39a8;border-radius:16px;padding:14px;margin:14px 0;box-shadow:0 8px 24px #0006}
 .card img{width:100%;border-radius:10px}
-input,textarea,button{font:inherit;box-sizing:border-box;border:0;border-radius:10px;padding:11px;margin:4px 4px 4px 0}
-input,textarea{width:100%;background:#fff;color:#141033}
-button{background:#2d2266;color:#fff;font-weight:700;white-space:nowrap}
-button.on,.go{background:#ffd23f;color:#141033}
+input,textarea,button,select{font:inherit;box-sizing:border-box;border:0;border-radius:10px;padding:11px;margin:4px 4px 4px 0}
+input,textarea,select{width:100%;background:#fff;color:#141033}
+button{background:#2d2266;color:#fff;font-weight:700;white-space:nowrap;cursor:pointer}
+button.on,.go{background:linear-gradient(90deg,#ffd23f,#ff8a3d);color:#141033}
 a{color:#00e5c0;display:inline-block;margin-right:12px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid #3a2d80;padding:8px 0}
 .row span{flex:1}
-.room{white-space:pre-line;border:2px dashed #00e5c0;border-radius:10px;padding:10px}
-body{background:radial-gradient(circle at 10% 0,#2a1b6b,transparent 55%),radial-gradient(circle at 100% 35%,#064e63,transparent 50%),#07061a;background-attachment:fixed;line-height:1.5}
-header{box-shadow:0 8px 30px #7b2ff766}
-header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ffd23f}
-.card{background:linear-gradient(160deg,#1d1748,#110d2c);box-shadow:0 8px 24px #0006}
-.go,button.on{background:linear-gradient(90deg,#ffd23f,#ff8a3d)}
-#nav button{flex:1}
+.room{white-space:pre-line;border:2px dashed #00e5c0;border-radius:10px;padding:10px;margin:8px 0}
 img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #00e5c0}
-.tag{background:#00e5c0;color:#062b25;border-radius:20px;padding:0 10px;font-size:.8rem;font-weight:700}
-select{font:inherit;padding:10px;border-radius:10px}`);
+.tag{background:#00e5c0;color:#062b25;border-radius:20px;padding:2px 10px;font-size:.8rem;font-weight:700}
+.hub{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.hub-card{background:linear-gradient(155deg,#251b5e,#120d30);border:2px solid #5943c2;border-radius:18px;padding:16px;text-align:center;cursor:pointer;transition:transform .15s,border-color .15s}
+.hub-card:hover{transform:translateY(-3px);border-color:#ffd23f}
+.hub-card img{width:84px;height:84px;object-fit:cover;border-radius:18px;border:2px solid #ffd23f;margin-bottom:8px;background:#0b0820}
+.hub-card .ico{font-size:3rem;line-height:84px;display:block;margin-bottom:8px}
+.hub-card h3{margin:4px 0 0;font-size:1.05rem;color:#ffd23f}
+.pill{display:inline-block;background:#3a2d80;color:#00e5c0;padding:3px 10px;border-radius:12px;font-size:.8rem;margin-bottom:6px}
+`);
 document.head.append(css);
 export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av", alt: "" }) : el("span", "👤");
 export const badge = text => text ? el("span", text, { className: "tag" }) : null;
-export async function shrink(file, max) {
+export async function shrink(file, max = 800) {
   const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
   const c = el("canvas", null, { width: img.width * k, height: img.height * k });
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);

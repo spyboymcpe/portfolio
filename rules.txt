@@ -6,7 +6,7 @@ service cloud.firestore {
         && request.auth.token.email in ['ytspyboy@gmail.com'];
     }
     function signedIn() {
-      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+      return request.auth != null && request.auth.token.firebase.sign_in_provider in ['google.com', 'password'];
     }
     function goodTag() {
       return request.resource.data.tag is string && request.resource.data.tag.size() >= 3 && request.resource.data.tag.size() <= 20;
@@ -14,24 +14,55 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if true;
       allow create: if signedIn() && request.auth.uid == uid && goodTag()
-        && request.resource.data.keys().hasOnly(['tag', 'points']) && request.resource.data.points == 0;
-      allow update: if isAdmin();
+        && request.resource.data.keys().hasOnly(['tag', 'points', 'role', 'walletBalance', 'email'])
+        && request.resource.data.points == 0
+        && request.resource.data.get('walletBalance', 0) == 0
+        && request.resource.data.get('role', 'user') in ['user', 'player', 'creator'];
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo', 'bio', 'role', 'walletBalance'])
+        && request.resource.data.get('role', 'user') in ['user', 'player', 'creator']
+        && request.resource.data.get('bio', '').size() <= 150
+        && request.resource.data.get('photo', '').size() < 100000
+        && request.resource.data.get('walletBalance', 0) <= resource.data.get('walletBalance', 0)
+        && (request.resource.data.get('photo', '') == '' || request.resource.data.photo.matches('data:image/jpeg;base64,.*')));
+    }
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /deposits/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'tag', 'amount', 'utr', 'status', 'createdAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is int && request.resource.data.amount >= 100;
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
     }
     match /tournaments/{t} {
       allow read: if true;
-      allow write: if isAdmin();
+      function owns() {
+        return signedIn() && get(/databases/$(database)/documents/tournaments/$(t)).data.get('owner', '') == request.auth.uid;
+      }
+      allow create: if isAdmin() || (signedIn() && request.resource.data.owner == request.auth.uid
+        && request.resource.data.approved == false && request.resource.data.prize == 0 && request.resource.data.winner == ''
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'creator');
+      allow update: if isAdmin() || (owns()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportedWinner', 'link', 'details', 'open']));
+      allow delete: if isAdmin() || (signedIn() && resource.data.get('owner', '') == request.auth.uid);
       match /private/{doc} {
-        allow write: if isAdmin();
-        allow read: if isAdmin() || (signedIn()
+        allow write: if isAdmin() || owns();
+        allow read: if isAdmin() || owns() || (signedIn()
           && exists(/databases/$(database)/documents/tournaments/$(t)/players/$(request.auth.uid)));
       }
       match /players/{uid} {
         allow read: if true;
         allow create: if signedIn() && request.auth.uid == uid
           && get(/databases/$(database)/documents/tournaments/$(t)).data.open == true
+          && get(/databases/$(database)/documents/tournaments/$(t)).data.get('approved', true) == true
           && request.resource.data.keys().hasOnly(['tag', 'joinedAt'])
           && request.resource.data.tag == get(/databases/$(database)/documents/users/$(uid)).data.tag;
-        allow update, delete: if isAdmin();
+        allow update: if isAdmin();
+        allow delete: if isAdmin() || owns();
       }
     }
     match /redeems/{id} {
@@ -42,6 +73,10 @@ service cloud.firestore {
         && request.resource.data.points <= get(/databases/$(database)/documents/users/$(request.auth.uid)).data.points;
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update, delete: if isAdmin();
+    }
+    match /banners/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /sponsors/{id} {
       allow create: if signedIn() && request.resource.data.keys().hasOnly(['name', 'channel', 'email', 'budget', 'message']);

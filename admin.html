@@ -3,33 +3,64 @@
 <body>
 <header><b>SB</b><h1>Admin panel</h1></header>
 <div id="start"></div>
-<div id="panel" hidden><div id="nav"></div>
-<div id="m"><div id="form" class="card"></div><div id="list"></div></div><div id="p"></div><div id="r"></div><div id="s"></div><div id="b"><div id="bform" class="card"></div><div id="blist"></div></div></div>
+<div id="panel" hidden>
+  <div id="nav"></div>
+  <div id="m">
+    <div id="hubCard" class="card"></div>
+    <div id="form" class="card"></div>
+    <div id="filterBar" class="row"></div>
+    <div id="list"></div>
+  </div>
+  <div id="p"></div>
+  <div id="d"></div>
+  <div id="r"></div>
+  <div id="s"></div>
+  <div id="b"><div id="bform" class="card"></div><div id="blist"></div></div>
+</div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face } from "./app.js?v=4";
-tabs([["m","🎮 Matches"],["p","👥 Players"],["r","💰 Redeem"],["s","🤝 Sponsors"],["b","📢 Banners"]]);
+import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link, shrink } from "./app.js?v=5";
+tabs([["m","🎮 Matches"],["p","👥 Players"],["d","💳 Add Money"],["r","💰 Redeem"],["s","🤝 Sponsors"],["b","📢 Banners"]]);
 const col = (...p) => F.collection(db, ...p), ref = (...p) => F.doc(db, ...p);
 const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
 const line = (text, ...kids) => add(el("div", null, { className: "row" }), el("span", text), ...kids);
 const give = (uid, n) => F.updateDoc(ref("users", uid), { points: F.increment(n) }).catch(fail);
 
-async function shrink(file) {
-  if (!file) return "";
-  const img = await createImageBitmap(file), k = Math.min(1, 800 / Math.max(img.width, img.height));
-  const c = el("canvas", null, { width: img.width * k, height: img.height * k });
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.7);
-}
+// Game Logos & Creator UPI Settings
+const ffFile = el("input", null, { type: "file", accept: "image/*" });
+const mcFile = el("input", null, { type: "file", accept: "image/*" });
+const upiInput = input("Creator Add-Money UPI ID (যেমন: spyboy@upi)");
+const logoPreview = el("div", null, { className: "hub" });
+add($("hubCard"), el("h2", "🎮 Game Logos & Creator UPI"), logoPreview,
+  el("p", "🔥 Free Fire Tournament Logo:"), ffFile,
+  btn("Save FF Logo", async () => {
+    if (!ffFile.files[0]) return alert("Logo photo चुनो");
+    await F.setDoc(ref("settings", "games"), { ffLogo: await shrink(ffFile.files[0], 300) }, { merge: true }).catch(fail);
+    ffFile.value = ""; alert("FF Logo saved!");
+  }),
+  btn("Remove FF Logo", () => F.setDoc(ref("settings", "games"), { ffLogo: "" }, { merge: true }).catch(fail)),
+  el("p", "⛏️ Minecraft Tournament Logo:"), mcFile,
+  btn("Save MC Logo", async () => {
+    if (!mcFile.files[0]) return alert("Logo photo चुनो");
+    await F.setDoc(ref("settings", "games"), { mcLogo: await shrink(mcFile.files[0], 300) }, { merge: true }).catch(fail);
+    mcFile.value = ""; alert("MC Logo saved!");
+  }),
+  btn("Remove MC Logo", () => F.setDoc(ref("settings", "games"), { mcLogo: "" }, { merge: true }).catch(fail)),
+  el("p", "💳 Creator টাকা অ্যাড করার UPI ID:"), upiInput,
+  btn("Save UPI", () => F.setDoc(ref("settings", "games"), { adminUpi: upiInput.value.trim() }, { merge: true }).then(() => alert("UPI Saved!"), fail))
+);
 
-const names = { name: "Match का नाम", game: "Game", date: "Date और time", max: "Slots", prize: "Winner prize (points)", sponsor: "Sponsor का नाम", link: "Video / live link (https://)", details: "Rules" };
+// Add Match (Free Fire / Minecraft)
+const gamePick = add(el("select"), el("option", "🔥 Free Fire Tournament", { value: "Free Fire" }), el("option", "⛏️ Minecraft Tournament", { value: "Minecraft" }));
+const names = { name: "Match का नाम", date: "Date और time", max: "Slots", prize: "Winner prize (points)", sponsor: "Sponsor का नाम", link: "Video / live link (https://)", details: "Rules / Details" };
 const f = Object.fromEntries(Object.entries(names).map(([k, v]) => [k, input(v, ["max","prize"].includes(k) ? "number" : "text")]));
 const file = el("input", null, { type: "file", accept: "image/*" });
-add($("form"), el("h2", "नया match"), ...Object.values(f), el("p", "📷 Match photo"), file, btn("➕ Match add करो", async () => {
+add($("form"), el("h2", "➕ नया Tournament बनाओ"), el("p", "Game चुनो:"), gamePick, ...Object.values(f), el("p", "📷 Match Photo / Banner"), file, btn("➕ Match add करो", async () => {
   const d = Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value.trim()]));
   if (!d.name) return alert("Match का नाम लिखो");
   try {
-    await F.addDoc(col("tournaments"), { ...d, max: Number(d.max) || 0, prize: Number(d.prize) || 0, photo: await shrink(file.files[0]), open: true, winner: "", createdAt: F.serverTimestamp() });
+    await F.addDoc(col("tournaments"), { ...d, game: gamePick.value, max: Number(d.max) || 0, prize: Number(d.prize) || 0, photo: file.files[0] ? await shrink(file.files[0], 800) : "", open: true, approved: true, winner: "", createdAt: F.serverTimestamp() });
     [...Object.values(f), file].forEach(i => i.value = "");
+    alert("Match add हो गया!");
   } catch (e) { fail(e); }
 }));
 
@@ -38,53 +69,104 @@ add($("bform"), el("h2", "नया banner"), el("p", "चौड़ी photo च
   const url = burl.value.trim();
   if (!bfile.files[0] || !url.startsWith("https://")) return alert("Photo चुनो और https:// वाला link डालो");
   try {
-    await F.addDoc(col("banners"), { url, photo: await shrink(bfile.files[0]) });
+    await F.addDoc(col("banners"), { url, photo: await shrink(bfile.files[0], 800) });
     bfile.value = burl.value = "";
   } catch (e) { fail(e); }
 }));
 
-let stops = [];
+let stops = [], currentFilter = "ALL", allMatches = [];
+function renderMatches() {
+  stops.forEach(x => x()); stops = [];
+  const filtered = allMatches.filter(d => {
+    const g = (d.data().game || "").toLowerCase();
+    if (currentFilter === "FF") return g.includes("free") || g === "ff";
+    if (currentFilter === "MC") return g.includes("mine") || g === "mcpe" || g === "mc";
+    return true;
+  });
+  $("list").replaceChildren(...filtered.map(d => {
+    const t = d.data(), list = el("div");
+    const isMC = (t.game || "").toLowerCase().includes("mine") || (t.game || "").toLowerCase().includes("mc");
+    const room = el("textarea", null, { rows: 3, placeholder: isMC ? "Minecraft Server IP & Port (Time होने पर दें)" : "Free Fire Room ID & Password (Time होने पर दें)" });
+    const roomRef = ref("tournaments", d.id, "private", "room");
+    F.getDoc(roomRef).then(r => room.value = r.data()?.info || "").catch(fail);
+    stops.push(F.onSnapshot(col("tournaments", d.id, "players"), ps => list.replaceChildren(el("h3", "Joined: " + ps.size),
+      ...[...ps.docs].sort((x, y) => (x.data().joinedAt?.seconds || 9e12) - (y.data().joinedAt?.seconds || 9e12)).map(p => line(p.data().tag,
+        !t.winner && btn("👑 Winner", () => {
+          if (!confirm(p.data().tag + " को winner बनाएँ?")) return;
+          const b = F.writeBatch(db);
+          b.update(d.ref, { winner: p.data().tag });
+          b.update(ref("users", p.id), { points: F.increment(t.prize || 0) });
+          b.commit().catch(fail);
+        }),
+        btn("✕", () => confirm("हटाएँ?") && F.deleteDoc(p.ref).catch(fail))))), fail));
+    return card(
+      el("span", `🎮 ${t.game || "Game"}`, { className: "pill" }),
+      el("h2", t.name),
+      t.winner && el("p", "👑 Winner: " + t.winner),
+      t.reportedWinner && !t.winner && el("p", "📢 Creator ने Winner बताया: " + t.reportedWinner),
+      t.photo && el("img", null, { src: t.photo, alt: "" }),
+      link("▶ Live / Video Link", t.link),
+      t.details && el("p", t.details),
+      t.approved === false && btn("✅ Live Approve करो", () => F.updateDoc(d.ref, { approved: true }).catch(fail)),
+      room,
+      btn(isMC ? "⛏️ IP & Port भेजो" : "🔑 Room ID/Pass भेजो", () => F.setDoc(roomRef, { info: room.value.trim() }).then(() => alert("Save हो गया"), fail)),
+      btn(t.open ? "Registration बंद करो" : "Registration खोलो", () => F.updateDoc(d.ref, { open: !t.open }).catch(fail)),
+      btn("Delete match", async () => {
+        if (!confirm("Delete करें?")) return;
+        const ps = await F.getDocs(col("tournaments", d.id, "players"));
+        await Promise.all([...ps.docs.map(p => F.deleteDoc(p.ref)), F.deleteDoc(roomRef), F.deleteDoc(d.ref)]).catch(fail);
+      }), list);
+  }));
+}
+
+add($("filterBar"),
+  btn("All Matches", () => { currentFilter = "ALL"; renderMatches(); }),
+  btn("🔥 Free Fire", () => { currentFilter = "FF"; renderMatches(); }),
+  btn("⛏️ Minecraft", () => { currentFilter = "MC"; renderMatches(); })
+);
+
 function start() {
-  F.onSnapshot(col("banners"), s => $("blist").replaceChildren(...s.docs.map(d =>
-    card(el("img", null, { src: d.data().photo, alt: "" }), el("p", d.data().url), btn("Delete", () => F.deleteDoc(d.ref).catch(fail))))), fail);
-  F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), s => {
-    stops.forEach(x => x()); stops = [];
-    $("list").replaceChildren(...s.docs.map(d => {
-      const t = d.data(), list = el("div"), room = el("textarea", null, { rows: 3, placeholder: "Room ID / password या server IP / port" });
-      const roomRef = ref("tournaments", d.id, "private", "room");
-      F.getDoc(roomRef).then(r => room.value = r.data()?.info || "").catch(fail);
-      stops.push(F.onSnapshot(col("tournaments", d.id, "players"), ps => list.replaceChildren(el("h3", "Joined: " + ps.size),
-        ...ps.docs.map(p => line(p.data().tag,
-          !t.winner && btn("👑 Winner", () => {
-            if (!confirm(p.data().tag + " को winner बनाएँ?")) return;
-            const b = F.writeBatch(db);
-            b.update(d.ref, { winner: p.data().tag });
-            b.update(ref("users", p.id), { points: F.increment(t.prize || 0) });
-            b.commit().catch(fail);
-          }),
-          btn("✕", () => confirm("हटाएँ?") && F.deleteDoc(p.ref).catch(fail))))), fail));
-      return card(el("h2", t.name), el("p", t.winner ? "👑 " + t.winner : ""), room,
-        btn("Room details भेजो", () => F.setDoc(roomRef, { info: room.value.trim() }).then(() => alert("Save हो गया"), fail)),
-        btn(t.open ? "Registration बंद करो" : "Registration खोलो", () => F.updateDoc(d.ref, { open: !t.open }).catch(fail)),
-        btn("Delete match", async () => {
-          if (!confirm("Delete करें?")) return;
-          const ps = await F.getDocs(col("tournaments", d.id, "players"));
-          await Promise.all([...ps.docs.map(p => F.deleteDoc(p.ref)), F.deleteDoc(roomRef), F.deleteDoc(d.ref)]).catch(fail);
-        }), list);
-    }));
+  F.onSnapshot(ref("settings", "games"), s => {
+    const g = s.data() || {};
+    upiInput.value = g.adminUpi || "";
+    logoPreview.replaceChildren(
+      add(el("div", null, { className: "hub-card" }), g.ffLogo ? el("img", null, { src: g.ffLogo }) : el("span", "🔥", { className: "ico" }), el("h3", "Free Fire Logo")),
+      add(el("div", null, { className: "hub-card" }), g.mcLogo ? el("img", null, { src: g.mcLogo }) : el("span", "⛏️", { className: "ico" }), el("h3", "Minecraft Logo"))
+    );
   }, fail);
 
-  F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc")), s => $("p").replaceChildren(card(el("h2", "Players: " + s.size),
+  F.onSnapshot(col("banners"), s => $("blist").replaceChildren(...s.docs.map(d =>
+    card(el("img", null, { src: d.data().photo, alt: "" }), el("p", d.data().url), btn("Delete", () => F.deleteDoc(d.ref).catch(fail))))), fail);
+
+  F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), s => {
+    allMatches = s.docs;
+    renderMatches();
+  }, fail);
+
+  F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc")), s => $("p").replaceChildren(card(el("h2", "Players & Creators: " + s.size),
     ...s.docs.map(d => {
-      const pick = el("select");
+      const u = d.data(), pick = el("select");
       ["", "🎬 Creator", "🎮 Player", "🏆 Winner", "👑 Legend", "⚡ Pro"].forEach(v => pick.append(el("option", v || "Tag नहीं", { value: v })));
-      pick.value = d.data().badge || "";
+      pick.value = u.badge || "";
       pick.onchange = () => F.updateDoc(d.ref, { badge: pick.value }).catch(fail);
-      return add(line(`${d.data().tag}  ⭐ ${d.data().points}`, pick, btn("± Points", () => {
-      const n = Math.trunc(Number(prompt("कितने points? काटने के लिए -10 लिखो")));
-      if (n) give(d.id, n);
-    })), face(d.data()));
+      return add(line(`${u.tag} (${u.role || "user"}) ⭐${u.points} | ₹${u.walletBalance || 0}`, pick,
+        btn("± Points", () => {
+          const n = Math.trunc(Number(prompt("कितने points? काटने के लिए -10 लिखो")));
+          if (n) give(d.id, n);
+        }),
+        btn("+₹100 Wallet", () => confirm(u.tag + " के Creator wallet में ₹100 जोड़ें?") && F.updateDoc(d.ref, { walletBalance: F.increment(100) }).catch(fail))
+      ), face(u));
     }))), fail);
+
+  F.onSnapshot(F.query(col("deposits"), F.orderBy("createdAt", "desc")), s => $("d").replaceChildren(card(el("h2", "💳 Creator Add-Money Requests"), ...s.docs.map(d => {
+    const q = d.data(), open = q.status === "pending";
+    return line(`${q.tag}: ₹${q.amount} | UTR: ${q.utr} (${q.status})`,
+      open && btn("✅ Approve (+₹" + q.amount + ")", () => confirm("Payment मिल गई?") && F.runTransaction(db, async tx => {
+        tx.update(ref("users", q.uid), { walletBalance: F.increment(q.amount) });
+        tx.update(d.ref, { status: "approved" });
+      }).catch(fail)),
+      open && btn("❌ Reject", () => F.updateDoc(d.ref, { status: "rejected" }).catch(fail)));
+  }))), fail);
 
   F.onSnapshot(col("redeems"), s => $("r").replaceChildren(card(el("h2", "Redeem requests"), ...s.docs.map(d => {
     const q = d.data(), open = q.status === "pending";

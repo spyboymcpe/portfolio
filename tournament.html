@@ -3,15 +3,171 @@
 <body>
 <header><img src="logo.jpg" alt="SpyBoy logo" onerror="this.outerHTML='<b>SB</b>'"><div><h1>SpyBoy Tournaments</h1>FF + MCPE | Free entry</div></header>
 <div id="ads" style="display:none;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:12px;border-radius:16px"></div>
+<div id="player"></div>
 <div id="me" class="card"></div>
 <div id="nav"></div>
 <main id="matches">Loading...</main>
 <div id="leaders"></div>
 <div id="wallet"></div>
 <div id="sponsor"></div>
+<div id="creator"></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=4";
-tabs([["matches","🎮 Matches"],["leaders","🏆 Leaders"],["wallet","💰 Wallet"],["sponsor","🤝 Sponsor"]]);
+import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=5";
+tabs([["matches","🎮 Matches"],["leaders","🏆 Leaders"],["wallet","💰 Wallet"],["sponsor","🤝 Sponsor"],["creator","🎬 Creator"]]);
+
+let studioKey, selectedGame = null, gameSettings = {};
+const pickRole = () => add(el("select"), el("option", "🎮 User / Player (Normal)", { value: "user" }), el("option", "🎬 Creator (Live Stream Host)", { value: "creator" }));
+const ytId = url => (url || "").match(/(?:youtu\.be\/|[?&]v=|\/live\/|\/shorts\/)([\w-]{11})/)?.[1];
+
+function play(url) {
+  const id = ytId(url);
+  if (id) {
+    $("player").replaceChildren(
+      el("iframe", null, { src: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1`, allow: "autoplay; encrypted-media; fullscreen", allowFullscreen: true, style: "width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-top:12px" }),
+      btn("✕ Live बंद करो", () => $("player").replaceChildren())
+    );
+  } else if (/^https:\/\//.test(url || "")) {
+    $("player").replaceChildren(
+      el("iframe", null, { src: url, allow: "autoplay; fullscreen", allowFullscreen: true, style: "width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-top:12px" }),
+      btn("✕ Live बंद करो", () => $("player").replaceChildren())
+    );
+  }
+  scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function authForm() {
+  const saved = JSON.parse(localStorage.getItem("sb_saved_login") || "{}");
+  const tag = input("Name Tag / Username (जैसे: SpyGamer)"), email = input("Gmail ID", "email"), pass = input("Password (कम से कम 6 अक्षर)", "password"), role = pickRole();
+  tag.maxLength = 20;
+  if (saved.tag) tag.value = saved.tag;
+  if (saved.email) email.value = saved.email;
+  if (saved.pass) pass.value = saved.pass;
+
+  const remember = (t, e, p) => localStorage.setItem("sb_saved_login", JSON.stringify({ tag: t, email: e, pass: p }));
+
+  return [
+    el("h3", "🔐 Login / Register (कोई Google access नहीं चाहिए)"),
+    el("p", "एक बार Register करने पर इस device में save हो जाएगा। दूसरे device पर भी यही Name Tag, Gmail और Password डालकर login कर सकते हैं।"),
+    tag, email, pass,
+    el("p", "अपना Account Type चुनें:"), role,
+    btn("✅ Register (नया अकाउंट)", async () => {
+      const name = tag.value.trim(), em = email.value.trim(), pw = pass.value;
+      if (name.length < 3) return alert("Name Tag कम से कम 3 अक्षर का लिखो");
+      if (!em.includes("@")) return alert("सही Gmail ID लिखो");
+      if (pw.length < 6) return alert("Password कम से कम 6 अक्षर का रखो");
+      try {
+        const c = await A.createUserWithEmailAndPassword(auth, em, pw);
+        await F.setDoc(ref("users", c.user.uid), { tag: name, email: em, points: 0, walletBalance: 0, role: role.value });
+        remember(name, em, pw);
+      } catch (e) { fail(e); }
+    }),
+    btn("🔑 Login", async () => {
+      const name = tag.value.trim(), em = email.value.trim(), pw = pass.value;
+      if (!em || !pw) return alert("Gmail और Password डालो");
+      try {
+        const c = await A.signInWithEmailAndPassword(auth, em, pw);
+        remember(name || saved.tag || "", em, pw);
+      } catch (e) { fail(e); }
+    }),
+    btn("Password भूल गए?", () => {
+      if (!email.value.trim()) return alert("पहले ऊपर Gmail ID लिखो");
+      A.sendPasswordResetEmail(auth, email.value.trim()).then(() => alert("Reset link Gmail पर भेज दी गई है"), fail);
+    })
+  ];
+}
+
+function studio() {
+  const key = me ? `${user.uid}_${me.role}_${me.walletBalance || 0}` : "";
+  if (key === studioKey) return;
+  studioKey = key;
+  if (!user || !me) return $("creator").replaceChildren(card(el("p", "Creator Studio खोलने के लिए पहले ऊपर Login / Register करें।")));
+  if (me.role !== "creator") {
+    return $("creator").replaceChildren(card(
+      el("h2", "🎬 Creator Mode बंद है"),
+      el("p", "अभी आप User / Player मोड में हैं। Live Stream पोस्ट करने के लिए नीचे बटन दबाकर Creator बनें:"),
+      btn("🎬 Creator Mode चालू करो", () => F.updateDoc(ref("users", user.uid), { role: "creator" }).catch(fail))
+    ));
+  }
+
+  const bal = me.walletBalance || 0;
+  const utrInput = input("Payment करने के बाद 12-अंक का UTR / Transaction ID लिखें");
+  const addMoneyBox = card(
+    el("h2", `💳 Creator Wallet: ₹${bal}`),
+    el("p", "Live Stream पोस्ट करने के लिए Wallet में कम से कम ₹100 होना ज़रूरी है।"),
+    el("p", `UPI ID: ${gameSettings.adminUpi || "Admin से UPI लें"} पर ₹100 भेजें और UTR नीचे डालें:`),
+    utrInput,
+    btn("➕ ₹100 Add Money Request भेजो", async () => {
+      const utr = utrInput.value.trim();
+      if (utr.length < 6) return alert("सही UTR / Reference number डालो");
+      try {
+        await F.addDoc(col("deposits"), { uid: user.uid, tag: me.tag, amount: 100, utr, status: "pending", createdAt: F.serverTimestamp() });
+        utrInput.value = "";
+        alert("₹100 की request भेज दी गई! Admin approve करते ही balance जुड़ जाएगा।");
+      } catch (e) { fail(e); }
+    })
+  );
+
+  const gSelect = add(el("select"), el("option", "🔥 Free Fire Tournament", { value: "Free Fire" }), el("option", "⛏️ Minecraft Tournament", { value: "Minecraft" }));
+  const f = ["Live Stream Title", "Date और Time", "Total Slots", "YouTube / Live Stream Link (https://)", "Description / Rules"].map(p => input(p));
+  const file = el("input", null, { type: "file", accept: "image/*" });
+
+  const postBox = card(
+    el("h2", "📡 अपना Live Stream & Match पोस्ट करो"),
+    el("p", bal >= 100 ? "✅ आपका बैलेंस ₹100+ है, आप लाइव पोस्ट कर सकते हैं (₹100 कटेंगे)।" : "⚠️ लाइव पोस्ट करने के लिए पहले ऊपर ₹100 Add Money करें।"),
+    gSelect, ...f, el("p", "🖼️ Live Thumbnail फोटो:"), file,
+    btn("🚀 Live Stream पोस्ट करो (₹100)", async () => {
+      if ((me.walletBalance || 0) < 100) return alert("Wallet में ₹100 नहीं हैं! पहले Add Money करें।");
+      const [name, date, max, url, details] = f.map(i => i.value.trim());
+      if (!name || !url.startsWith("https://")) return alert("Title और https:// वाला Live Link ज़रूर डालो");
+      try {
+        await F.updateDoc(ref("users", user.uid), { walletBalance: F.increment(-100) });
+        await F.addDoc(col("tournaments"), {
+          name, game: gSelect.value, date, details, max: Number(max) || 0, link: url,
+          photo: file.files[0] ? await shrink(file.files[0], 800) : "",
+          sponsor: me.tag, prize: 0, winner: "", reportedWinner: "",
+          open: true, owner: user.uid, approved: true, createdAt: F.serverTimestamp()
+        });
+        [...f, file].forEach(i => i.value = "");
+        alert("🎉 आपका Live Stream वेबसाइट पर लाइव हो गया है!");
+      } catch (e) { fail(e); }
+    })
+  );
+
+  $("creator").replaceChildren(addMoneyBox, postBox, el("div", null, { id: "own" }));
+  ownMatches();
+}
+
+function ownMatches() {
+  if (!$("own")) return;
+  $("own").replaceChildren(...matches.filter(t => t.owner === user?.uid).map(t => {
+    const info = el("textarea", null, { rows: 3, placeholder: "Live चलते समय Room ID / Password या Server IP / Port यहाँ लिखें" });
+    const winInput = input("जीतने वाले Player का Name Tag लिखें (Points देने के लिए)");
+    if (t.reportedWinner) winInput.value = t.reportedWinner;
+    const r = ref("tournaments", t.id, "private", "room");
+    F.getDoc(r).then(s => info.value = s.data()?.info || "").catch(fail);
+    return card(
+      el("span", `🔴 Live Match (${t.game})`, { className: "pill" }),
+      el("h3", t.name),
+      info,
+      btn("🔑 Room ID / Password अपडेट करो", () => F.setDoc(r, { info: info.value.trim() }).then(() => alert("Players को Room ID/Pass दिख गया!"), fail)),
+      winInput,
+      btn("🏆 Winner का नाम Admin को भेजो", () => {
+        if (!winInput.value.trim()) return alert("Winner का नाम लिखो");
+        F.updateDoc(ref("tournaments", t.id), { reportedWinner: winInput.value.trim(), open: false }).then(() => alert("Winner का नाम सेव हो गया, Admin points दे देंगे!"), fail);
+      }),
+      btn("Delete", async () => {
+        if (!confirm("Delete करें?")) return;
+        try {
+          const ps = await F.getDocs(col("tournaments", t.id, "players"));
+          await Promise.all(ps.docs.map(p => F.deleteDoc(p.ref)));
+          await F.deleteDoc(r);
+          await F.deleteDoc(ref("tournaments", t.id));
+        } catch (e) { fail(e); }
+      })
+    );
+  }));
+}
+
 let user = null, me = null, matches = [], stops = [], mine = [], first = true;
 const col = (...p) => F.collection(db, ...p), ref = (...p) => F.doc(db, ...p);
 const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
@@ -24,56 +180,107 @@ const bell = btn("🔔 Match notification चालू करो", async () => {
 
 function profile() {
   const box = $("me"); box.replaceChildren();
-  if (!user) return add(box, btn("Google से login करो", login), bell);
+  if (!user) return add(box, ...authForm(), bell);
   if (!me) {
-    const tag = input("अपना gamertag लिखो"); tag.maxLength = 20;
-    return add(box, tag, btn("Profile बनाओ", () => {
+    const saved = JSON.parse(localStorage.getItem("sb_saved_login") || "{}");
+    const tag = input("अपना Name Tag लिखो"), role = pickRole(); tag.maxLength = 20;
+    if (saved.tag) tag.value = saved.tag;
+    return add(box, tag, role, btn("Profile बनाओ", () => {
       const name = tag.value.trim();
-      if (name.length < 3) return alert("Gamertag कम से कम 3 अक्षर का लिखो");
-      F.setDoc(ref("users", user.uid), { tag: name, points: 0 }).catch(fail);
+      if (name.length < 3) return alert("Name Tag कम से कम 3 अक्षर का लिखो");
+      F.setDoc(ref("users", user.uid), { tag: name, email: user.email || "", points: 0, walletBalance: 0, role: role.value }).catch(fail);
     }));
   }
   const file = el("input", null, { type: "file", accept: "image/*" }), bio = input("Bio (phone number या address मत लिखो)");
   bio.maxLength = 150; bio.value = me.bio || "";
-  const edit = add(el("details"), el("summary", "✏️ Profile edit करो"), el("p", "Profile photo या avatar"), file, bio, btn("Save", async () => {
+  const role = pickRole(); role.value = me.role === "creator" ? "creator" : "user";
+  const edit = add(el("details"), el("summary", "✏️ Profile & Role (User / Creator) बदलें"), el("p", "Profile photo:"), file, bio, el("p", "Account Mode:"), role, btn("Save", async () => {
     try {
-      const d = { bio: bio.value.trim() };
+      const d = { bio: bio.value.trim(), role: role.value };
       if (file.files[0]) d.photo = await shrink(file.files[0], 200);
       await F.updateDoc(ref("users", user.uid), d);
       alert("Save हो गया");
     } catch (e) { fail(e); }
   }));
-  add(box, add(el("div", null, { className: "row" }), face(me), el("span", me.tag), badge(me.badge), el("b", "⭐ " + me.points)),
-    me.bio && el("p", me.bio), edit, bell, btn("Logout", () => A.signOut(auth)));
+  add(box,
+    add(el("div", null, { className: "row" }), face(me), el("span", `${me.tag} (${me.role === "creator" ? "🎬 Creator" : "🎮 User"})`), badge(me.badge), el("b", "⭐ " + me.points)),
+    me.bio && el("p", me.bio), edit, bell, btn("Logout", () => A.signOut(auth))
+  );
 }
 
 function render() {
   stops.forEach(s => s()); stops = [];
-  $("matches").replaceChildren(...matches.map(t => {
-    const count = el("h3"), list = el("div"), status = el("p"), room = el("div", null, { className: "room", hidden: true });
-    const join = btn("⚔️ Join match", () => me
+  ownMatches();
+
+  // If no game category selected, show the 2 Game Hub Cards (Free Fire & Minecraft)
+  if (!selectedGame) {
+    const ffCard = add(el("div", null, { className: "hub-card", onclick: () => { selectedGame = "FF"; render(); } }),
+      gameSettings.ffLogo ? el("img", null, { src: gameSettings.ffLogo, alt: "Free Fire" }) : el("span", "🔥", { className: "ico" }),
+      el("h3", "Free Fire Tournament"),
+      el("p", "Join FF Matches & Live")
+    );
+    const mcCard = add(el("div", null, { className: "hub-card", onclick: () => { selectedGame = "MC"; render(); } }),
+      gameSettings.mcLogo ? el("img", null, { src: gameSettings.mcLogo, alt: "Minecraft" }) : el("span", "⛏️", { className: "ico" }),
+      el("h3", "Minecraft Tournament"),
+      el("p", "Join MCPE / Server Matches")
+    );
+    $("matches").replaceChildren(
+      card(el("h2", "🎮 Tournament चुनें"), el("p", "जिस गेम का टूर्नामेंट खेलना বা লাইভ দেখতে চান, उस पर क्लिक करें:")),
+      add(el("div", null, { className: "hub" }), ffCard, mcCard)
+    );
+    return;
+  }
+
+  const isFF = selectedGame === "FF";
+  const backBar = add(el("div", null, { className: "row" }),
+    btn("⬅️ वापस Games चुनें", () => { selectedGame = null; render(); }),
+    el("h2", isFF ? "🔥 Free Fire Tournaments" : "⛏️ Minecraft Tournaments", { style: "margin:0" })
+  );
+
+  const shown = matches.filter(t => {
+    if (t.approved === false) return false;
+    const g = (t.game || "").toLowerCase();
+    return isFF ? (g.includes("free") || g === "ff") : (g.includes("mine") || g === "mcpe" || g === "mc");
+  });
+
+  const cards = shown.map(t => {
+    const count = el("h3"), list = el("div"), status = el("p"), roomText = el("div");
+    const room = add(el("div", null, { className: "room", hidden: true }), roomText, btn("📋 Copy", () => navigator.clipboard.writeText(roomText.textContent.replace("🔑 ", "")).then(() => alert("Copy हो गया"))));
+    const join = btn("⚔️ Join Tournament", () => me
       ? F.setDoc(ref("tournaments", t.id, "players", user.uid), { tag: me.tag, joinedAt: F.serverTimestamp() }).catch(fail)
-      : alert("पहले login करके profile बनाओ"));
+      : alert("पहले ऊपर Login / Register करके profile बनाओ"));
     join.className = "go"; join.hidden = true;
-    const box = card(t.photo && el("img", null, { src: t.photo, alt: t.name }), el("h2", t.name),
-      el("p", `🎮 ${t.game}  📅 ${t.date}`), el("p", `🏆 Prize: ${t.prize || 0} points`),
-      t.sponsor && el("p", "🤝 Sponsored by " + t.sponsor), el("p", t.details), link("▶ Video / Live", t.link),
-      t.winner && el("h3", "👑 Winner: " + t.winner), status, join, room, count, list);
+
+    const liveBtn = /^https:\/\//.test(t.link || "") ? btn("🔴 Watch Live यहीं देखो", () => play(t.link)) : null;
+
+    const box = card(
+      t.photo && el("img", null, { src: t.photo, alt: t.name }),
+      el("h2", t.name),
+      el("p", `🎮 ${t.game}  📅 ${t.date}`),
+      el("p", `🏆 Prize: ${t.prize || 0} points`),
+      t.sponsor && el("p", "🎬 Hosted / Sponsored by " + t.sponsor),
+      el("p", t.details),
+      liveBtn,
+      t.winner && el("h3", "👑 Winner: " + t.winner),
+      status, join, room, count, list
+    );
+
     let stopRoom;
     stops.push(() => stopRoom?.());
     stops.push(F.onSnapshot(col("tournaments", t.id, "players"), { includeMetadataChanges: true }, s => {
       const my = s.docs.find(d => d.id === user?.uid), full = t.max && s.size >= t.max;
       join.hidden = !!my || !t.open || full;
-      status.textContent = my ? "✅ तुम join हो" : !t.open ? "Registration बंद है" : full ? "Slots भर गए" : "";
+      status.textContent = my ? "✅ आप इस मैच में Join हैं (Time पर नीचे ID/IP मिलेगा)" : !t.open ? "Registration बंद है" : full ? "Slots भर गए" : "";
       room.hidden = !my;
       count.textContent = `Joined: ${s.size}${t.max ? " / " + t.max : ""}`;
-      list.replaceChildren(...s.docs.map((d, i) => row(`${i + 1}. ${d.data().tag}`, "")));
+      list.replaceChildren(...[...s.docs].sort((a, b) => (a.data().joinedAt?.seconds || 9e12) - (b.data().joinedAt?.seconds || 9e12)).map((d, i) => row(`${i + 1}. ${d.data().tag}`, "")));
       if (my && !my.metadata.hasPendingWrites && !stopRoom) stopRoom = F.onSnapshot(ref("tournaments", t.id, "private", "room"),
-        r => room.textContent = "🔑 " + (r.data()?.info || "Room details जल्दी आएँगे"), () => room.hidden = true);
+        r => roomText.textContent = "🔑 " + (r.data()?.info || (isFF ? "Match time पर Room ID और Password यहाँ आएगा" : "Match time पर Server IP और Port यहाँ आएगा")), () => room.hidden = true);
     }, fail));
     return box;
-  }));
-  if (!matches.length) $("matches").textContent = "जल्द नया match आएगा।";
+  });
+
+  $("matches").replaceChildren(backBar, ...(cards.length ? cards : [card(el("p", "अभी इस गेम का कोई नया match नहीं है, जल्द आएगा!"))]));
 }
 
 function wallet() {
@@ -91,19 +298,27 @@ function wallet() {
 
 const fields = ["आपका नाम","YouTube channel का नाम","आपका email","Sponsor amount (₹)","किस तरह का tournament / promotion चाहिए"].map(p => input(p));
 add($("sponsor"), card(el("h2", "🤝 Tournament sponsor करो"), ...fields, btn("भेजो", () => {
-  if (!user) return login();
+  if (!user) return alert("पहले ऊपर Login / Register करो");
   const [name, channel, email, budget, message] = fields.map(f => f.value.trim());
   if (!name || !channel || !email.includes("@")) return alert("नाम, channel और email भरो");
   F.addDoc(col("sponsors"), { name, channel, email, budget, message }).then(() => { fields.forEach(f => f.value = ""); alert("मिल गया, email पर जवाब आएगा"); }, fail);
 })));
 
+F.onSnapshot(ref("settings", "games"), s => {
+  gameSettings = s.data() || {};
+  studioKey = "";
+  studio();
+  if (!selectedGame) render();
+}, fail);
+
 F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), async s => {
   matches = s.docs.map(d => ({ id: d.id, ...d.data() })); render();
-  const fresh = !first && s.docChanges().find(c => c.type === "added");
+  const fresh = !first && s.docChanges().find(c => c.type === "added" && c.doc.data().approved !== false);
   first = false;
   if (fresh && window.Notification?.permission === "granted")
     (await navigator.serviceWorker.register("sw.js")).showNotification("नया match 🎮", { body: fresh.doc.data().name });
 }, fail);
+
 F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc"), F.limit(20)), s =>
   $("leaders").replaceChildren(card(el("h2", "🏆 Leaderboard"), ...(s.empty ? [el("p", "अभी कोई player नहीं है।")] : s.docs.map((d, i) => {
     const p = d.data();
@@ -132,7 +347,7 @@ let offMe, offMine;
 A.onAuthStateChanged(auth, u => {
   offMe?.(); offMine?.(); me = null; mine = [];
   user = u && !u.isAnonymous ? u : null;
-  const update = () => { profile(); wallet(); render(); };
+  const update = () => { profile(); wallet(); studio(); render(); };
   update();
   if (!user) return;
   offMe = F.onSnapshot(ref("users", user.uid), d => { me = d.data() || null; update(); }, fail);
