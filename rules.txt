@@ -12,7 +12,7 @@ service cloud.firestore {
       return request.resource.data.tag is string && request.resource.data.tag.size() >= 3 && request.resource.data.tag.size() <= 20;
     }
     match /users/{uid} {
-      allow read: if true;
+      allow read: if isAdmin() || signedIn();
       allow create: if signedIn() && request.auth.uid == uid && goodTag()
         && request.resource.data.keys().hasOnly(['tag', 'points', 'role', 'walletBalance', 'email'])
         && request.resource.data.points == 0
@@ -30,11 +30,30 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    match /creatorSlots/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /topupSlots/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /smpServers/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
     match /deposits/{id} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'tag', 'amount', 'utr', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'tag', 'slotId', 'slotTitle', 'amount', 'utr', 'status', 'createdAt'])
         && request.resource.data.status == 'pending'
-        && request.resource.data.amount is int && request.resource.data.amount >= 100;
+        && request.resource.data.amount is int && request.resource.data.amount > 0;
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+    match /topupOrders/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'tag', 'slotId', 'packLabel', 'price', 'playerUid', 'utr', 'status', 'createdAt'])
+        && request.resource.data.status == 'pending';
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update, delete: if isAdmin();
     }

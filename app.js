@@ -41,13 +41,21 @@ a{color:#00e5c0;display:inline-block;margin-right:12px}
 .room{white-space:pre-line;border:2px dashed #00e5c0;border-radius:10px;padding:10px;margin:8px 0}
 img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #00e5c0}
 .tag{background:#00e5c0;color:#062b25;border-radius:20px;padding:2px 10px;font-size:.8rem;font-weight:700}
-.hub{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
-.hub-card{background:linear-gradient(155deg,#251b5e,#120d30);border:2px solid #5943c2;border-radius:18px;padding:16px;text-align:center;cursor:pointer;transition:transform .15s,border-color .15s}
-.hub-card:hover{transform:translateY(-3px);border-color:#ffd23f}
-.hub-card img{width:84px;height:84px;object-fit:cover;border-radius:18px;border:2px solid #ffd23f;margin-bottom:8px;background:#0b0820}
-.hub-card .ico{font-size:3rem;line-height:84px;display:block;margin-bottom:8px}
-.hub-card h3{margin:4px 0 0;font-size:1.05rem;color:#ffd23f}
+.stack{display:flex;flex-direction:column;gap:12px;margin:14px 0}
+.slot-card{display:flex;align-items:center;gap:14px;background:linear-gradient(155deg,#251b5e,#120d30);border:2px solid #5943c2;border-radius:18px;padding:14px;cursor:pointer;transition:transform .15s,border-color .15s}
+.slot-card:hover{transform:translateY(-2px);border-color:#ffd23f}
+.slot-card img{width:68px;height:68px;object-fit:cover;border-radius:14px;border:2px solid #ffd23f;background:#0b0820;flex-shrink:0}
+.slot-card .ico{width:68px;height:68px;display:flex;align-items:center;justify-content:center;font-size:2.2rem;background:#0b0820;border-radius:14px;border:2px solid #5943c2;flex-shrink:0}
+.slot-meta{flex:1}
+.slot-meta h3{margin:0;font-size:1.1rem;color:#ffd23f}
+.slot-meta p{margin:3px 0 0;color:#d6d1ff;font-size:.9rem}
 .pill{display:inline-block;background:#3a2d80;color:#00e5c0;padding:3px 10px;border-radius:12px;font-size:.8rem;margin-bottom:6px}
+.qr-box{text-align:center;border:2px dashed #ffd23f;border-radius:14px;padding:12px;margin:10px 0;background:#0e0a26}
+.qr-box img{max-width:240px;width:100%;border-radius:10px;margin:auto;display:block}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{border:1px solid #3a2d80;padding:8px;text-align:left}
+th{background:#261c5c;color:#ffd23f}
 `);
 document.head.append(css);
 export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av", alt: "" }) : el("span", "👤");
