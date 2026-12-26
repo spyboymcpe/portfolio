@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Admin</title></head>
+<html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Admin</title></head>
 <body>
 <header><b>SB</b><h1>Admin panel</h1></header>
 <div id="start"></div>
@@ -22,7 +22,7 @@
   <div id="b"><div id="bform" class="card"></div><div id="blist"></div></div>
 </div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link, shrink } from "./app.js?v=6";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link, shrink } from "./app.js?v=8";
 tabs([
   ["m","🎮 Matches"],["p","👥 Players Data"],["cslots","🎟️ Creator Slots"],["d","💳 Deposits"],
   ["tslots","💎 Topup Packs"],["tord","🛒 Topup Orders"],["smps","⛏️ SMPs"],
@@ -33,32 +33,32 @@ const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
 const line = (text, ...kids) => add(el("div", null, { className: "row" }), el("span", text), ...kids);
 const give = (uid, n) => F.updateDoc(ref("users", uid), { points: F.increment(n) }).catch(fail);
 
-// Game Logos, Scanner QR & UPI Settings
 const ffFile = el("input", null, { type: "file", accept: "image/*" });
 const mcFile = el("input", null, { type: "file", accept: "image/*" });
 const qrFile = el("input", null, { type: "file", accept: "image/*" });
 const upiInput = input("Admin Scanner / UPI ID (যেমন: spyboy@upi)");
 const logoPreview = el("div", null, { className: "stack" });
 let latestPlayers = [], latestDeposits = [], latestRedeems = [];
+let playersLoaded = false, depositsLoaded = false, redeemsLoaded = false;
 
 add($("hubCard"), el("h2", "🎮 Game Logos & Payment Scanner QR"), logoPreview,
   el("p", "🔥 Free Fire Tournament Logo:"), ffFile,
   btn("Save FF Logo", async () => {
-    if (!ffFile.files[0]) return alert("Logo photo चुनो");
+    if (!ffFile.files[0]) return alert("Logo photo দিন");
     await F.setDoc(ref("settings", "games"), { ffLogo: await shrink(ffFile.files[0], 300) }, { merge: true }).catch(fail);
     ffFile.value = ""; alert("FF Logo saved!");
   }),
   btn("Remove FF Logo", () => F.setDoc(ref("settings", "games"), { ffLogo: "" }, { merge: true }).catch(fail)),
   el("p", "⛏️ Minecraft Tournament Logo:"), mcFile,
   btn("Save MC Logo", async () => {
-    if (!mcFile.files[0]) return alert("Logo photo चुनो");
+    if (!mcFile.files[0]) return alert("Logo photo দিন");
     await F.setDoc(ref("settings", "games"), { mcLogo: await shrink(mcFile.files[0], 300) }, { merge: true }).catch(fail);
     mcFile.value = ""; alert("MC Logo saved!");
   }),
   btn("Remove MC Logo", () => F.setDoc(ref("settings", "games"), { mcLogo: "" }, { merge: true }).catch(fail)),
-  el("p", "📷 Payment Scanner QR Code (Creator Add-Money & FF Top-Up):"), qrFile,
+  el("p", "📷 Payment Scanner QR Code:"), qrFile,
   btn("Save Scanner QR", async () => {
-    if (!qrFile.files[0]) return alert("QR photo चुनो");
+    if (!qrFile.files[0]) return alert("QR photo দিন");
     await F.setDoc(ref("settings", "games"), { scannerQr: await shrink(qrFile.files[0], 600) }, { merge: true }).catch(fail);
     qrFile.value = ""; alert("Scanner QR saved!");
   }),
@@ -67,62 +67,60 @@ add($("hubCard"), el("h2", "🎮 Game Logos & Payment Scanner QR"), logoPreview,
   btn("Save UPI", () => F.setDoc(ref("settings", "games"), { adminUpi: upiInput.value.trim() }, { merge: true }).then(() => alert("UPI Saved!"), fail))
 );
 
-// Add Match
 const gamePick = add(el("select"), el("option", "🔥 Free Fire Tournament", { value: "Free Fire" }), el("option", "⛏️ Minecraft Tournament", { value: "Minecraft" }));
-const names = { name: "Match का नाम", date: "Date और time", max: "Slots", prize: "Winner prize (points)", sponsor: "Sponsor का नाम", link: "Video / live link (https://)", details: "Rules / Details" };
+const names = { name: "Match-এর নাম", date: "Date ও time", max: "Slots", prize: "Winner prize (points)", sponsor: "Sponsor-এর নাম", link: "Video / live link (https://)", details: "Rules / Details" };
 const f = Object.fromEntries(Object.entries(names).map(([k, v]) => [k, input(v, ["max","prize"].includes(k) ? "number" : "text")]));
 const file = el("input", null, { type: "file", accept: "image/*" });
-add($("form"), el("h2", "➕ नया Tournament बनाओ"), el("p", "Game चुनो:"), gamePick, ...Object.values(f), el("p", "📷 Match Photo / Banner"), file, btn("➕ Match add करो", async () => {
+add($("form"), el("h2", "➕ নতুন Tournament যোগ করুন"), el("p", "Game বেছে নিন:"), gamePick, ...Object.values(f), el("p", "📷 Match Photo / Banner"), file, btn("➕ Match add করুন", async () => {
   const d = Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value.trim()]));
-  if (!d.name) return alert("Match का नाम लिखो");
+  if (!d.name) return alert("Match-এর নাম লিখুন");
   try {
     await F.addDoc(col("tournaments"), { ...d, game: gamePick.value, max: Number(d.max) || 0, prize: Number(d.prize) || 0, photo: file.files[0] ? await shrink(file.files[0], 800) : "", open: true, approved: true, winner: "", createdAt: F.serverTimestamp() });
     [...Object.values(f), file].forEach(i => i.value = "");
-    alert("Match add हो गया!");
+    alert("Match add হয়েছে!");
   } catch (e) { fail(e); }
 }));
 
-// Creator Add-Money Slots Form
-const csTitle = input("Slot Title (যেমন: Slot 1 - Starter Live)"), csAmount = input("Amount ₹ (যেমন: 100)", "number"), csFeatures = input("Features / Duration (যেমন: 1 Live post, 2 hrs stream, Room ID access)");
-add($("cslotForm"), el("h2", "🎟️ Creator Add-Money Slot যোগ করো"), csTitle, csAmount, csFeatures,
+const csTitle = input("Slot Title (যেমন: Slot 1 - Starter Live)"), csAmount = input("Amount ₹ (যেমন: 100)", "number"), csFeatures = input("Features / Duration");
+add($("cslotForm"), el("h2", "🎟️ Creator Add-Money Slot যোগ করুন"), csTitle, csAmount, csFeatures,
   btn("➕ Add Creator Slot", async () => {
     const title = csTitle.value.trim(), amount = Number(csAmount.value), features = csFeatures.value.trim();
-    if (!title || amount <= 0) return alert("Title আর সঠিক টাকা দিন");
+    if (!title || amount <= 0) return alert("Title ও সঠিক টাকা দিন");
     await F.addDoc(col("creatorSlots"), { title, amount, features, createdAt: F.serverTimestamp() }).catch(fail);
     csTitle.value = csAmount.value = csFeatures.value = "";
   })
 );
 
-// Free Fire Top-Up Packs Form
 const tsLabel = input("Pack Label (যেমন: 100 Diamonds)"), tsPrice = input("Price ₹ (যেমন: 80)", "number"), tsPhoto = el("input", null, { type: "file", accept: "image/*" });
-add($("tslotForm"), el("h2", "💎 Free Fire Top-Up Pack যোগ করো"), tsLabel, tsPrice, el("p", "Diamond Photo:"), tsPhoto,
+add($("tslotForm"), el("h2", "💎 Free Fire Top-Up Pack যোগ করুন"), tsLabel, tsPrice, el("p", "Diamond Photo:"), tsPhoto,
   btn("➕ Add Top-Up Pack", async () => {
     const packLabel = tsLabel.value.trim(), price = Number(tsPrice.value);
-    if (!packLabel || price <= 0) return alert("Pack আর সঠিক দাম দিন");
+    if (!packLabel || price <= 0) return alert("Pack ও সঠিক দাম দিন");
     const photo = tsPhoto.files[0] ? await shrink(tsPhoto.files[0], 400) : "";
     await F.addDoc(col("topupSlots"), { packLabel, price, photo, createdAt: F.serverTimestamp() }).catch(fail);
     tsLabel.value = tsPrice.value = tsPhoto.value = "";
   })
 );
 
-// Minecraft SMP Servers Form
 const smpName = input("SMP Name"), smpIp = input("Server IP"), smpCode = input("Join Code / Port"), smpDetails = input("SMP Details"), smpDiscord = input("Discord Server Link (https://)"), smpLogo = el("input", null, { type: "file", accept: "image/*" });
-add($("smpForm"), el("h2", "⛏️ Minecraft SMP যোগ করো"), smpName, smpIp, smpCode, smpDetails, smpDiscord, el("p", "SMP Logo:"), smpLogo,
+add($("smpForm"), el("h2", "⛏️ Minecraft SMP যোগ করুন"), smpName, smpIp, smpCode, smpDetails, smpDiscord, el("p", "SMP Logo:"), smpLogo,
   btn("➕ Add SMP", async () => {
-    if (!smpName.value.trim() || !smpIp.value.trim()) return alert("SMP Name আর IP দিন");
+    if (!smpName.value.trim() || !smpIp.value.trim()) return alert("SMP Name ও IP দিন");
     const logo = smpLogo.files[0] ? await shrink(smpLogo.files[0], 300) : "";
     await F.addDoc(col("smpServers"), {
       name: smpName.value.trim(), ip: smpIp.value.trim(), code: smpCode.value.trim(),
       details: smpDetails.value.trim(), discord: smpDiscord.value.trim(), logo, createdAt: F.serverTimestamp()
-    }).catch(fail);
-    [smpName, smpIp, smpCode, smpDetails, smpDiscord, smpLogo].forEach(i => i.value = "");
+    }).then(() => {
+      [smpName, smpIp, smpCode, smpDetails, smpDiscord, smpLogo].forEach(i => i.value = "");
+      alert("SMP add হয়েছে!");
+    }, fail);
   })
 );
 
-const bfile = el("input", null, { type: "file", accept: "image/*" }), burl = input("Banner का link (https://)");
-add($("bform"), el("h2", "नया banner"), el("p", "चौड़ी photo चुनो (3:1)"), bfile, burl, btn("➕ Banner add करो", async () => {
+const bfile = el("input", null, { type: "file", accept: "image/*" }), burl = input("Banner-এর link (https://)");
+add($("bform"), el("h2", "নতুন banner"), el("p", "চওড়া photo দিন (3:1)"), bfile, burl, btn("➕ Banner add করুন", async () => {
   const url = burl.value.trim();
-  if (!bfile.files[0] || !url.startsWith("https://")) return alert("Photo चुनो और https:// वाला link डालो");
+  if (!bfile.files[0] || !url.startsWith("https://")) return alert("Photo ও https:// link দিন");
   try {
     await F.addDoc(col("banners"), { url, photo: await shrink(bfile.files[0], 800) });
     bfile.value = burl.value = "";
@@ -143,31 +141,31 @@ function renderMatches() {
     const isMC = (t.game || "").toLowerCase().includes("mine") || (t.game || "").toLowerCase().includes("mc");
     const room = el("textarea", null, { rows: 3, placeholder: isMC ? "Minecraft Server IP & Port" : "Free Fire Room ID & Password" });
     const roomRef = ref("tournaments", d.id, "private", "room");
-    F.getDoc(roomRef).then(r => room.value = r.data()?.info || "").catch(fail);
+    F.getDoc(roomRef).then(r => room.value = r.data()?.info || "").catch(() => {});
     stops.push(F.onSnapshot(col("tournaments", d.id, "players"), ps => list.replaceChildren(el("h3", "Joined: " + ps.size),
       ...[...ps.docs].sort((x, y) => (x.data().joinedAt?.seconds || 9e12) - (y.data().joinedAt?.seconds || 9e12)).map(p => line(p.data().tag,
         !t.winner && btn("👑 Winner", () => {
-          if (!confirm(p.data().tag + " को winner बनाएँ?")) return;
+          if (!confirm(p.data().tag + "-কে winner করবেন?")) return;
           const b = F.writeBatch(db);
           b.update(d.ref, { winner: p.data().tag });
           b.update(ref("users", p.id), { points: F.increment(t.prize || 0) });
           b.commit().catch(fail);
         }),
-        btn("✕", () => confirm("हटाएँ?") && F.deleteDoc(p.ref).catch(fail))))), fail));
+        btn("✕", () => confirm("সরাবেন?") && F.deleteDoc(p.ref).catch(fail))))), fail));
     return card(
       el("span", `🎮 ${t.game || "Game"}`, { className: "pill" }),
       el("h2", t.name),
       t.winner && el("p", "👑 Winner: " + t.winner),
-      t.reportedWinner && !t.winner && el("p", "📢 Creator ने Winner बताया: " + t.reportedWinner),
+      t.reportedWinner && !t.winner && el("p", "📢 Creator Winner জানিয়েছে: " + t.reportedWinner),
       t.photo && el("img", null, { src: t.photo, alt: "" }),
       link("▶ Live / Video Link", t.link),
       t.details && el("p", t.details),
-      t.approved === false && btn("✅ Live Approve करो", () => F.updateDoc(d.ref, { approved: true }).catch(fail)),
+      t.approved === false && btn("✅ Live Approve করুন", () => F.updateDoc(d.ref, { approved: true }).catch(fail)),
       room,
-      btn(isMC ? "⛏️ IP & Port भेजो" : "🔑 Room ID/Pass भेजो", () => F.setDoc(roomRef, { info: room.value.trim() }).then(() => alert("Save हो गया"), fail)),
-      btn(t.open ? "Registration बंद करो" : "Registration खोलो", () => F.updateDoc(d.ref, { open: !t.open }).catch(fail)),
+      btn(isMC ? "⛏️ IP & Port পাঠান" : "🔑 Room ID/Pass পাঠান", () => F.setDoc(roomRef, { info: room.value.trim() }).then(() => alert("Save হয়েছে"), fail)),
+      btn(t.open ? "Registration বন্ধ করুন" : "Registration খুলুন", () => F.updateDoc(d.ref, { open: !t.open }).catch(fail)),
       btn("Delete match", async () => {
-        if (!confirm("Delete करें?")) return;
+        if (!confirm("Delete করবেন?")) return;
         const ps = await F.getDocs(col("tournaments", d.id, "players"));
         await Promise.all([...ps.docs.map(p => F.deleteDoc(p.ref)), F.deleteDoc(roomRef), F.deleteDoc(d.ref)]).catch(fail);
       }), list);
@@ -181,7 +179,7 @@ add($("filterBar"),
 );
 
 function exportPlayersCsv() {
-  const rows = [["UID", "Tag", "Email", "Role", "Points", "WalletBalance", "Badge"]];
+  const rows = [["UID", "Username", "Gmail", "Role", "Points", "WalletBalance", "Badge"]];
   latestPlayers.forEach(d => {
     const u = d.data();
     rows.push([d.id, u.tag || "", u.email || "", u.role || "user", u.points || 0, u.walletBalance || 0, u.badge || ""]);
@@ -192,12 +190,16 @@ function exportPlayersCsv() {
 }
 
 function renderPlayersPanel() {
-  const totalPts = latestPlayers.reduce((s, d) => s + (d.data().points || 0), 0);
-  const totalBal = latestPlayers.reduce((s, d) => s + (d.data().walletBalance || 0), 0);
+  if (!playersLoaded) {
+    $("p").replaceChildren(card(el("h2", "👥 Players Database"), el("p", "Players data লোড হচ্ছে...")));
+    return;
+  }
+  const totalPts = latestPlayers.reduce((s, d) => s + (Number(d.data().points) || 0), 0);
+  const totalBal = latestPlayers.reduce((s, d) => s + (Number(d.data().walletBalance) || 0), 0);
   const tableRows = latestPlayers.map(d => {
     const u = d.data();
     const pick = el("select");
-    ["", "🎬 Creator", "🎮 Player", "🏆 Winner", "👑 Legend", "⚡ Pro"].forEach(v => pick.append(el("option", v || "Tag नहीं", { value: v })));
+    ["", "🎬 Creator", "🎮 Player", "🏆 Winner", "👑 Legend", "⚡ Pro"].forEach(v => pick.append(el("option", v || "Badge নেই", { value: v })));
     pick.value = u.badge || "";
     pick.onchange = () => F.updateDoc(d.ref, { badge: pick.value }).catch(fail);
     return el("tr", null, {
@@ -205,33 +207,101 @@ function renderPlayersPanel() {
         el("td", u.tag || "-"),
         el("td", u.email || "-"),
         el("td", u.role || "user"),
-        el("td", String(u.points || 0)),
-        el("td", "₹" + (u.walletBalance || 0)),
+        el("td", String(Number(u.points) || 0)),
+        el("td", "₹" + (Number(u.walletBalance) || 0)),
         add(el("td"), pick),
         add(el("td"),
+          btn("✏️ Edit", () => {
+            const nextTag = prompt("নতুন Username লিখুন:", u.tag || "");
+            if (nextTag === null) return;
+            const trimmed = nextTag.trim();
+            if (trimmed.length < 3) return alert("Username অন্তত ৩ অক্ষরের হতে হবে");
+            const nextPts = prompt("নতুন Points লিখুন:", String(Number(u.points) || 0));
+            if (nextPts === null) return;
+            const ptsNum = Math.trunc(Number(nextPts));
+            if (Number.isNaN(ptsNum)) return alert("সঠিক সংখ্যা দিন");
+            const nextBal = prompt("নতুন Wallet Balance (₹) লিখুন:", String(Number(u.walletBalance) || 0));
+            if (nextBal === null) return;
+            const balNum = Math.trunc(Number(nextBal));
+            if (Number.isNaN(balNum)) return alert("সঠিক সংখ্যা দিন");
+            F.updateDoc(d.ref, { tag: trimmed, points: ptsNum, walletBalance: balNum }).then(() => alert("Player আপডেট হয়েছে!"), fail);
+          }),
           btn("± Pts", () => {
-            const n = Math.trunc(Number(prompt("कितने points? काटने के लिए -10 लिखो")));
+            const n = Math.trunc(Number(prompt("কত points দেবেন? কমাতে -10 লিখুন")));
             if (n) give(d.id, n);
           }),
-          btn("+₹100", () => F.updateDoc(d.ref, { walletBalance: F.increment(100) }).catch(fail))
+          btn("+₹100", () => F.updateDoc(d.ref, { walletBalance: F.increment(100) }).catch(fail)),
+          btn("🗑️ Delete", () => {
+            if (confirm(`${u.tag || u.email || d.id}-এর profile database থেকে delete করবেন?`)) {
+              F.deleteDoc(d.ref).then(() => alert("User profile deleted!"), fail);
+            }
+          })
         )
       ]
     });
   });
   $("p").replaceChildren(card(
     el("h2", `👥 Players Database (${latestPlayers.length})`),
-    el("p", `Total Points: ${totalPts} | Total Creator Wallets: ₹${totalBal} | Deposits: ${latestDeposits.length} | Redeems: ${latestRedeems.length}`),
+    el("p", "নোট: নিরাপত্তার স্বার্থে কারও পাসওয়ার্ড দেখানো বা সংরক্ষণ করা হয় না; শুধু Gmail ও Username দেখা যায়।"),
+    el("p", `Total Points: ${totalPts} | Total Wallets: ₹${totalBal} | Deposits: ${latestDeposits.length} | Redeems: ${latestRedeems.length}`),
     btn("📥 Download CSV Data", exportPlayersCsv),
     add(el("div", null, { className: "table-wrap" }),
       add(el("table"),
-        el("tr", null, { innerHTML: "<th>Tag</th><th>Gmail</th><th>Role</th><th>Points</th><th>Wallet</th><th>Badge</th><th>Actions</th>" }),
-        ...tableRows
+        el("tr", null, { innerHTML: "<th>Username</th><th>Gmail</th><th>Role</th><th>Points</th><th>Wallet</th><th>Badge</th><th>Actions</th>" }),
+        ...(tableRows.length ? tableRows : [el("tr", null, { innerHTML: "<td colspan='7'>এখনো কোনো player profile নেই।</td>" })])
       )
     )
   ));
 }
 
+function renderDepositsPanel() {
+  const manualUid = input("Manual Deposit Player UID"), manualAmount = input("Amount ₹", "number"), manualUtr = input("UTR / Note");
+  const manualForm = card(
+    el("h3", "➕ Manual Deposit / Wallet Add"),
+    manualUid, manualAmount, manualUtr,
+    btn("Wallet-এ টাকা যোগ করুন", async () => {
+      const uid = manualUid.value.trim(), amt = Math.trunc(Number(manualAmount.value));
+      if (!uid || amt <= 0) return alert("সঠিক UID ও Amount দিন");
+      await F.runTransaction(db, async tx => {
+        const uRef = ref("users", uid);
+        const uSnap = await tx.get(uRef);
+        if (!uSnap.exists()) throw new Error("এই UID-এর player পাওয়া যায়নি");
+        tx.update(uRef, { walletBalance: F.increment(amt) });
+        tx.set(F.doc(col("deposits")), {
+          uid, tag: uSnap.data().tag || uid, slotTitle: "Admin Manual",
+          amount: amt, utr: manualUtr.value.trim() || "MANUAL", status: "approved", createdAt: F.serverTimestamp()
+        });
+      }).then(() => { manualUid.value = manualAmount.value = manualUtr.value = ""; alert("Deposit approved!"); }, fail);
+    })
+  );
+
+  if (!depositsLoaded) {
+    $("d").replaceChildren(card(el("h2", "💳 Creator Add-Money Requests"), el("p", "Deposits লোড হচ্ছে...")), manualForm);
+    return;
+  }
+
+  const rows = latestDeposits.map(d => {
+    const q = d.data(), open = q.status === "pending";
+    return line(`${q.tag || q.uid} [${q.slotTitle || "Slot"}]: ₹${q.amount || 0} | UTR: ${q.utr || "-"} (${q.status || "pending"})`,
+      open && btn("✅ Approve (+₹" + (q.amount || 0) + ")", () => confirm("Payment পেয়েছেন?") && F.runTransaction(db, async tx => {
+        tx.update(ref("users", q.uid), { walletBalance: F.increment(Number(q.amount) || 0) });
+        tx.update(d.ref, { status: "approved" });
+      }).catch(fail)),
+      open && btn("❌ Reject", () => F.updateDoc(d.ref, { status: "rejected" }).catch(fail)),
+      btn("🗑️ Delete", () => confirm("Deposit record delete করবেন?") && F.deleteDoc(d.ref).catch(fail))
+    );
+  });
+
+  $("d").replaceChildren(
+    card(el("h2", `💳 Creator Add-Money Requests (${latestDeposits.length})`), ...(rows.length ? rows : [el("p", "এখনো কোনো deposit request নেই।")])),
+    manualForm
+  );
+}
+
 function start() {
+  renderPlayersPanel();
+  renderDepositsPanel();
+
   F.onSnapshot(ref("settings", "games"), s => {
     const g = s.data() || {};
     upiInput.value = g.adminUpi || "";
@@ -242,17 +312,17 @@ function start() {
     );
   }, fail);
 
-  F.onSnapshot(F.query(col("creatorSlots"), F.orderBy("amount", "asc")), s => $("cslotList").replaceChildren(...s.docs.map(d => {
+  F.onSnapshot(col("creatorSlots"), s => $("cslotList").replaceChildren(...s.docs.map(d => {
     const x = d.data();
     return card(el("h3", `${x.title} — ₹${x.amount}`), el("p", x.features || ""), btn("Delete", () => F.deleteDoc(d.ref).catch(fail)));
   })), fail);
 
-  F.onSnapshot(F.query(col("topupSlots"), F.orderBy("price", "asc")), s => $("tslotList").replaceChildren(...s.docs.map(d => {
+  F.onSnapshot(col("topupSlots"), s => $("tslotList").replaceChildren(...s.docs.map(d => {
     const x = d.data();
     return card(x.photo && el("img", null, { src: x.photo }), el("h3", `${x.packLabel} — ₹${x.price}`), btn("Delete", () => F.deleteDoc(d.ref).catch(fail)));
   })), fail);
 
-  F.onSnapshot(F.query(col("smpServers"), F.orderBy("createdAt", "desc")), s => $("smpList").replaceChildren(...s.docs.map(d => {
+  F.onSnapshot(col("smpServers"), s => $("smpList").replaceChildren(...s.docs.map(d => {
     const x = d.data();
     return card(x.logo && el("img", null, { src: x.logo }), el("h3", x.name), el("p", `IP: ${x.ip} | Code: ${x.code || "-"}`), el("p", x.details || ""), btn("Delete", () => F.deleteDoc(d.ref).catch(fail)));
   })), fail);
@@ -260,51 +330,56 @@ function start() {
   F.onSnapshot(col("banners"), s => $("blist").replaceChildren(...s.docs.map(d =>
     card(el("img", null, { src: d.data().photo, alt: "" }), el("p", d.data().url), btn("Delete", () => F.deleteDoc(d.ref).catch(fail))))), fail);
 
-  F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), s => {
-    allMatches = s.docs;
+  F.onSnapshot(col("tournaments"), s => {
+    allMatches = [...s.docs].sort((a, b) => (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0));
     renderMatches();
   }, fail);
 
-  F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc")), s => {
-    latestPlayers = s.docs;
+  F.onSnapshot(col("users"), s => {
+    playersLoaded = true;
+    latestPlayers = [...s.docs].sort((a, b) => (Number(b.data().points) || 0) - (Number(a.data().points) || 0));
     renderPlayersPanel();
-  }, fail);
+  }, e => {
+    playersLoaded = true;
+    $("p").replaceChildren(card(el("h2", "👥 Players Database"), el("p", "Error: " + (e.code || e.message))));
+  });
 
-  F.onSnapshot(F.query(col("deposits"), F.orderBy("createdAt", "desc")), s => {
-    latestDeposits = s.docs;
+  F.onSnapshot(col("deposits"), s => {
+    depositsLoaded = true;
+    latestDeposits = [...s.docs].sort((a, b) => (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0));
     renderPlayersPanel();
-    $("d").replaceChildren(card(el("h2", "💳 Creator Add-Money Requests"), ...s.docs.map(d => {
+    renderDepositsPanel();
+  }, e => {
+    depositsLoaded = true;
+    renderDepositsPanel();
+    fail(e);
+  });
+
+  F.onSnapshot(col("topupOrders"), s => {
+    const docs = [...s.docs].sort((a, b) => (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0));
+    $("tord").replaceChildren(card(el("h2", "🛒 Free Fire Top-Up Orders"), ...(docs.length ? docs.map(d => {
       const q = d.data(), open = q.status === "pending";
-      return line(`${q.tag} [${q.slotTitle || "Slot"}]: ₹${q.amount} | UTR: ${q.utr} (${q.status})`,
-        open && btn("✅ Approve (+₹" + q.amount + ")", () => confirm("Payment मिल गई?") && F.runTransaction(db, async tx => {
-          tx.update(ref("users", q.uid), { walletBalance: F.increment(q.amount) });
-          tx.update(d.ref, { status: "approved" });
-        }).catch(fail)),
+      return line(`${q.tag} | UID: ${q.playerUid} | ${q.packLabel} (₹${q.price}) | UTR: ${q.utr} (${q.status})`,
+        open && btn("✅ Diamonds Sent", () => F.updateDoc(d.ref, { status: "completed" }).catch(fail)),
         open && btn("❌ Reject", () => F.updateDoc(d.ref, { status: "rejected" }).catch(fail)));
-    })));
+    }) : [el("p", "এখনো কোনো top-up order নেই।")])));
   }, fail);
-
-  F.onSnapshot(F.query(col("topupOrders"), F.orderBy("createdAt", "desc")), s => $("tord").replaceChildren(card(el("h2", "🛒 Free Fire Top-Up Orders"), ...s.docs.map(d => {
-    const q = d.data(), open = q.status === "pending";
-    return line(`${q.tag} | UID: ${q.playerUid} | ${q.packLabel} (₹${q.price}) | UTR: ${q.utr} (${q.status})`,
-      open && btn("✅ Diamonds Sent", () => F.updateDoc(d.ref, { status: "completed" }).catch(fail)),
-      open && btn("❌ Reject", () => F.updateDoc(d.ref, { status: "rejected" }).catch(fail)));
-  }))), fail);
 
   F.onSnapshot(col("redeems"), s => {
+    redeemsLoaded = true;
     latestRedeems = s.docs;
     renderPlayersPanel();
-    $("r").replaceChildren(card(el("h2", "Redeem requests"), ...s.docs.map(d => {
+    $("r").replaceChildren(card(el("h2", "Redeem requests"), ...(s.docs.length ? s.docs.map(d => {
       const q = d.data(), open = q.status === "pending";
       return line(`${q.tag}: ${q.points} points, UPI ${q.upi} (${q.status})`,
-        open && btn("✅ पैसा भेज दिया", () => confirm("UPI से भेज दिया?") && F.runTransaction(db, async tx => {
+        open && btn("✅ টাকা পাঠিয়েছি", () => confirm("UPI-তে পাঠিয়েছেন?") && F.runTransaction(db, async tx => {
           const u = await tx.get(ref("users", q.uid));
-          if (u.data().points < q.points) throw new Error("Points कम हैं");
+          if (u.data().points < q.points) throw new Error("Points কম আছে");
           tx.update(u.ref, { points: u.data().points - q.points });
           tx.update(d.ref, { status: "paid" });
         }).catch(fail)),
         open && btn("❌ Reject", () => F.updateDoc(d.ref, { status: "rejected" }).catch(fail)));
-    })));
+    }) : [el("p", "এখনো কোনো redeem request নেই।")])));
   }, fail);
 
   F.onSnapshot(col("sponsors"), s => $("s").replaceChildren(...s.docs.map(d => {
