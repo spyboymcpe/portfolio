@@ -69,6 +69,7 @@ th{background:#261c5c;color:#ffd23f}
 .prof-chip .p-ico{width:30px;height:30px;border-radius:50%;background:#0b0820;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
 .prof-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88rem}
 .prof-modal{position:fixed;inset:0;z-index:60;background:#07061acc;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto}
+.prof-modal[hidden]{display:none}
 .prof-modal .card{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;margin:auto;position:relative}
 .prof-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 `);
