@@ -39,7 +39,7 @@ export function tabs(names) {
 
 const css = el("style", `
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
-body{margin:auto;max-width:560px;padding:16px;background:radial-gradient(circle at 10% 0,#2a1b6b,transparent 55%),radial-gradient(circle at 100% 35%,#064e63,transparent 50%),#07061a;background-attachment:fixed;color:#f4f2ff;font-family:'Chakra Petch',sans-serif;line-height:1.5}
+body{margin:auto;max-width:580px;padding:16px;background:radial-gradient(circle at 10% 0,#2a1b6b,transparent 55%),radial-gradient(circle at 100% 35%,#064e63,transparent 50%),#07061a;background-attachment:fixed;color:#f4f2ff;font-family:'Chakra Petch',sans-serif;line-height:1.5}
 header{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff);background-size:200% 200%;animation:sbGlow 6s ease infinite;box-shadow:0 8px 30px #7b2ff766}
 header b{background:#ffd23f;color:#141033;border-radius:14px;padding:14px;font-size:1.5rem;animation:sbPulse 2.4s ease-in-out infinite}
 header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ffd23f;animation:sbPulse 2.4s ease-in-out infinite}
@@ -54,12 +54,14 @@ input,textarea,button,select{font:inherit;box-sizing:border-box;border:0;border-
 input,textarea,select{width:100%;background:#fff;color:#141033}
 button{background:#2d2266;color:#fff;font-weight:700;white-space:nowrap;cursor:pointer}
 button.on,.go{background:linear-gradient(90deg,#ffd23f,#ff8a3d);color:#141033}
+.danger{background:linear-gradient(90deg,#ff3d81,#d91b5c);color:#fff}
 a{color:#00e5c0;display:inline-block;margin-right:12px}
-.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid #3a2d80;padding:8px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #3a2d80;padding:8px 0}
 .row span{flex:1}
 .room{white-space:pre-line;border:2px dashed #00e5c0;border-radius:10px;padding:10px;margin:8px 0}
 img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #00e5c0}
 .tag{background:#00e5c0;color:#062b25;border-radius:20px;padding:2px 10px;font-size:.8rem;font-weight:700}
+.vip-tag{background:linear-gradient(90deg,#ffd23f,#ff8a3d);color:#141033;border-radius:20px;padding:2px 10px;font-size:.8rem;font-weight:700}
 .stack{display:flex;flex-direction:column;gap:12px;margin:14px 0}
 .slot-card{display:flex;align-items:center;gap:14px;background:linear-gradient(155deg,#251b5e,#120d30);border:2px solid #5943c2;border-radius:18px;padding:14px;cursor:pointer;transition:transform .15s,border-color .15s}
 .slot-card:hover{transform:translateY(-2px);border-color:#ffd23f}
@@ -86,15 +88,20 @@ img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;bo
 .prof-modal[hidden]{display:none}
 .prof-modal .card{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;margin:auto;position:relative}
 .prof-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.site-footer{margin:24px 0 76px;padding:14px;border-radius:16px;background:linear-gradient(160deg,#151036,#0c0921);border:1px solid #3a2d80;font-size:.86rem;color:#c9c3ff}
+.site-footer{margin:24px 0 76px;padding:14px;border-radius:16px;background:linear-gradient(160deg,#151036,#0c0921);border:1px solid #3a2d80;font-size:.86rem;color:#c9c3ff;text-align:center}
 .site-footer b{color:#ffd23f}
-.site-footer .f-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
 .bal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-.bal-box{background:#0e0a26;border:1px solid #4b39a8;border-radius:12px;padding:10px}
-.bal-box small{display:block;color:#c9c3ff;font-size:.78rem}
-.bal-box b{font-size:1.15rem;color:#00e5c0}
+.bal-tile{display:flex;align-items:center;gap:10px;background:#0e0a26;border:1px solid #4b39a8;border-radius:14px;padding:12px}
+.bal-ico{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;background:#251b5e;border:1px solid #ffd23f;flex-shrink:0}
+.bal-tile small{display:block;color:#c9c3ff;font-size:.76rem}
+.bal-tile b{font-size:1.1rem;color:#00e5c0}
 .mode-pill{display:inline-block;background:#261c5c;color:#ffd23f;border:1px solid #5943c2;border-radius:999px;padding:2px 10px;font-size:.78rem;margin-bottom:6px}
 .timer-pill{display:inline-block;background:#ff3d81;color:#fff;padding:4px 12px;border-radius:999px;font-weight:700;font-size:.85rem;margin-bottom:8px}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.vip-crown{border:2px solid #ffd23f;background:linear-gradient(145deg,#2c1e6e,#160f3d)}
+.sub-tabs{display:flex;gap:6px;margin-bottom:10px}
+.sub-tabs button{flex:1;padding:8px;font-size:.85rem}
+.ss-thumb{max-height:220px;object-fit:contain;background:#080618;border:1px solid #4b39a8;margin:6px 0}
 `);
 document.head.append(css);
 

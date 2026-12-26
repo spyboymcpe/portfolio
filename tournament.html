@@ -13,7 +13,7 @@
 </header>
 
 <div id="notifBanner" class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-  <div><b>Match Alerts</b><div id="notifStatus" style="font-size:.85rem;color:#c9c3ff">Off — enable alerts</div></div>
+  <div><b>Match Alerts</b><div id="notifStatus" style="font-size:.85rem;color:#c9c3ff">Off</div></div>
   <div id="notifBtnWrap"></div>
 </div>
 
@@ -22,25 +22,15 @@
 <div id="nav"></div>
 
 <main id="matches">Loading...</main>
-<div id="esports"></div>
 <div id="leaders"></div>
 <div id="wallet"></div>
 <div id="sponsor"></div>
 <div id="creator"></div>
 
 <footer id="siteFooter" class="site-footer">
-  <div class="f-row">
-    <div><b>Support</b> • Error / Report: <a href="mailto:ytspyboy@gmail.com?subject=SpyBoy%20Bug%20Report">ytspyboy@gmail.com</a></div>
-    <button id="openBugModal" type="button" style="padding:7px 12px;margin:0;font-size:.82rem">Report Bug</button>
-  </div>
+  <b>Contact Us / Support Gmail:</b>
+  <a href="mailto:ytspyboy@gmail.com?subject=SpyBoy%20Support">ytspyboy@gmail.com</a>
 </footer>
-
-<div id="bugModal" class="prof-modal" hidden>
-  <div class="card">
-    <div class="prof-top"><b>Bug / Error Report</b><button id="closeBugModal" type="button" style="padding:6px 10px;margin:0">✕</button></div>
-    <div id="bugBox"></div>
-  </div>
-</div>
 
 <button id="profChip" class="prof-chip" type="button" aria-label="Profile">
   <span class="p-ico" id="profChipAv">👤</span>
@@ -52,11 +42,10 @@
 </div>
 
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, link, tabs, face, badge, shrink } from "./app.js?v=13";
+import { auth, db, A, F, $, el, add, btn, input, fail, link, tabs, face, badge, shrink } from "./app.js?v=15";
 
 tabs([
   ["matches","Hub"],
-  ["esports","Esports"],
   ["leaders","Leaders"],
   ["wallet","Wallet"],
   ["sponsor","Sponsor"],
@@ -65,10 +54,11 @@ tabs([
 
 let studioKey = "", selectedSection = null, gameSettings = {}, creatorSlots = [], topupSlots = [], smpServers = [], latestNotifs = [];
 let activeCreatorSlot = null, activeTopupSlot = null, scannerViewOpen = false, profileOpen = false;
-let activeEsportsSlot = null, depositStage = "menu", selectedDepositAmt = 100, scannerTimerId = null, scannerLeft = 50;
+let depositOpen = false, depositStage = "menu", selectedDepositAmt = 100, scannerTimerId = null, scannerLeft = 50;
+let leaderFilter = "weekly", allUsers = [];
 let seenNotifIds = new Set(JSON.parse(localStorage.getItem("sb_seen_notifs") || "[]"));
 let notifFirst = true;
-let user = null, me = null, matches = [], stops = [], mine = [], first = true, lastLoggedUid = null;
+let user = null, me = null, matches = [], stops = [], mine = [], lastLoggedUid = null;
 
 const col = (...p) => F.collection(db, ...p);
 const ref = (...p) => F.doc(db, ...p);
@@ -100,7 +90,15 @@ function getBalances() {
   const depositBal = Math.max(0, Number(me?.depositBalance ?? me?.walletBalance ?? 0));
   const winBal = Math.max(0, Number(me?.winBalance ?? 0));
   const points = Math.max(0, Number(me?.points ?? 0));
-  return { depositBal, winBal, points };
+  const weeklyPoints = Math.max(0, Number(me?.weeklyPoints ?? me?.points ?? 0));
+  return { depositBal, winBal, points, weeklyPoints };
+}
+
+function balTile(ico, label, val) {
+  return add(el("div", { className: "bal-tile" }),
+    el("div", ico, { className: "bal-ico" }),
+    add(el("div"), el("small", label), el("b", val))
+  );
 }
 
 $("profChip").onclick = () => {
@@ -111,27 +109,6 @@ $("profChip").onclick = () => {
 $("meModal").onclick = e => {
   if (e.target === $("meModal")) { profileOpen = false; $("meModal").hidden = true; }
 };
-
-$("openBugModal").onclick = () => { $("bugModal").hidden = false; renderBugForm(); };
-$("closeBugModal").onclick = () => { $("bugModal").hidden = true; };
-$("bugModal").onclick = e => { if (e.target === $("bugModal")) $("bugModal").hidden = true; };
-
-function renderBugForm() {
-  const pageInp = input("Page / Section (Hub, Esports, Wallet)");
-  pageInp.value = selectedSection || "Hub";
-  const desc = el("textarea", null, { rows: 3, placeholder: "Describe bug or error..." });
-  const sendBtn = btn("Copy & Open Mail", async () => {
-    const body = `Page: ${pageInp.value.trim()}\nUser: ${me?.tag || user?.email || "Guest"}\nDetails: ${desc.value.trim()}`;
-    if (!desc.value.trim()) return alert("Enter details");
-    try { await navigator.clipboard.writeText(body); } catch (_) {}
-    location.href = `mailto:ytspyboy@gmail.com?subject=${encodeURIComponent("Bug Report - SpyBoy Esports")}&body=${encodeURIComponent(body)}`;
-  });
-  sendBtn.className = "go";
-  $("bugBox").replaceChildren(
-    el("p", "Report any bug directly to ytspyboy@gmail.com:"),
-    pageInp, desc, sendBtn
-  );
-}
 
 function syncChip() {
   const cur = $("profChipAv");
@@ -161,9 +138,9 @@ function play(url) {
 }
 
 async function enableNotifications() {
-  if (!("Notification" in window)) return alert("Notifications not supported");
+  if (!("Notification" in window)) return alert("Not supported");
   const perm = await Notification.requestPermission();
-  if (perm !== "granted") { updateNotifUi(); return alert("Allow notification permission"); }
+  if (perm !== "granted") { updateNotifUi(); return alert("Allow permission"); }
   try {
     if ("serviceWorker" in navigator) await navigator.serviceWorker.register("./sw.js");
     localStorage.setItem("sb_notif_enabled", "1");
@@ -174,10 +151,10 @@ async function enableNotifications() {
 function updateNotifUi() {
   const perm = ("Notification" in window) ? Notification.permission : "denied";
   const on = perm === "granted" && localStorage.getItem("sb_notif_enabled") !== "0";
-  $("notifStatus").textContent = on ? "Active" : (perm === "denied" ? "Blocked in browser" : "Off — enable alerts");
+  $("notifStatus").textContent = on ? "Active" : (perm === "denied" ? "Blocked" : "Off");
   const b = on
     ? btn("Turn OFF", () => { localStorage.setItem("sb_notif_enabled", "0"); updateNotifUi(); })
-    : btn("Enable Alerts", enableNotifications);
+    : btn("Enable", enableNotifications);
   b.className = on ? "" : "go";
   $("notifBtnWrap").replaceChildren(b);
 }
@@ -199,24 +176,25 @@ async function showSystemNotification(title, body, photo) {
 
 function authForm() {
   const saved = JSON.parse(localStorage.getItem("sb_saved_login") || "{}");
-  const tag = input("Username"), email = input("Gmail ID", "email"), pass = input("Password (6+ chars)", "password"), role = pickRole();
+  const tag = input("Username"), email = input("Gmail ID", "email"), pass = input("Password (6+)", "password"), role = pickRole();
   tag.maxLength = 20;
   if (saved.tag) tag.value = saved.tag;
   if (saved.email) email.value = saved.email;
   if (saved.pass) pass.value = saved.pass;
   const remember = (t, e, p) => localStorage.setItem("sb_saved_login", JSON.stringify({ tag: t, email: e, pass: p }));
-
   return [
     el("h3", "Login / Register"),
     tag, email, pass, el("p", "Account Type:"), role,
     btn("Register", async () => {
       const name = tag.value.trim(), em = email.value.trim(), pw = pass.value;
-      if (name.length < 3) return alert("Username min 3 chars");
-      if (!em.includes("@")) return alert("Enter valid Gmail");
-      if (pw.length < 6) return alert("Password min 6 chars");
+      if (name.length < 3 || !em.includes("@") || pw.length < 6) return alert("Check fields");
       try {
         const c = await A.createUserWithEmailAndPassword(auth, em, pw);
-        await F.setDoc(ref("users", c.user.uid), { tag: name, email: em, points: 0, walletBalance: 0, depositBalance: 0, winBalance: 0, role: role.value });
+        await F.setDoc(ref("users", c.user.uid), {
+          tag: name, email: em, points: 0, weeklyPoints: 0,
+          walletBalance: 0, depositBalance: 0, winBalance: 0,
+          isVip: false, role: role.value
+        });
         remember(name, em, pw);
       } catch (e) { fail(e); }
     }),
@@ -229,7 +207,7 @@ function authForm() {
       } catch (e) { fail(e); }
     }),
     btn("Forgot Password", () => {
-      if (!email.value.trim()) return alert("Enter Gmail first");
+      if (!email.value.trim()) return alert("Enter Gmail");
       A.sendPasswordResetEmail(auth, email.value.trim()).then(() => alert("Reset link sent"), fail);
     })
   ];
@@ -241,7 +219,6 @@ function profile() {
   if (!profileOpen) return;
   const closeBtn = btn("✕", () => { profileOpen = false; $("meModal").hidden = true; });
   const topBar = add(el("div", { className: "prof-top" }), el("b", "Profile"), closeBtn);
-
   if (!user) return add(box, topBar, ...authForm());
   if (!me) {
     const saved = JSON.parse(localStorage.getItem("sb_saved_login") || "{}");
@@ -249,8 +226,12 @@ function profile() {
     if (saved.tag) tag.value = saved.tag;
     return add(box, topBar, tag, role, btn("Create Profile", () => {
       const name = tag.value.trim();
-      if (name.length < 3) return alert("Username min 3 chars");
-      F.setDoc(ref("users", user.uid), { tag: name, email: user.email || "", points: 0, walletBalance: 0, depositBalance: 0, winBalance: 0, role: role.value }).catch(fail);
+      if (name.length < 3) return alert("Min 3 chars");
+      F.setDoc(ref("users", user.uid), {
+        tag: name, email: user.email || "", points: 0, weeklyPoints: 0,
+        walletBalance: 0, depositBalance: 0, winBalance: 0,
+        isVip: false, role: role.value
+      }).catch(fail);
     }));
   }
   const { depositBal, winBal, points } = getBalances();
@@ -261,6 +242,7 @@ function profile() {
     add(el("div", null, { className: "profile-head" }), avEl, add(el("div"),
       el("h2", me.tag, { style: "margin:0" }),
       el("div", `${me.role === "creator" ? "Creator" : "Player"} • ${user.email || me.email || ""}`, { style: "font-size:.85rem;color:#c9c3ff" }),
+      me.isVip && el("span", "👑 VIP MEMBER", { className: "vip-tag" }),
       badge(me.badge)
     )),
     el("p", me.bio || "No bio yet.", { style: "margin:10px 0 4px" }),
@@ -275,18 +257,65 @@ function profile() {
   const bio = input("Bio"); bio.maxLength = 150; bio.value = me.bio || "";
   const role = pickRole(); role.value = me.role === "creator" ? "creator" : "user";
   const edit = add(el("details", { style: "margin-top:12px" }), el("summary", "Edit Profile"),
-    el("p", "Username:"), tagEdit, el("p", "Photo:"), file, el("p", "Bio:"), bio, el("p", "Role:"), role,
-    btn("Save Profile", async () => {
+    tagEdit, file, bio, role,
+    btn("Save", async () => {
       const nextTag = tagEdit.value.trim();
-      if (nextTag.length < 3) return alert("Username min 3 chars");
+      if (nextTag.length < 3) return alert("Min 3 chars");
       const d = { tag: nextTag, bio: bio.value.trim(), role: role.value };
       if (file.files[0]) d.photo = await shrink(file.files[0], 200);
-      await F.updateDoc(ref("users", user.uid), d).then(() => alert("Profile updated"), fail);
+      await F.updateDoc(ref("users", user.uid), d).then(() => alert("Saved"), fail);
     })
   );
   add(box, topBar, profileView, edit, el("div", { style: "margin-top:10px" }),
     btn("Logout", () => { logActivity("logout"); profileOpen = false; $("meModal").hidden = true; A.signOut(auth); })
   );
+}
+
+function renderLeaders() {
+  const sorted = [...allUsers].sort((a, b) => {
+    if (leaderFilter === "weekly") return Number(b.weeklyPoints ?? b.points ?? 0) - Number(a.weeklyPoints ?? a.points ?? 0);
+    if (leaderFilter === "wins") return Number(b.winBalance ?? 0) - Number(a.winBalance ?? 0);
+    return Number(b.points ?? 0) - Number(a.points ?? 0);
+  }).slice(0, 25);
+
+  const subTabs = add(el("div", { className: "sub-tabs" }),
+    Object.assign(btn("👑 Weekly VIP Race", () => { leaderFilter = "weekly"; renderLeaders(); }), { className: leaderFilter === "weekly" ? "on" : "" }),
+    Object.assign(btn("⭐ All-Time Points", () => { leaderFilter = "all"; renderLeaders(); }), { className: leaderFilter === "all" ? "on" : "" }),
+    Object.assign(btn("💰 Top Earners", () => { leaderFilter = "wins"; renderLeaders(); }), { className: leaderFilter === "wins" ? "on" : "" })
+  );
+
+  const top1 = sorted[0];
+  const weeklyPrizeText = gameSettings.weeklyPrize || "Weekly #1 Rank gets FREE VIP Pass + Special Weekly Prize!";
+  const vipBanner = card(
+    el("span", "WEEKLY LEADERBOARD #1 REWARD", { className: "mode-pill" }),
+    el("h2", "👑 Weekly Rank #1 = VIP + Weekly Prize", { style: "margin:4px 0" }),
+    el("p", weeklyPrizeText, { style: "margin:4px 0 8px;color:#ffd23f" }),
+    top1 ? add(el("div", { className: "row", style: "border:0" }),
+      face(top1),
+      add(el("span"), el("b", `Current #1: ${top1.tag}`), el("div", `Weekly Score: ${Number(top1.weeklyPoints ?? top1.points ?? 0)} pts`, { style: "font-size:.82rem;color:#00e5c0" })),
+      el("span", "👑 VIP WINNER", { className: "vip-tag" })
+    ) : el("p", "No players ranked yet.")
+  );
+  vipBanner.classList.add("vip-crown");
+
+  const listRows = sorted.length ? sorted.map((p, i) => {
+    const score = leaderFilter === "weekly"
+      ? `${Number(p.weeklyPoints ?? p.points ?? 0)} pts`
+      : leaderFilter === "wins"
+        ? `₹${Number(p.winBalance ?? 0)}`
+        : `${Number(p.points ?? 0)} pts`;
+    const r = add(el("div", { className: "row" }),
+      el("b", ["👑 #1", "🥈 #2", "🥉 #3"][i] || "#" + (i + 1)),
+      face(p),
+      add(el("span", p.tag), p.bio && el("div", p.bio, { style: "font-size:.8rem;color:#c9c3ff" })),
+      (i === 0 || p.isVip) && el("span", i === 0 ? "VIP #1" : "VIP", { className: "vip-tag" }),
+      badge(p.badge),
+      el("b", score)
+    );
+    return r;
+  }) : [el("p", "No players yet.")];
+
+  $("leaders").replaceChildren(vipBanner, card(subTabs, ...listRows));
 }
 
 function startScannerCountdown(onExpire) {
@@ -302,160 +331,133 @@ function startScannerCountdown(onExpire) {
   }, 1000);
 }
 
-function renderEsports() {
-  const { depositBal, winBal, points } = getBalances();
-  const balCard = card(
-    el("span", "No Live Stream • Cash Esports", { className: "mode-pill" }),
-    el("h2", "Free Fire + Minecraft Cash Esports"),
-    add(el("div", { className: "bal-grid" }),
-      add(el("div", { className: "bal-box" }), el("small", "Deposit Balance"), el("b", "₹" + depositBal)),
-      add(el("div", { className: "bal-box" }), el("small", "Win Balance (Withdraw)"), el("b", "₹" + winBal))
-    ),
-    el("p", `Points (on deposit approve): ${points}`, { style: "margin:4px 0 8px;color:#ffd23f" }),
-    add(el("div", { className: "row", style: "border:0;padding:0" }),
-      btn("Cash Deposit", () => { depositStage = "menu"; activeEsportsSlot = "DEPOSIT"; renderEsports(); }),
-      btn("Win Withdraw", () => {
-        if (!user || !me) return alert("Login first");
-        if (winBal <= 0) return alert("Win Balance is 0");
-        const upi = prompt("Enter UPI ID:");
-        if (!upi || !upi.includes("@")) return alert("Invalid UPI ID");
-        const amt = Number(prompt(`Withdraw amount (Max ₹${winBal})`, String(winBal)));
-        if (!amt || amt < 1 || amt > winBal) return alert("Invalid amount");
-        F.addDoc(col("redeems"), { uid: user.uid, tag: me.tag, points: amt, amount: amt, upi: upi.trim(), type: "win_withdraw", status: "pending" })
-          .then(() => { logActivity("win_withdraw_request", `₹${amt}`); alert("Withdraw request sent"); }, fail);
-      })
-    )
+function renderDepositBox(container) {
+  const amounts = [50, 100, 200, 500, 1000];
+  const amtRow = add(el("div", { className: "row", style: "border:0" }),
+    ...amounts.map(a => {
+      const b = btn("₹" + a, () => { selectedDepositAmt = a; render(); });
+      if (selectedDepositAmt === a) b.className = "on";
+      return b;
+    })
   );
+  const customAmt = input("Amount (₹)", "number");
+  customAmt.value = String(selectedDepositAmt);
+  const payBtn = btn("Pay → Scanner (50s)", () => {
+    const n = Number(customAmt.value) || selectedDepositAmt;
+    if (n < 10) return alert("Min ₹10");
+    selectedDepositAmt = n;
+    depositStage = "scanner";
+    render();
+  });
+  payBtn.className = "go";
 
-  if (activeEsportsSlot === "DEPOSIT") {
-    const amounts = [50, 100, 200, 500, 1000];
-    const amtRow = add(el("div", { className: "row", style: "border:0" }),
-      ...amounts.map(a => {
-        const b = btn("₹" + a, () => { selectedDepositAmt = a; renderEsports(); });
-        if (selectedDepositAmt === a) b.className = "on";
-        return b;
-      })
-    );
-    const customAmt = input("Enter amount (₹)", "number");
-    customAmt.value = String(selectedDepositAmt);
-    const payBtn = btn("Pay → Scanner (50s)", () => {
-      const n = Number(customAmt.value) || selectedDepositAmt;
-      if (n < 10) return alert("Min ₹10");
-      selectedDepositAmt = n;
-      depositStage = "scanner";
-      renderEsports();
+  if (depositStage === "scanner") {
+    const utrInput = input("UTR / Ref ID (optional)");
+    const ssFile = el("input", null, { type: "file", accept: "image/*" });
+    const submitBtn = btn("Send Screenshot", async () => {
+      if (!user || !me) return alert("Login first");
+      if (!ssFile.files?.[0]) return alert("Select screenshot");
+      const photo = await shrink(ssFile.files[0], 900);
+      const amt = Math.round(Number(selectedDepositAmt));
+      await F.addDoc(col("deposits"), {
+        uid: user.uid, tag: me.tag, email: user.email || me.email || "",
+        slotId: "ff-cash", slotTitle: "FF Cash Deposit",
+        amount: amt, pointsConverted: amt, utr: utrInput.value.trim() || "SCREENSHOT",
+        screenshot: photo, status: "pending", createdAt: F.serverTimestamp()
+      }).then(() => {
+        clearScannerTimer();
+        logActivity("deposit_screenshot_sent", `₹${amt}`);
+        alert("Screenshot sent to Admin!");
+        depositStage = "menu"; depositOpen = false; render();
+      }, fail);
     });
-    payBtn.className = "go";
+    submitBtn.className = "go";
 
-    if (depositStage === "scanner") {
-      const utrInput = input("UTR / Ref ID (optional)");
-      const ssFile = el("input", null, { type: "file", accept: "image/*" });
-      const submitBtn = btn("Send Screenshot", async () => {
-        if (!user || !me) return alert("Login first");
-        if (!ssFile.files?.[0]) return alert("Select payment screenshot");
-        const photo = await shrink(ssFile.files[0], 900);
-        const amt = Number(selectedDepositAmt);
-        await F.addDoc(col("deposits"), {
-          uid: user.uid, tag: me.tag, email: user.email || me.email || "",
-          slotId: "esports-cash", slotTitle: "FF + MC Cash Deposit",
-          amount: amt, pointsConverted: amt, utr: utrInput.value.trim() || "SCREENSHOT",
-          screenshot: photo, status: "pending", createdAt: F.serverTimestamp()
-        }).then(() => {
-          clearScannerTimer();
-          logActivity("deposit_screenshot_sent", `₹${amt}`);
-          alert("Screenshot sent for verification");
-          depositStage = "menu"; activeEsportsSlot = null; renderEsports();
-        }, fail);
-      });
-      submitBtn.className = "go";
-
-      $("esports").replaceChildren(
-        balCard,
-        card(
-          el("div", { className: "row" }, btn("Back", () => { clearScannerTimer(); depositStage = "menu"; renderEsports(); }), el("h3", `Scanner — ₹${selectedDepositAmt}`, { style: "margin:0" })),
-          el("span", `Scanner Auto-Close: ${scannerLeft}s`, { id: "scannerTimerPill", className: "timer-pill" }),
-          gameSettings.scannerQr
-            ? add(el("div", { className: "qr-box" }), el("img", null, { src: gameSettings.scannerQr, alt: "QR" }), el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`))
-            : el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`),
-          utrInput, el("p", "Payment Screenshot:"), ssFile, submitBtn
-        )
-      );
-      startScannerCountdown(() => { depositStage = "menu"; activeEsportsSlot = null; renderEsports(); });
-      return;
-    }
-
-    clearScannerTimer();
-    $("esports").replaceChildren(
-      balCard,
-      card(
-        el("div", { className: "row" }, btn("Back", () => { clearScannerTimer(); activeEsportsSlot = null; renderEsports(); }), el("h3", "Cash Deposit", { style: "margin:0" })),
-        amtRow, customAmt, payBtn
-      )
-    );
+    container.append(card(
+      el("div", { className: "row" }, btn("Back", () => { clearScannerTimer(); depositStage = "menu"; render(); }), el("h3", `Scanner — ₹${selectedDepositAmt}`, { style: "margin:0" })),
+      el("span", `Scanner Auto-Close: ${scannerLeft}s`, { id: "scannerTimerPill", className: "timer-pill" }),
+      gameSettings.scannerQr
+        ? add(el("div", { className: "qr-box" }), el("img", null, { src: gameSettings.scannerQr, alt: "QR" }), el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`))
+        : el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`),
+      utrInput, el("p", "Payment Screenshot:"), ssFile, submitBtn
+    ));
+    startScannerCountdown(() => { depositStage = "menu"; depositOpen = false; render(); });
     return;
   }
 
   clearScannerTimer();
-  const cashMatches = matches.filter(t => {
-    if (t.approved === false) return false;
-    const g = (t.game || "").toLowerCase();
-    return t.mode === "esports" || g.includes("esports") || g.includes("cash");
-  });
-
-  const matchCards = cashMatches.map(t => {
-    const fee = Number(t.entryFee || 0);
-    const sourceSel = add(el("select"),
-      el("option", `Deposit Balance (₹${depositBal})`, { value: "deposit" }),
-      el("option", `Win Balance (₹${winBal})`, { value: "win" })
-    );
-    const joinBtn = btn(`Join (₹${fee})`, async () => {
-      if (!user || !me) return alert("Login first");
-      const src = sourceSel.value;
-      const avail = src === "win" ? winBal : depositBal;
-      if (avail < fee) return alert(`Insufficient ${src} balance`);
-      try {
-        await F.setDoc(ref("tournaments", t.id, "players", user.uid), { tag: me.tag, paySource: src, joinedAt: F.serverTimestamp() });
-        if (fee > 0) {
-          const patch = src === "win" ? { winBalance: F.increment(-fee) } : { depositBalance: F.increment(-fee), walletBalance: F.increment(-fee) };
-          await F.updateDoc(ref("users", user.uid), patch);
-        }
-        logActivity("esports_join", `${t.name} (-₹${fee} ${src})`);
-        alert("Joined!");
-      } catch (e) { fail(e); }
-    });
-    joinBtn.className = "go";
-    return card(
-      t.photo && el("img", null, { src: t.photo, alt: t.name }),
-      el("span", `${t.game || "FF + MC"} • Prize: ₹${t.prizeMoney || t.prize || 0}`, { className: "pill" }),
-      el("h3", t.name),
-      el("p", `Entry: ₹${fee} • Pay from:`),
-      sourceSel,
-      t.details && el("p", t.details),
-      joinBtn
-    );
-  });
-
-  $("esports").replaceChildren(balCard, ...(matchCards.length ? matchCards : [card(el("p", "No Cash Esports matches yet."))]));
+  container.append(card(
+    el("div", { className: "row" }, btn("Close", () => { depositOpen = false; render(); }), el("h3", "Deposit Money", { style: "margin:0" })),
+    amtRow, customAmt, payBtn
+  ));
 }
 
 function renderTournamentList(gameKey, titleText) {
-  const backBar = add(el("div", null, { className: "row" }), btn("Back to Hub", () => { selectedSection = null; render(); }), el("h2", titleText, { style: "margin:0" }));
   const isFF = gameKey === "FF";
+  const { depositBal, winBal } = getBalances();
+  const backBar = add(el("div", null, { className: "row" }), btn("Back", () => { clearScannerTimer(); depositOpen = false; selectedSection = null; render(); }), el("h2", titleText, { style: "margin:0" }));
+  const kids = [backBar];
+
+  if (isFF) {
+    const cashBar = card(
+      el("span", "Cash Esports (No Live Required)", { className: "mode-pill" }),
+      add(el("div", { className: "bal-grid" }),
+        balTile("💳", "Deposit", "₹" + depositBal),
+        balTile("🏆", "Win", "₹" + winBal)
+      ),
+      add(el("div", { className: "action-grid" }),
+        btn("➕ Deposit", () => { depositOpen = true; depositStage = "menu"; render(); }),
+        btn("💸 Withdraw Win", () => {
+          if (!user || !me) return alert("Login first");
+          if (winBal <= 0) return alert("Win balance is 0");
+          const upi = prompt("Enter UPI ID:");
+          if (!upi || !upi.includes("@")) return alert("Invalid UPI");
+          const amt = Number(prompt(`Amount (Max ₹${winBal})`, String(winBal)));
+          if (!amt || amt < 1 || amt > winBal) return alert("Invalid amount");
+          F.addDoc(col("redeems"), { uid: user.uid, tag: me.tag, points: Math.round(amt), amount: Math.round(amt), upi: upi.trim(), type: "win_withdraw", status: "pending" })
+            .then(() => { logActivity("win_withdraw_request", `₹${amt}`); alert("Withdraw sent"); }, fail);
+        })
+      )
+    );
+    kids.push(cashBar);
+    const wrap = el("div");
+    if (depositOpen) renderDepositBox(wrap);
+    kids.push(...wrap.childNodes);
+  }
+
   const shown = matches.filter(t => {
-    if (t.approved === false || t.mode === "esports") return false;
+    if (t.approved === false) return false;
     const g = (t.game || "").toLowerCase();
-    return isFF ? (g.includes("free") || g === "ff") : (g.includes("mine") || g === "mcpe" || g === "mc");
+    return isFF ? (g.includes("free") || g === "ff" || g.includes("esports") || g.includes("cash") || t.mode === "esports")
+                : (g.includes("mine") || g === "mcpe" || g === "mc");
   });
+
   const cards = shown.map(t => {
+    const fee = Number(t.entryFee || 0);
+    const isCash = t.mode === "esports" || fee > 0;
+    const sourceSel = isCash ? add(el("select"),
+      el("option", `Deposit Balance (₹${depositBal})`, { value: "deposit" }),
+      el("option", `Win Balance (₹${winBal})`, { value: "win" })
+    ) : null;
     const count = el("h3"), list = el("div"), status = el("p"), roomText = el("div");
     const room = add(el("div", null, { className: "room", hidden: true }), roomText, btn("Copy", () => navigator.clipboard.writeText(roomText.textContent.replace("🔑 ", "")).then(() => alert("Copied!"))));
-    const join = btn("Join Tournament", () => me
-      ? F.setDoc(ref("tournaments", t.id, "players", user.uid), { tag: me.tag, joinedAt: F.serverTimestamp() }).catch(fail)
-      : alert("Login first"));
+    const join = btn(fee > 0 ? `Join (₹${fee})` : "Join Tournament", async () => {
+      if (!user || !me) return alert("Login first");
+      if (fee > 0) {
+        const src = sourceSel.value;
+        const avail = src === "win" ? winBal : depositBal;
+        if (avail < fee) return alert(`Insufficient ${src} balance`);
+        const patch = src === "win" ? { winBalance: F.increment(-fee) } : { depositBalance: F.increment(-fee), walletBalance: F.increment(-fee) };
+        await F.updateDoc(ref("users", user.uid), patch);
+        logActivity("esports_join", `${t.name} (-₹${fee} ${src})`);
+      }
+      await F.setDoc(ref("tournaments", t.id, "players", user.uid), { tag: me.tag, paySource: sourceSel?.value || "free", joinedAt: F.serverTimestamp() }).catch(fail);
+    });
     join.className = "go"; join.hidden = true;
     const box = card(t.photo && el("img", null, { src: t.photo, alt: t.name }), el("h2", t.name),
-      el("p", `${t.game} • ${t.date || ""}`), el("p", `Prize: ${t.prize || 0} pts`),
+      el("p", `${t.game} • ${t.date || ""}`), el("p", `Prize: ${t.prizeMoney || t.prize || 0}`),
       t.sponsor && el("p", "Host: " + t.sponsor), el("p", t.details),
+      sourceSel,
       /^https:\/\//.test(t.link || "") && btn("Watch Live", () => play(t.link)),
       t.winner && el("h3", "Winner: " + t.winner), status, join, room, count, list);
     let stopRoom;
@@ -473,11 +475,12 @@ function renderTournamentList(gameKey, titleText) {
     }, fail));
     return box;
   });
-  $("matches").replaceChildren(backBar, ...(cards.length ? cards : [card(el("p", "No matches yet."))]));
+
+  $("matches").replaceChildren(...kids, ...(cards.length ? cards : [card(el("p", "No matches yet."))]));
 }
 
 function renderTopup() {
-  const backBar = add(el("div", null, { className: "row" }), btn("Back to Hub", () => { selectedSection = null; render(); }), el("h2", "Free Fire Top-Up", { style: "margin:0" }));
+  const backBar = add(el("div", null, { className: "row" }), btn("Back", () => { selectedSection = null; render(); }), el("h2", "Free Fire Top-Up", { style: "margin:0" }));
   const packs = topupSlots.length ? topupSlots : [{ id: "p1", packLabel: "100 Diamonds", price: 80, photo: "" }];
   const chosen = activeTopupSlot || packs[0];
   const uidInput = input("Free Fire UID");
@@ -504,7 +507,7 @@ function renderTopup() {
 }
 
 function renderSmp() {
-  const backBar = add(el("div", null, { className: "row" }), btn("Back to Hub", () => { selectedSection = null; render(); }), el("h2", "Minecraft SMPs", { style: "margin:0" }));
+  const backBar = add(el("div", null, { className: "row" }), btn("Back", () => { selectedSection = null; render(); }), el("h2", "Minecraft SMPs", { style: "margin:0" }));
   const cards = smpServers.map(s => card(s.logo && el("img", null, { src: s.logo, alt: s.name }), el("h2", s.name), el("p", `IP: ${s.ip} | Code: ${s.code || "-"}`), s.details && el("p", s.details), link("Join Discord", s.discord)));
   $("matches").replaceChildren(backBar, ...(cards.length ? cards : [card(el("p", "No SMP servers yet."))]));
 }
@@ -522,7 +525,7 @@ function render() {
       ...notifCards,
       card(el("h2", "Slots"), el("p", "Select a section:")),
       add(el("div", null, { className: "stack" }),
-        mkSlot("🔥", gameSettings.ffLogo, "Free Fire Tournament", "FF Matches & Live", "FF"),
+        mkSlot("🔥", gameSettings.ffLogo, "Free Fire Tournament", "Matches, Cash Esports, Room ID & Live", "FF"),
         mkSlot("⛏️", gameSettings.mcLogo, "Minecraft Tournament", "MC Matches & Live", "MC"),
         mkSlot("💎", "", "Free Fire Top-Up", "Diamonds & QR Payment", "TOPUP"),
         mkSlot("🏰", "", "Minecraft SMPs", "IP, Code & Discord", "SMP")
@@ -541,25 +544,23 @@ function studio() {
   if (key === studioKey) return;
   studioKey = key;
   if (!user || !me) return $("creator").replaceChildren(card(el("p", "Login to open Creator Studio.")));
-  if (me.role !== "creator") {
-    return $("creator").replaceChildren(card(el("h2", "Creator Mode Off"), btn("Enable Creator Mode", () => F.updateDoc(ref("users", user.uid), { role: "creator" }).catch(fail))));
-  }
-  const passes = creatorSlots.length ? creatorSlots : [{ id: "p-100", title: "Starter Live Pass", amount: 100, liveCost: 100, features: "1 Live stream" }];
+  if (me.role !== "creator") return $("creator").replaceChildren(card(el("h2", "Creator Mode Off"), btn("Enable Creator Mode", () => F.updateDoc(ref("users", user.uid), { role: "creator" }).catch(fail))));
+  const passes = creatorSlots.length ? creatorSlots : [{ id: "p-100", title: "Starter Live Pass", amount: 100, liveCost: 100 }];
   const chosen = activeCreatorSlot || passes[0];
   const liveCost = Number(chosen.liveCost || chosen.amount || 100);
   const gSelect = add(el("select"), el("option", "Free Fire", { value: "Free Fire" }), el("option", "Minecraft", { value: "Minecraft" }));
   const f = ["Title", "Date & Time", "Slots", "Live URL (https://)", "Details"].map(p => input(p));
   const file = el("input", null, { type: "file", accept: "image/*" });
   $("creator").replaceChildren(
-    card(el("h2", `Creator Wallet: ₹${me.walletBalance || 0}`), el("p", `Selected: ${chosen.title} (₹${liveCost})`), gSelect, ...f, file,
+    card(el("h2", `Creator Wallet: ₹${me.walletBalance || 0}`), gSelect, ...f, file,
       btn(`Start Live (₹${liveCost})`, async () => {
-        if ((me.walletBalance || 0) < liveCost) return alert("Insufficient wallet balance");
+        if ((me.walletBalance || 0) < liveCost) return alert("Insufficient balance");
         const [name, date, max, url, details] = f.map(i => i.value.trim());
         if (!name || !url.startsWith("https://")) return alert("Title & https:// link required");
         await F.updateDoc(ref("users", user.uid), { walletBalance: F.increment(-liveCost) });
-        await F.addDoc(col("tournaments"), { name, game: gSelect.value, date, details, max: Number(max) || 0, link: url, photo: file.files[0] ? await shrink(file.files[0], 800) : "", sponsor: me.tag, prize: 0, winner: "", reportedWinner: "", open: true, owner: user.uid, approved: true, createdAt: F.serverTimestamp() });
+        await F.addDoc(col("tournaments"), { name, game: gSelect.value, date, details, max: Number(max) || 0, link: url, photo: file.files[0] ? await shrink(file.files[0], 800) : "", sponsor: me.tag, prize: 0, winner: "", reportedWinner: "", open: true, owner: user.uid, approved: false, createdAt: F.serverTimestamp() });
         [...f, file].forEach(i => i.value = "");
-        alert("Live published");
+        alert("Submitted for approval");
       })
     ),
     el("div", null, { id: "own" })
@@ -582,12 +583,16 @@ function wallet() {
   const { depositBal, winBal, points } = getBalances();
   const pointsInp = input("Points to redeem", "number"), upi = input("UPI ID");
   $("wallet").replaceChildren(card(
-    el("h2", `Deposit: ₹${depositBal} • Win: ₹${winBal} • Pts: ${points}`),
+    add(el("div", { className: "bal-grid" }),
+      balTile("💳", "Deposit", "₹" + depositBal),
+      balTile("🏆", "Win", "₹" + winBal)
+    ),
+    el("p", `Points: ${points}`),
     pointsInp, upi,
     btn("Redeem Points", () => {
       const n = Number(pointsInp.value);
-      if (!Number.isInteger(n) || n < 1 || n > points || !upi.value.includes("@")) return alert("Invalid points or UPI");
-      F.addDoc(col("redeems"), { uid: user.uid, tag: me.tag, points: n, upi: upi.value.trim(), status: "pending" }).then(() => alert("Request sent"), fail);
+      if (!Number.isInteger(n) || n < 1 || n > points || !upi.value.includes("@")) return alert("Invalid input");
+      F.addDoc(col("redeems"), { uid: user.uid, tag: me.tag, points: n, upi: upi.value.trim(), status: "pending" }).then(() => alert("Sent"), fail);
     }),
     ...mine.map(r => row(`${r.points || r.amount || 0} (${r.type || "points"})`, r.status))
   ));
@@ -597,11 +602,11 @@ const sFields = ["Name", "Channel", "Email", "Budget (₹)", "Message"].map(p =>
 add($("sponsor"), card(el("h2", "Sponsor Request"), ...sFields, btn("Send", () => {
   if (!user) return alert("Login first");
   const [name, channel, email, budget, message] = sFields.map(f => f.value.trim());
-  if (!name || !channel || !email.includes("@")) return alert("Enter name, channel & email");
+  if (!name || !channel || !email.includes("@")) return alert("Invalid fields");
   F.addDoc(col("sponsors"), { name, channel, email, budget, message }).then(() => { sFields.forEach(f => f.value = ""); alert("Sent"); }, fail);
 })));
 
-F.onSnapshot(ref("settings", "games"), s => { gameSettings = s.data() || {}; studioKey = ""; studio(); if (!selectedSection) render(); renderEsports(); }, fail);
+F.onSnapshot(ref("settings", "games"), s => { gameSettings = s.data() || {}; studioKey = ""; studio(); render(); renderLeaders(); }, fail);
 F.onSnapshot(col("creatorSlots"), s => { creatorSlots = s.docs.map(d => ({ id: d.id, ...d.data() })); studioKey = ""; studio(); }, fail);
 F.onSnapshot(col("topupSlots"), s => { topupSlots = s.docs.map(d => ({ id: d.id, ...d.data() })); if (selectedSection === "TOPUP") render(); }, fail);
 F.onSnapshot(col("smpServers"), s => { smpServers = s.docs.map(d => ({ id: d.id, ...d.data() })); if (selectedSection === "SMP") render(); }, fail);
@@ -623,15 +628,13 @@ F.onSnapshot(col("notifications"), s => {
 
 F.onSnapshot(col("tournaments"), s => {
   matches = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-  render(); renderEsports(); profile();
+  render(); profile();
 }, fail);
 
-F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc"), F.limit(20)), s =>
-  $("leaders").replaceChildren(card(el("h2", "Leaderboard"), ...(s.empty ? [el("p", "No players yet.")] : s.docs.map((d, i) => {
-    const p = d.data();
-    return add(el("div", null, { className: "row" }), el("b", ["🥇","🥈","🥉"][i] || "#" + (i + 1)), face(p),
-      add(el("span", p.tag), p.bio && el("div", p.bio)), badge(p.badge), el("b", "⭐ " + (p.points || 0)));
-  })))), fail);
+F.onSnapshot(col("users"), s => {
+  allUsers = s.docs.map(d => ({ id: d.id, ...d.data() }));
+  renderLeaders();
+}, fail);
 
 F.onSnapshot(col("banners"), s => {
   const ads = s.docs.map(d => {
@@ -655,7 +658,7 @@ let offMe, offMine;
 A.onAuthStateChanged(auth, u => {
   offMe?.(); offMine?.(); me = null; mine = [];
   user = u && !u.isAnonymous ? u : null;
-  const update = () => { profile(); wallet(); studio(); render(); renderEsports(); };
+  const update = () => { profile(); wallet(); studio(); render(); };
   update();
   if (!user) { lastLoggedUid = null; return; }
   if (lastLoggedUid !== user.uid) { lastLoggedUid = user.uid; logActivity("login"); }
