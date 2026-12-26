@@ -1,32 +1,51 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const app = initializeApp({ apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw", authDomain: "tournament-37ae2.firebaseapp.com", projectId: "tournament-37ae2", appId: "1:330551232132:web:5ba611aa159b4f7352a4d1" });
+
+const app = initializeApp({
+  apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw",
+  authDomain: "tournament-37ae2.firebaseapp.com",
+  projectId: "tournament-37ae2",
+  appId: "1:330551232132:web:5ba611aa159b4f7352a4d1"
+});
+
 export const auth = A.getAuth(app), db = F.getFirestore(app);
 export { A, F };
 export const $ = id => document.getElementById(id);
-export function el(tag, text, props = {}) { const n = document.createElement(tag); if (text != null) n.textContent = text; return Object.assign(n, props); }
+export function el(tag, text, props = {}) {
+  const n = document.createElement(tag);
+  if (text != null) n.textContent = text;
+  return Object.assign(n, props);
+}
 export const add = (parent, ...kids) => { parent.append(...kids.filter(Boolean)); return parent; };
-export const btn = (text, onclick) => el("button", text, { onclick });
+export const btn = (text, onclick) => el("button", text, { type: "button", onclick });
 export const input = (placeholder, type = "text") => el("input", null, { placeholder, type, maxLength: 300 });
-export const fail = e => alert("Error: " + (e.code || e.message));
+export const fail = e => alert("Error: " + (e?.code || e?.message || e));
 export const login = () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(fail);
 export const link = (text, url) => /^https:\/\//.test(url || "") ? el("a", text, { href: url, target: "_blank", rel: "noopener" }) : null;
+
 export function tabs(names) {
   names.forEach(([id, label], i) => {
-    $(id).hidden = i > 0;
-    const b = btn(label, () => { names.forEach(([x]) => $(x).hidden = x !== id); [...$("nav").children].forEach(c => c.classList.toggle("on", c === b)); });
+    const sec = $(id);
+    if (sec) sec.hidden = i > 0;
+    const b = btn(label, () => {
+      names.forEach(([x]) => { const t = $(x); if (t) t.hidden = x !== id; });
+      [...$("nav").children].forEach(c => c.classList.toggle("on", c === b));
+    });
     if (!i) b.className = "on";
     $("nav").append(b);
   });
 }
+
 const css = el("style", `
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
 body{margin:auto;max-width:560px;padding:16px;background:radial-gradient(circle at 10% 0,#2a1b6b,transparent 55%),radial-gradient(circle at 100% 35%,#064e63,transparent 50%),#07061a;background-attachment:fixed;color:#f4f2ff;font-family:'Chakra Petch',sans-serif;line-height:1.5}
-header{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff);box-shadow:0 8px 30px #7b2ff766}
-header b{background:#ffd23f;color:#141033;border-radius:14px;padding:14px;font-size:1.5rem}
-header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ffd23f}
-h1{font-size:1.4rem;margin:0}
+header{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff);background-size:200% 200%;animation:sbGlow 6s ease infinite;box-shadow:0 8px 30px #7b2ff766}
+header b{background:#ffd23f;color:#141033;border-radius:14px;padding:14px;font-size:1.5rem;animation:sbPulse 2.4s ease-in-out infinite}
+header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ffd23f;animation:sbPulse 2.4s ease-in-out infinite}
+h1{font-size:1.4rem;margin:0;background:linear-gradient(90deg,#fff,#ffd23f,#00e5c0,#fff);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:sbGlow 4s linear infinite}
+@keyframes sbPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 6px #ffd23f88)}50%{transform:scale(1.06);filter:drop-shadow(0 0 14px #00e5c0aa)}}
+@keyframes sbGlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 #nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:10;padding:10px 0;background:#0b0820}
 #nav button{flex:1}
 .card{background:linear-gradient(160deg,#1d1748,#110d2c);border:1px solid #4b39a8;border-radius:16px;padding:14px;margin:14px 0;box-shadow:0 8px 24px #0006}
@@ -52,10 +71,6 @@ img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;bo
 .pill{display:inline-block;background:#3a2d80;color:#00e5c0;padding:3px 10px;border-radius:12px;font-size:.8rem;margin-bottom:6px}
 .qr-box{text-align:center;border:2px dashed #ffd23f;border-radius:14px;padding:12px;margin:10px 0;background:#0e0a26}
 .qr-box img{max-width:240px;width:100%;border-radius:10px;margin:auto;display:block}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.85rem}
-th,td{border:1px solid #3a2d80;padding:8px;text-align:left}
-th{background:#261c5c;color:#ffd23f}
 .profile-banner{height:84px;border-radius:14px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff);margin-bottom:-42px}
 .profile-head{display:flex;align-items:flex-end;gap:12px;padding:0 10px}
 .profile-av{width:84px;height:84px;border-radius:50%;object-fit:cover;border:4px solid #141033;background:#0b0820;display:flex;align-items:center;justify-content:center;font-size:2.2rem;flex-shrink:0}
@@ -63,7 +78,6 @@ th{background:#261c5c;color:#ffd23f}
 .stat-box{background:#0e0a26;border:1px solid #3a2d80;border-radius:12px;padding:10px;text-align:center}
 .stat-box b{display:block;font-size:1.1rem;color:#ffd23f}
 .stat-box small{color:#c9c3ff}
-
 .prof-chip{position:fixed;right:14px;bottom:16px;z-index:50;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:linear-gradient(120deg,#1d1748,#2d2266);border:2px solid #ffd23f;color:#fff;box-shadow:0 8px 24px #0009;cursor:pointer;font-weight:700;max-width:220px}
 .prof-chip img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid #00e5c0;flex-shrink:0}
 .prof-chip .p-ico{width:30px;height:30px;border-radius:50%;background:#0b0820;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
@@ -72,8 +86,18 @@ th{background:#261c5c;color:#ffd23f}
 .prof-modal[hidden]{display:none}
 .prof-modal .card{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;margin:auto;position:relative}
 .prof-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.site-footer{margin:24px 0 76px;padding:14px;border-radius:16px;background:linear-gradient(160deg,#151036,#0c0921);border:1px solid #3a2d80;font-size:.86rem;color:#c9c3ff}
+.site-footer b{color:#ffd23f}
+.site-footer .f-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.bal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.bal-box{background:#0e0a26;border:1px solid #4b39a8;border-radius:12px;padding:10px}
+.bal-box small{display:block;color:#c9c3ff;font-size:.78rem}
+.bal-box b{font-size:1.15rem;color:#00e5c0}
+.mode-pill{display:inline-block;background:#261c5c;color:#ffd23f;border:1px solid #5943c2;border-radius:999px;padding:2px 10px;font-size:.78rem;margin-bottom:6px}
+.timer-pill{display:inline-block;background:#ff3d81;color:#fff;padding:4px 12px;border-radius:999px;font-weight:700;font-size:.85rem;margin-bottom:8px}
 `);
 document.head.append(css);
+
 export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av", alt: "" }) : el("span", "👤");
 export const badge = text => text ? el("span", text, { className: "tag" }) : null;
 export async function shrink(file, max = 800) {
