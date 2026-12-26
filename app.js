@@ -19,7 +19,7 @@ export function el(tag, text, props = {}) {
 }
 export const add = (parent, ...kids) => { parent.append(...kids.filter(Boolean)); return parent; };
 export const btn = (text, onclick) => el("button", text, { type: "button", onclick });
-export const input = (placeholder, type = "text") => el("input", null, { placeholder, type, maxLength: 300 });
+export const input = (placeholder, type = "text") => el("input", "", { placeholder, type, maxLength: 300 });
 export const fail = e => alert("Error: " + (e?.code || e?.message || e));
 export const login = () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(fail);
 export const link = (text, url) => /^https:\/\//.test(url || "") ? el("a", text, { href: url, target: "_blank", rel: "noopener" }) : null;
@@ -42,9 +42,11 @@ const css = el("style", `
 body{margin:auto;max-width:580px;padding:16px;background:radial-gradient(circle at 10% 0,#2a1b6b,transparent 55%),radial-gradient(circle at 100% 35%,#064e63,transparent 50%),#07061a;background-attachment:fixed;color:#f4f2ff;font-family:'Chakra Petch',sans-serif;line-height:1.5}
 header{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff);background-size:200% 200%;animation:sbGlow 6s ease infinite;box-shadow:0 8px 30px #7b2ff766}
 header b{background:#ffd23f;color:#141033;border-radius:14px;padding:14px;font-size:1.5rem;animation:sbPulse 2.4s ease-in-out infinite}
-header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ffd23f;animation:sbPulse 2.4s ease-in-out infinite}
+header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ffd23f;animation:sbWaveLogo 3.2s ease-in-out infinite}
 h1{font-size:1.4rem;margin:0;background:linear-gradient(90deg,#fff,#ffd23f,#00e5c0,#fff);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:sbGlow 4s linear infinite}
 @keyframes sbPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 6px #ffd23f88)}50%{transform:scale(1.06);filter:drop-shadow(0 0 14px #00e5c0aa)}}
+@keyframes sbWaveLogo{0%,100%{transform:translateY(0) rotate(0deg) scale(1);box-shadow:0 0 0 0 #ffd23f99}25%{transform:translateY(-3px) rotate(-6deg) scale(1.05)}50%{transform:translateY(0) rotate(6deg) scale(1.07);box-shadow:0 0 18px 3px #00e5c0aa}75%{transform:translateY(-2px) rotate(-4deg) scale(1.04)}}
+@keyframes sbAvatarMotion{0%,100%{transform:translateY(0) rotate(0deg) scale(1)}20%{transform:translateY(-4px) rotate(-4deg) scale(1.04)}45%{transform:translateY(-1px) rotate(4deg) scale(1.06)}70%{transform:translateY(-3px) rotate(-2deg) scale(1.03)}}
 @keyframes sbGlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 #nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:10;padding:10px 0;background:#0b0820}
 #nav button{flex:1}
@@ -59,7 +61,7 @@ a{color:#00e5c0;display:inline-block;margin-right:12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #3a2d80;padding:8px 0}
 .row span{flex:1}
 .room{white-space:pre-line;border:2px dashed #00e5c0;border-radius:10px;padding:10px;margin:8px 0}
-img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #00e5c0}
+img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #00e5c0;animation:sbAvatarMotion 3.8s ease-in-out infinite}
 .tag{background:#00e5c0;color:#062b25;border-radius:20px;padding:2px 10px;font-size:.8rem;font-weight:700}
 .vip-tag{background:linear-gradient(90deg,#ffd23f,#ff8a3d);color:#141033;border-radius:20px;padding:2px 10px;font-size:.8rem;font-weight:700}
 .stack{display:flex;flex-direction:column;gap:12px;margin:14px 0}
@@ -75,13 +77,13 @@ img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;bo
 .qr-box img{max-width:240px;width:100%;border-radius:10px;margin:auto;display:block}
 .profile-banner{height:84px;border-radius:14px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff);margin-bottom:-42px}
 .profile-head{display:flex;align-items:flex-end;gap:12px;padding:0 10px}
-.profile-av{width:84px;height:84px;border-radius:50%;object-fit:cover;border:4px solid #141033;background:#0b0820;display:flex;align-items:center;justify-content:center;font-size:2.2rem;flex-shrink:0}
+.profile-av{width:84px;height:84px;border-radius:50%;object-fit:cover;border:4px solid #141033;background:#0b0820;display:flex;align-items:center;justify-content:center;font-size:2.2rem;flex-shrink:0;animation:sbAvatarMotion 3.2s ease-in-out infinite;box-shadow:0 0 18px #00e5c066}
 .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stat-box{background:#0e0a26;border:1px solid #3a2d80;border-radius:12px;padding:10px;text-align:center}
 .stat-box b{display:block;font-size:1.1rem;color:#ffd23f}
 .stat-box small{color:#c9c3ff}
 .prof-chip{position:fixed;right:14px;bottom:16px;z-index:50;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:linear-gradient(120deg,#1d1748,#2d2266);border:2px solid #ffd23f;color:#fff;box-shadow:0 8px 24px #0009;cursor:pointer;font-weight:700;max-width:220px}
-.prof-chip img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid #00e5c0;flex-shrink:0}
+.prof-chip img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid #00e5c0;flex-shrink:0;animation:sbWaveLogo 3.4s ease-in-out infinite}
 .prof-chip .p-ico{width:30px;height:30px;border-radius:50%;background:#0b0820;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
 .prof-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88rem}
 .prof-modal{position:fixed;inset:0;z-index:60;background:#07061acc;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto}
@@ -105,11 +107,11 @@ img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;bo
 `);
 document.head.append(css);
 
-export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av", alt: "" }) : el("span", "👤");
+export const face = u => u?.photo ? el("img", "", { src: u.photo, className: "av", alt: "" }) : el("span", "👤");
 export const badge = text => text ? el("span", text, { className: "tag" }) : null;
 export async function shrink(file, max = 800) {
   const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
-  const c = el("canvas", null, { width: img.width * k, height: img.height * k });
+  const c = el("canvas", "", { width: img.width * k, height: img.height * k });
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.7);
 }

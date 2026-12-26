@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
-  <img src="logo.jpg" alt="SpyBoy logo" onerror="this.outerHTML='<b>SB</b>'">
+  <img src="./logo.jpg" alt="SpyBoy logo" onerror="this.outerHTML='<b>SB</b>'">
   <div><h1>SpyBoy Esports</h1>FF + MCPE Cash + Top-Up + SMP</div>
 </header>
 
@@ -42,7 +42,7 @@
 </div>
 
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, link, tabs, face, badge, shrink } from "./app.js?v=15";
+import { auth, db, A, F, $, el, add, btn, input, fail, link, tabs, face, badge, shrink } from "./app.js?v=17";
 
 tabs([
   ["matches","Hub"],
@@ -62,9 +62,9 @@ let user = null, me = null, matches = [], stops = [], mine = [], lastLoggedUid =
 
 const col = (...p) => F.collection(db, ...p);
 const ref = (...p) => F.doc(db, ...p);
-const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
-const row = (a, b) => add(el("div", null, { className: "row" }), el("span", a), el("b", b));
-const pickRole = () => add(el("select"),
+const card = (...kids) => add(el("div", "", { className: "card" }), ...kids);
+const row = (a, b) => add(el("div", "", { className: "row" }), el("span", a), el("b", b));
+const pickRole = () => add(el("select", ""),
   el("option", "User / Viewer", { value: "user" }),
   el("option", "Creator (Live Host)", { value: "creator" })
 );
@@ -95,9 +95,9 @@ function getBalances() {
 }
 
 function balTile(ico, label, val) {
-  return add(el("div", { className: "bal-tile" }),
+  return add(el("div", "", { className: "bal-tile" }),
     el("div", ico, { className: "bal-ico" }),
-    add(el("div"), el("small", label), el("b", val))
+    add(el("div", ""), el("small", label), el("b", val))
   );
 }
 
@@ -120,7 +120,7 @@ function syncChip() {
   const name = me?.tag || user.email?.split("@")[0] || "Profile";
   $("profChipName").textContent = name;
   if (me?.photo) {
-    if (cur) cur.replaceWith(el("img", null, { id: "profChipAv", src: me.photo, alt: name }));
+    if (cur) cur.replaceWith(el("img", "", { id: "profChipAv", src: me.photo, alt: name }));
   } else if (cur) {
     cur.replaceWith(el("span", "👤", { id: "profChipAv", className: "p-ico" }));
   }
@@ -131,7 +131,7 @@ function play(url) {
   const src = id ? `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1` : url;
   if (!/^https:\/\//.test(src || "")) return;
   $("player").replaceChildren(
-    el("iframe", null, { src, allow: "autoplay; encrypted-media; fullscreen", allowFullscreen: true, style: "width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-top:12px" }),
+    el("iframe", "", { src, allow: "autoplay; encrypted-media; fullscreen", allowFullscreen: true, style: "width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-top:12px" }),
     btn("Close Live", () => $("player").replaceChildren())
   );
   scrollTo({ top: 0, behavior: "smooth" });
@@ -163,7 +163,7 @@ updateNotifUi();
 async function showSystemNotification(title, body, photo) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   if (localStorage.getItem("sb_notif_enabled") === "0") return;
-  const opts = { body, icon: photo || "logo.jpg", data: { url: "./tournament.html" } };
+  const opts = { body, icon: photo || "./logo.jpg", data: { url: "./tournament.html" } };
   try {
     if ("serviceWorker" in navigator) {
       const reg = await navigator.serviceWorker.ready;
@@ -218,7 +218,7 @@ function profile() {
   const box = $("me"); box.replaceChildren();
   if (!profileOpen) return;
   const closeBtn = btn("✕", () => { profileOpen = false; $("meModal").hidden = true; });
-  const topBar = add(el("div", { className: "prof-top" }), el("b", "Profile"), closeBtn);
+  const topBar = add(el("div", "", { className: "prof-top" }), el("b", "Profile"), closeBtn);
   if (!user) return add(box, topBar, ...authForm());
   if (!me) {
     const saved = JSON.parse(localStorage.getItem("sb_saved_login") || "{}");
@@ -236,27 +236,27 @@ function profile() {
   }
   const { depositBal, winBal, points } = getBalances();
   const joinedCount = matches.filter(t => (t._joinedUids || []).includes(user.uid)).length;
-  const avEl = me.photo ? el("img", null, { src: me.photo, className: "profile-av", alt: me.tag }) : el("div", "👤", { className: "profile-av" });
-  const profileView = add(el("div"),
-    el("div", null, { className: "profile-banner" }),
-    add(el("div", null, { className: "profile-head" }), avEl, add(el("div"),
+  const avEl = me.photo ? el("img", "", { src: me.photo, className: "profile-av", alt: me.tag }) : el("div", "👤", { className: "profile-av" });
+  const profileView = add(el("div", ""),
+    el("div", "", { className: "profile-banner" }),
+    add(el("div", "", { className: "profile-head" }), avEl, add(el("div", ""),
       el("h2", me.tag, { style: "margin:0" }),
       el("div", `${me.role === "creator" ? "Creator" : "Player"} • ${user.email || me.email || ""}`, { style: "font-size:.85rem;color:#c9c3ff" }),
-      me.isVip && el("span", "👑 VIP MEMBER", { className: "vip-tag" }),
+      me.isVip ? el("span", "👑 VIP MEMBER", { className: "vip-tag" }) : null,
       badge(me.badge)
     )),
     el("p", me.bio || "No bio yet.", { style: "margin:10px 0 4px" }),
-    add(el("div", null, { className: "stats-grid" }),
-      add(el("div", null, { className: "stat-box" }), el("b", "₹" + depositBal), el("small", "Deposit")),
-      add(el("div", null, { className: "stat-box" }), el("b", "₹" + winBal), el("small", "Win")),
-      add(el("div", null, { className: "stat-box" }), el("b", `${points} (${joinedCount}m)`), el("small", "Points"))
+    add(el("div", "", { className: "stats-grid" }),
+      add(el("div", "", { className: "stat-box" }), el("b", "₹" + depositBal), el("small", "Deposit")),
+      add(el("div", "", { className: "stat-box" }), el("b", "₹" + winBal), el("small", "Win")),
+      add(el("div", "", { className: "stat-box" }), el("b", `${points} (${joinedCount}m)`), el("small", "Points"))
     )
   );
-  const file = el("input", null, { type: "file", accept: "image/*" });
+  const file = el("input", "", { type: "file", accept: "image/*" });
   const tagEdit = input("Username"); tagEdit.maxLength = 20; tagEdit.value = me.tag || "";
   const bio = input("Bio"); bio.maxLength = 150; bio.value = me.bio || "";
   const role = pickRole(); role.value = me.role === "creator" ? "creator" : "user";
-  const edit = add(el("details", { style: "margin-top:12px" }), el("summary", "Edit Profile"),
+  const edit = add(el("details", "", { style: "margin-top:12px" }), el("summary", "Edit Profile"),
     tagEdit, file, bio, role,
     btn("Save", async () => {
       const nextTag = tagEdit.value.trim();
@@ -266,7 +266,7 @@ function profile() {
       await F.updateDoc(ref("users", user.uid), d).then(() => alert("Saved"), fail);
     })
   );
-  add(box, topBar, profileView, edit, el("div", { style: "margin-top:10px" }),
+  add(box, topBar, profileView, edit, el("div", "", { style: "margin-top:10px" }),
     btn("Logout", () => { logActivity("logout"); profileOpen = false; $("meModal").hidden = true; A.signOut(auth); })
   );
 }
@@ -278,7 +278,7 @@ function renderLeaders() {
     return Number(b.points ?? 0) - Number(a.points ?? 0);
   }).slice(0, 25);
 
-  const subTabs = add(el("div", { className: "sub-tabs" }),
+  const subTabs = add(el("div", "", { className: "sub-tabs" }),
     Object.assign(btn("👑 Weekly VIP Race", () => { leaderFilter = "weekly"; renderLeaders(); }), { className: leaderFilter === "weekly" ? "on" : "" }),
     Object.assign(btn("⭐ All-Time Points", () => { leaderFilter = "all"; renderLeaders(); }), { className: leaderFilter === "all" ? "on" : "" }),
     Object.assign(btn("💰 Top Earners", () => { leaderFilter = "wins"; renderLeaders(); }), { className: leaderFilter === "wins" ? "on" : "" })
@@ -290,9 +290,9 @@ function renderLeaders() {
     el("span", "WEEKLY LEADERBOARD #1 REWARD", { className: "mode-pill" }),
     el("h2", "👑 Weekly Rank #1 = VIP + Weekly Prize", { style: "margin:4px 0" }),
     el("p", weeklyPrizeText, { style: "margin:4px 0 8px;color:#ffd23f" }),
-    top1 ? add(el("div", { className: "row", style: "border:0" }),
+    top1 ? add(el("div", "", { className: "row", style: "border:0" }),
       face(top1),
-      add(el("span"), el("b", `Current #1: ${top1.tag}`), el("div", `Weekly Score: ${Number(top1.weeklyPoints ?? top1.points ?? 0)} pts`, { style: "font-size:.82rem;color:#00e5c0" })),
+      add(el("span", ""), el("b", `Current #1: ${top1.tag}`), el("div", `Weekly Score: ${Number(top1.weeklyPoints ?? top1.points ?? 0)} pts`, { style: "font-size:.82rem;color:#00e5c0" })),
       el("span", "👑 VIP WINNER", { className: "vip-tag" })
     ) : el("p", "No players ranked yet.")
   );
@@ -304,15 +304,14 @@ function renderLeaders() {
       : leaderFilter === "wins"
         ? `₹${Number(p.winBalance ?? 0)}`
         : `${Number(p.points ?? 0)} pts`;
-    const r = add(el("div", { className: "row" }),
+    return add(el("div", "", { className: "row" }),
       el("b", ["👑 #1", "🥈 #2", "🥉 #3"][i] || "#" + (i + 1)),
       face(p),
-      add(el("span", p.tag), p.bio && el("div", p.bio, { style: "font-size:.8rem;color:#c9c3ff" })),
-      (i === 0 || p.isVip) && el("span", i === 0 ? "VIP #1" : "VIP", { className: "vip-tag" }),
+      add(el("span", p.tag), p.bio ? el("div", p.bio, { style: "font-size:.8rem;color:#c9c3ff" }) : null),
+      (i === 0 || p.isVip) ? el("span", i === 0 ? "VIP #1" : "VIP", { className: "vip-tag" }) : null,
       badge(p.badge),
       el("b", score)
     );
-    return r;
   }) : [el("p", "No players yet.")];
 
   $("leaders").replaceChildren(vipBanner, card(subTabs, ...listRows));
@@ -333,7 +332,7 @@ function startScannerCountdown(onExpire) {
 
 function renderDepositBox(container) {
   const amounts = [50, 100, 200, 500, 1000];
-  const amtRow = add(el("div", { className: "row", style: "border:0" }),
+  const amtRow = add(el("div", "", { className: "row", style: "border:0" }),
     ...amounts.map(a => {
       const b = btn("₹" + a, () => { selectedDepositAmt = a; render(); });
       if (selectedDepositAmt === a) b.className = "on";
@@ -353,7 +352,7 @@ function renderDepositBox(container) {
 
   if (depositStage === "scanner") {
     const utrInput = input("UTR / Ref ID (optional)");
-    const ssFile = el("input", null, { type: "file", accept: "image/*" });
+    const ssFile = el("input", "", { type: "file", accept: "image/*" });
     const submitBtn = btn("Send Screenshot", async () => {
       if (!user || !me) return alert("Login first");
       if (!ssFile.files?.[0]) return alert("Select screenshot");
@@ -374,10 +373,10 @@ function renderDepositBox(container) {
     submitBtn.className = "go";
 
     container.append(card(
-      el("div", { className: "row" }, btn("Back", () => { clearScannerTimer(); depositStage = "menu"; render(); }), el("h3", `Scanner — ₹${selectedDepositAmt}`, { style: "margin:0" })),
+      add(el("div", "", { className: "row" }), btn("Back", () => { clearScannerTimer(); depositStage = "menu"; render(); }), el("h3", `Scanner — ₹${selectedDepositAmt}`, { style: "margin:0" })),
       el("span", `Scanner Auto-Close: ${scannerLeft}s`, { id: "scannerTimerPill", className: "timer-pill" }),
       gameSettings.scannerQr
-        ? add(el("div", { className: "qr-box" }), el("img", null, { src: gameSettings.scannerQr, alt: "QR" }), el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`))
+        ? add(el("div", "", { className: "qr-box" }), el("img", "", { src: gameSettings.scannerQr, alt: "QR" }), el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`))
         : el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`),
       utrInput, el("p", "Payment Screenshot:"), ssFile, submitBtn
     ));
@@ -387,7 +386,7 @@ function renderDepositBox(container) {
 
   clearScannerTimer();
   container.append(card(
-    el("div", { className: "row" }, btn("Close", () => { depositOpen = false; render(); }), el("h3", "Deposit Money", { style: "margin:0" })),
+    add(el("div", "", { className: "row" }), btn("Close", () => { depositOpen = false; render(); }), el("h3", "Deposit Money", { style: "margin:0" })),
     amtRow, customAmt, payBtn
   ));
 }
@@ -395,17 +394,17 @@ function renderDepositBox(container) {
 function renderTournamentList(gameKey, titleText) {
   const isFF = gameKey === "FF";
   const { depositBal, winBal } = getBalances();
-  const backBar = add(el("div", null, { className: "row" }), btn("Back", () => { clearScannerTimer(); depositOpen = false; selectedSection = null; render(); }), el("h2", titleText, { style: "margin:0" }));
+  const backBar = add(el("div", "", { className: "row" }), btn("Back", () => { clearScannerTimer(); depositOpen = false; selectedSection = null; render(); }), el("h2", titleText, { style: "margin:0" }));
   const kids = [backBar];
 
   if (isFF) {
     const cashBar = card(
       el("span", "Cash Esports (No Live Required)", { className: "mode-pill" }),
-      add(el("div", { className: "bal-grid" }),
+      add(el("div", "", { className: "bal-grid" }),
         balTile("💳", "Deposit", "₹" + depositBal),
         balTile("🏆", "Win", "₹" + winBal)
       ),
-      add(el("div", { className: "action-grid" }),
+      add(el("div", "", { className: "action-grid" }),
         btn("➕ Deposit", () => { depositOpen = true; depositStage = "menu"; render(); }),
         btn("💸 Withdraw Win", () => {
           if (!user || !me) return alert("Login first");
@@ -420,7 +419,7 @@ function renderTournamentList(gameKey, titleText) {
       )
     );
     kids.push(cashBar);
-    const wrap = el("div");
+    const wrap = el("div", "");
     if (depositOpen) renderDepositBox(wrap);
     kids.push(...wrap.childNodes);
   }
@@ -435,12 +434,12 @@ function renderTournamentList(gameKey, titleText) {
   const cards = shown.map(t => {
     const fee = Number(t.entryFee || 0);
     const isCash = t.mode === "esports" || fee > 0;
-    const sourceSel = isCash ? add(el("select"),
+    const sourceSel = isCash ? add(el("select", ""),
       el("option", `Deposit Balance (₹${depositBal})`, { value: "deposit" }),
       el("option", `Win Balance (₹${winBal})`, { value: "win" })
     ) : null;
-    const count = el("h3"), list = el("div"), status = el("p"), roomText = el("div");
-    const room = add(el("div", null, { className: "room", hidden: true }), roomText, btn("Copy", () => navigator.clipboard.writeText(roomText.textContent.replace("🔑 ", "")).then(() => alert("Copied!"))));
+    const count = el("h3", ""), list = el("div", ""), status = el("p", ""), roomText = el("div", "");
+    const room = add(el("div", "", { className: "room", hidden: true }), roomText, btn("Copy", () => navigator.clipboard.writeText(roomText.textContent.replace("🔑 ", "")).then(() => alert("Copied!"))));
     const join = btn(fee > 0 ? `Join (₹${fee})` : "Join Tournament", async () => {
       if (!user || !me) return alert("Login first");
       if (fee > 0) {
@@ -454,12 +453,12 @@ function renderTournamentList(gameKey, titleText) {
       await F.setDoc(ref("tournaments", t.id, "players", user.uid), { tag: me.tag, paySource: sourceSel?.value || "free", joinedAt: F.serverTimestamp() }).catch(fail);
     });
     join.className = "go"; join.hidden = true;
-    const box = card(t.photo && el("img", null, { src: t.photo, alt: t.name }), el("h2", t.name),
+    const box = card(t.photo ? el("img", "", { src: t.photo, alt: t.name }) : null, el("h2", t.name),
       el("p", `${t.game} • ${t.date || ""}`), el("p", `Prize: ${t.prizeMoney || t.prize || 0}`),
-      t.sponsor && el("p", "Host: " + t.sponsor), el("p", t.details),
+      t.sponsor ? el("p", "Host: " + t.sponsor) : null, el("p", t.details),
       sourceSel,
-      /^https:\/\//.test(t.link || "") && btn("Watch Live", () => play(t.link)),
-      t.winner && el("h3", "Winner: " + t.winner), status, join, room, count, list);
+      /^https:\/\//.test(t.link || "") ? btn("Watch Live", () => play(t.link)) : null,
+      t.winner ? el("h3", "Winner: " + t.winner) : null, status, join, room, count, list);
     let stopRoom;
     stops.push(() => stopRoom?.());
     stops.push(F.onSnapshot(col("tournaments", t.id, "players"), { includeMetadataChanges: true }, s => {
@@ -480,20 +479,20 @@ function renderTournamentList(gameKey, titleText) {
 }
 
 function renderTopup() {
-  const backBar = add(el("div", null, { className: "row" }), btn("Back", () => { selectedSection = null; render(); }), el("h2", "Free Fire Top-Up", { style: "margin:0" }));
+  const backBar = add(el("div", "", { className: "row" }), btn("Back", () => { selectedSection = null; render(); }), el("h2", "Free Fire Top-Up", { style: "margin:0" }));
   const packs = topupSlots.length ? topupSlots : [{ id: "p1", packLabel: "100 Diamonds", price: 80, photo: "" }];
   const chosen = activeTopupSlot || packs[0];
   const uidInput = input("Free Fire UID");
-  const packGrid = add(el("div", null, { className: "stack" }), ...packs.map(p =>
-    add(el("div", null, { className: "slot-card", style: chosen.id === p.id ? "border-color:#ffd23f" : "", onclick: () => { activeTopupSlot = p; render(); } }),
-      p.photo ? el("img", null, { src: p.photo }) : el("span", "💎", { className: "ico" }),
-      add(el("div", null, { className: "slot-meta" }), el("h3", `${p.packLabel} — ₹${p.price}`), el("p", "Tap to select"))
+  const packGrid = add(el("div", "", { className: "stack" }), ...packs.map(p =>
+    add(el("div", "", { className: "slot-card", style: chosen.id === p.id ? "border-color:#ffd23f" : "", onclick: () => { activeTopupSlot = p; render(); } }),
+      p.photo ? el("img", "", { src: p.photo }) : el("span", "💎", { className: "ico" }),
+      add(el("div", "", { className: "slot-meta" }), el("h3", `${p.packLabel} — ₹${p.price}`), el("p", "Tap to select"))
     )
   ));
   const utrInput = input("UTR / Ref ID");
   const payBox = card(
     el("h3", `Scanner Payment (₹${chosen.price} - ${chosen.packLabel})`),
-    gameSettings.scannerQr ? add(el("div", { className: "qr-box" }), el("img", null, { src: gameSettings.scannerQr, alt: "QR" }), el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`)) : el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`),
+    gameSettings.scannerQr ? add(el("div", "", { className: "qr-box" }), el("img", "", { src: gameSettings.scannerQr, alt: "QR" }), el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`)) : el("p", `UPI: ${gameSettings.adminUpi || "Admin UPI"}`),
     utrInput,
     btn(`Order ₹${chosen.price}`, async () => {
       if (!user || !me) return alert("Login first");
@@ -507,8 +506,8 @@ function renderTopup() {
 }
 
 function renderSmp() {
-  const backBar = add(el("div", null, { className: "row" }), btn("Back", () => { selectedSection = null; render(); }), el("h2", "Minecraft SMPs", { style: "margin:0" }));
-  const cards = smpServers.map(s => card(s.logo && el("img", null, { src: s.logo, alt: s.name }), el("h2", s.name), el("p", `IP: ${s.ip} | Code: ${s.code || "-"}`), s.details && el("p", s.details), link("Join Discord", s.discord)));
+  const backBar = add(el("div", "", { className: "row" }), btn("Back", () => { selectedSection = null; render(); }), el("h2", "Minecraft SMPs", { style: "margin:0" }));
+  const cards = smpServers.map(s => card(s.logo ? el("img", "", { src: s.logo, alt: s.name }) : null, el("h2", s.name), el("p", `IP: ${s.ip} | Code: ${s.code || "-"}`), s.details ? el("p", s.details) : null, link("Join Discord", s.discord)));
   $("matches").replaceChildren(backBar, ...(cards.length ? cards : [card(el("p", "No SMP servers yet."))]));
 }
 
@@ -516,15 +515,15 @@ function render() {
   stops.forEach(s => s()); stops = [];
   ownMatches();
   if (!selectedSection) {
-    const mkSlot = (ico, imgSrc, title, sub, sec) => add(el("div", null, { className: "slot-card", onclick: () => { selectedSection = sec; render(); } }),
-      imgSrc ? el("img", null, { src: imgSrc, alt: title }) : el("span", ico, { className: "ico" }),
-      add(el("div", null, { className: "slot-meta" }), el("h3", title), el("p", sub))
+    const mkSlot = (ico, imgSrc, title, sub, sec) => add(el("div", "", { className: "slot-card", onclick: () => { selectedSection = sec; render(); } }),
+      imgSrc ? el("img", "", { src: imgSrc, alt: title }) : el("span", ico, { className: "ico" }),
+      add(el("div", "", { className: "slot-meta" }), el("h3", title), el("p", sub))
     );
-    const notifCards = latestNotifs.slice(0, 3).map(n => card(n.photo && el("img", null, { src: n.photo, alt: n.title }), el("span", "Alert", { className: "pill" }), el("h3", n.title), el("p", n.body)));
+    const notifCards = latestNotifs.slice(0, 3).map(n => card(n.photo ? el("img", "", { src: n.photo, alt: n.title }) : null, el("span", "Alert", { className: "pill" }), el("h3", n.title), el("p", n.body)));
     $("matches").replaceChildren(
       ...notifCards,
       card(el("h2", "Slots"), el("p", "Select a section:")),
-      add(el("div", null, { className: "stack" }),
+      add(el("div", "", { className: "stack" }),
         mkSlot("🔥", gameSettings.ffLogo, "Free Fire Tournament", "Matches, Cash Esports, Room ID & Live", "FF"),
         mkSlot("⛏️", gameSettings.mcLogo, "Minecraft Tournament", "MC Matches & Live", "MC"),
         mkSlot("💎", "", "Free Fire Top-Up", "Diamonds & QR Payment", "TOPUP"),
@@ -548,9 +547,9 @@ function studio() {
   const passes = creatorSlots.length ? creatorSlots : [{ id: "p-100", title: "Starter Live Pass", amount: 100, liveCost: 100 }];
   const chosen = activeCreatorSlot || passes[0];
   const liveCost = Number(chosen.liveCost || chosen.amount || 100);
-  const gSelect = add(el("select"), el("option", "Free Fire", { value: "Free Fire" }), el("option", "Minecraft", { value: "Minecraft" }));
+  const gSelect = add(el("select", ""), el("option", "Free Fire", { value: "Free Fire" }), el("option", "Minecraft", { value: "Minecraft" }));
   const f = ["Title", "Date & Time", "Slots", "Live URL (https://)", "Details"].map(p => input(p));
-  const file = el("input", null, { type: "file", accept: "image/*" });
+  const file = el("input", "", { type: "file", accept: "image/*" });
   $("creator").replaceChildren(
     card(el("h2", `Creator Wallet: ₹${me.walletBalance || 0}`), gSelect, ...f, file,
       btn(`Start Live (₹${liveCost})`, async () => {
@@ -563,7 +562,7 @@ function studio() {
         alert("Submitted for approval");
       })
     ),
-    el("div", null, { id: "own" })
+    el("div", "", { id: "own" })
   );
   ownMatches();
 }
@@ -571,7 +570,7 @@ function studio() {
 function ownMatches() {
   if (!$("own")) return;
   $("own").replaceChildren(...matches.filter(t => t.owner === user?.uid).map(t => {
-    const info = el("textarea", null, { rows: 2, placeholder: "Room ID / Pass" });
+    const info = el("textarea", "", { rows: 2, placeholder: "Room ID / Pass" });
     const r = ref("tournaments", t.id, "private", "room");
     F.getDoc(r).then(s => info.value = s.data()?.info || "").catch(() => {});
     return card(el("h3", t.name), info, btn("Save Room", () => F.setDoc(r, { info: info.value.trim() }).then(() => alert("Saved"), fail)));
@@ -583,7 +582,7 @@ function wallet() {
   const { depositBal, winBal, points } = getBalances();
   const pointsInp = input("Points to redeem", "number"), upi = input("UPI ID");
   $("wallet").replaceChildren(card(
-    add(el("div", { className: "bal-grid" }),
+    add(el("div", "", { className: "bal-grid" }),
       balTile("💳", "Deposit", "₹" + depositBal),
       balTile("🏆", "Win", "₹" + winBal)
     ),
@@ -641,7 +640,7 @@ F.onSnapshot(col("banners"), s => {
     const a = link("", d.data().url);
     if (!a) return null;
     a.style.cssText = "flex:0 0 100%;margin:0;scroll-snap-align:start";
-    add(a, el("img", null, { src: d.data().photo, alt: "Banner", style: "width:100%;aspect-ratio:3/1;object-fit:cover;display:block" }));
+    add(a, el("img", "", { src: d.data().photo, alt: "Banner", style: "width:100%;aspect-ratio:3/1;object-fit:cover;display:block" }));
     return a;
   }).filter(Boolean);
   $("ads").replaceChildren(...ads);
