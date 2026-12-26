@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SpyBoy Command Center | Admin & Staff Panel</title>
+    <title>SpyBoy Command Center | Admin & Staff</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-main: #07090e;
-            --sidebar-bg: #0e121b;
-            --card-bg: #131824;
+            --sidebar-bg: #0d111a;
+            --card-bg: #121724;
             --accent: #00f3ff;
             --purple: #bc13fe;
             --danger: #ff3b5c;
@@ -24,75 +24,63 @@
             display: flex;
             min-height: 100vh;
         }
-        /* Sidebar Navigation */
         .sidebar {
-            width: 250px;
+            width: 240px;
             background: var(--sidebar-bg);
-            border-right: 1px solid rgba(0, 243, 255, 0.2);
-            padding: 20px;
+            border-right: 1px solid rgba(0, 243, 255, 0.25);
+            padding: 18px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
         .logo {
             font-family: 'Orbitron', sans-serif;
-            font-size: 1.3rem;
+            font-size: 1.25rem;
             color: var(--accent);
-            margin-bottom: 20px;
-            text-shadow: 0 0 10px rgba(0,243,255,0.4);
+            margin-bottom: 12px;
         }
         .menu-btn {
             background: transparent;
             border: 1px solid transparent;
             color: var(--text);
-            padding: 12px 15px;
+            padding: 10px 12px;
             text-align: left;
             font-family: 'Orbitron', sans-serif;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             cursor: pointer;
             transition: 0.2s;
         }
         .menu-btn:hover, .menu-btn.active {
-            background: rgba(0, 243, 255, 0.1);
+            background: rgba(0, 243, 255, 0.12);
             border-left: 3px solid var(--accent);
             color: var(--accent);
         }
-        /* Main Area */
-        .main {
-            flex: 1;
-            padding: 25px;
-            overflow-y: auto;
-        }
+        .main { flex: 1; padding: 20px; overflow-y: auto; }
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 25px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
         }
         .stat-box {
             background: var(--card-bg);
-            border: 1px solid rgba(255,255,255,0.08);
-            padding: 20px;
             border-top: 3px solid var(--accent);
+            padding: 16px;
         }
-        .stat-box h2 {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 1.8rem;
-            color: var(--accent);
-        }
+        .stat-box h2 { font-family: 'Orbitron'; font-size: 1.6rem; color: var(--accent); }
         .panel { display: none; }
         .panel.active { display: block; }
         .card {
             background: var(--card-bg);
             border: 1px solid rgba(0, 243, 255, 0.2);
-            padding: 20px;
-            margin-bottom: 20px;
+            padding: 18px;
+            margin-bottom: 18px;
         }
         input, select, textarea {
             background: #07090e;
             border: 1px solid rgba(0, 243, 255, 0.3);
             color: #fff;
-            padding: 10px;
+            padding: 9px 12px;
             width: 100%;
             margin-bottom: 10px;
             font-family: 'Rajdhani', sans-serif;
@@ -102,23 +90,16 @@
             background: var(--accent);
             color: #000;
             border: none;
-            padding: 10px 18px;
-            font-family: 'Orbitron', sans-serif;
+            padding: 9px 16px;
+            font-family: 'Orbitron';
             font-weight: 700;
+            font-size: 0.8rem;
             cursor: pointer;
         }
         .btn-danger { background: var(--danger); color: #fff; }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-        }
-        th, td {
-            padding: 12px;
-            border-bottom: 1px solid rgba(255,255,255,0.08);
-            text-align: left;
-        }
-        th { color: var(--accent); font-family: 'Orbitron', sans-serif; font-size: 0.8rem; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
+        th { color: var(--accent); font-family: 'Orbitron'; font-size: 0.78rem; }
         @media (max-width: 768px) {
             body { flex-direction: column; }
             .sidebar { width: 100%; flex-direction: row; overflow-x: auto; }
@@ -129,22 +110,22 @@
 
 <div class="sidebar">
     <div class="logo">SPYBOY ADMIN</div>
-    <div style="font-size:0.85rem; color:#8b9bb4; margin-bottom:10px;">
+    <div style="font-size:0.8rem; color:#8b9bb4; margin-bottom:8px;">
         Role: <strong id="currentRoleBadge" style="color:var(--success);">OWNER</strong>
     </div>
     <button class="menu-btn active" onclick="openPanel('dashboard', this)">Dashboard</button>
     <button class="menu-btn" id="navTourney" onclick="openPanel('tournaments', this)">Tournaments</button>
+    <button class="menu-btn" id="navSponsors" onclick="openPanel('sponsors', this)">Sponsors & Banners</button>
     <button class="menu-btn" id="navMods" onclick="openPanel('mods', this)">MC Mod Hub</button>
-    <button class="menu-btn" id="navUsers" onclick="openPanel('users', this)">Players & Points</button>
-    <button class="menu-btn" id="navStaff" onclick="openPanel('staff', this)">Staff & Permissions</button>
+    <button class="menu-btn" id="navUsers" onclick="openPanel('users', this)">Players & Leaderboard</button>
+    <button class="menu-btn" id="navStaff" onclick="openPanel('staff', this)">Staff Control</button>
 </div>
 
 <div class="main">
-    <!-- Quick Role Switcher for Demo/Staff Login -->
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; background:var(--card-bg); padding:10px 15px;">
-        <span>Active Session Control</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; background:var(--card-bg); padding:10px 15px;">
+        <span>Access Mode (1 Pt = Real Value Scale)</span>
         <select id="roleSelector" style="width:auto; margin:0;" onchange="switchRole()">
-            <option value="OWNER">Login as Owner (Full Access)</option>
+            <option value="OWNER">Owner (Full Access)</option>
             <option value="MOD_MANAGER">Staff: Mod Hub Manager</option>
             <option value="TOURNEY_HOST">Staff: Tournament Host</option>
         </select>
@@ -154,42 +135,70 @@
     <div id="dashboard" class="panel active">
         <div class="stats-grid">
             <div class="stat-box"><p>TOTAL PLAYERS</p><h2 id="statUsers">0</h2></div>
-            <div class="stat-box"><p>ACTIVE TOURNAMENTS</p><h2 id="statTourneys">0</h2></div>
-            <div class="stat-box"><p>HOSTED MODS / CLIENTS</p><h2 id="statMods">0</h2></div>
-            <div class="stat-box"><p>STAFF MEMBERS</p><h2 id="statStaff">0</h2></div>
+            <div class="stat-box"><p>TOURNAMENTS</p><h2 id="statTourneys">0</h2></div>
+            <div class="stat-box"><p>SPONSOR BANNERS</p><h2 id="statSponsors">0</h2></div>
+            <div class="stat-box"><p>MC MODS / CLIENTS</p><h2 id="statMods">0</h2></div>
         </div>
         <div class="card">
-            <h3>PRIVACY & SECURITY SHIELD ACTIVE</h3>
-            <p style="color:#8b9bb4; margin-top:5px;">Player passwords are encrypted and strictly hidden from all Admin & Staff panels. Only Usernames, Emails, XP, and Arena Points are visible.</p>
+            <h3>SYSTEM STATUS & PRIVACY</h3>
+            <p style="color:#8b9bb4; margin-top:5px;">• Player passwords are strictly hidden from all admin/staff views.<br>• Point economy calibrated to small real-value units (2–5 Pts entry/rewards) with a 5 Pts/day prediction cap.</p>
         </div>
     </div>
 
-    <!-- 2. TOURNAMENTS MANAGER -->
+    <!-- 2. TOURNAMENTS -->
     <div id="tournaments" class="panel">
         <div class="card">
-            <h3>CREATE NEW TOURNAMENT</h3>
-            <input type="text" id="tTitle" placeholder="Tournament Title (e.g., Free Fire Weekend Cup)">
+            <h3>ADD TOURNAMENT</h3>
+            <input type="text" id="tTitle" placeholder="Tournament Title">
             <select id="tGame">
                 <option value="Free Fire">Free Fire</option>
                 <option value="Minecraft">Minecraft</option>
             </select>
-            <input type="text" id="tPrize" placeholder="Prize / Reward (e.g., 500 Pts + MVP Title)">
-            <input type="text" id="tSlots" placeholder="Slots (e.g., 0/32)">
+            <div style="display:flex; gap:10px;">
+                <input type="number" id="tFee" placeholder="Entry Fee in Pts (e.g. 4)">
+                <input type="text" id="tPrize" placeholder="Winner Prize (e.g. 15 Pts + MVP)">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="tTeamA" placeholder="Team / Player A (for Prediction)">
+                <input type="text" id="tTeamB" placeholder="Team / Player B (for Prediction)">
+            </div>
+            <input type="text" id="tSlots" placeholder="Slots (e.g. 0/32)">
             <button class="btn" onclick="addTournament()">PUBLISH TOURNAMENT</button>
         </div>
         <div class="card">
-            <h3>MANAGE TOURNAMENTS</h3>
+            <h3>ACTIVE TOURNAMENTS</h3>
             <table>
-                <thead><tr><th>Title</th><th>Game</th><th>Reward</th><th>Action</th></tr></thead>
+                <thead><tr><th>Title</th><th>Game</th><th>Entry</th><th>Prize</th><th>Action</th></tr></thead>
                 <tbody id="adminTourneyTable"></tbody>
             </table>
         </div>
     </div>
 
-    <!-- 3. MINECRAFT MOD HUB MANAGER -->
+    <!-- 3. SPONSORS & BANNERS (Retained & Integrated) -->
+    <div id="sponsors" class="panel">
+        <div class="card">
+            <h3>ADD SPONSOR / PROMO BANNER</h3>
+            <input type="text" id="spTitle" placeholder="Sponsor / Banner Title">
+            <input type="text" id="spDesc" placeholder="Short Promotional Message">
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="spLink" placeholder="Target URL (https://...)">
+                <input type="text" id="spBtn" placeholder="Button Text (e.g. JOIN DISCORD)">
+            </div>
+            <button class="btn" onclick="addSponsor()">PUBLISH BANNER</button>
+        </div>
+        <div class="card">
+            <h3>ACTIVE SPONSOR BANNERS</h3>
+            <table>
+                <thead><tr><th>Title</th><th>Message</th><th>Action</th></tr></thead>
+                <tbody id="adminSponsorTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 4. MC MOD HUB -->
     <div id="mods" class="panel">
         <div class="card">
-            <h3>UPLOAD NEW MOD / CLIENT / SHADER</h3>
+            <h3>UPLOAD MC MOD / CLIENT / SHADER</h3>
             <input type="text" id="mName" placeholder="Mod or Client Name">
             <div style="display:flex; gap:10px;">
                 <select id="mCat">
@@ -204,13 +213,13 @@
                     <option value="1.8.9">MC 1.8.9 PvP</option>
                 </select>
             </div>
-            <input type="text" id="mLink" placeholder="Direct Download URL (MediaFire / GitHub / Drive)">
-            <textarea id="mDesc" rows="2" placeholder="Short description of features..."></textarea>
-            <textarea id="mGuide" rows="2" placeholder="Installation guide for players..."></textarea>
+            <input type="text" id="mLink" placeholder="Direct Download Link">
+            <textarea id="mDesc" rows="2" placeholder="Description..."></textarea>
+            <textarea id="mGuide" rows="2" placeholder="Installation guide..."></textarea>
             <button class="btn" onclick="addMod()">ADD TO MOD HUB</button>
         </div>
         <div class="card">
-            <h3>PUBLISHED MODS & CLIENTS</h3>
+            <h3>HOSTED MODS</h3>
             <table>
                 <thead><tr><th>Name</th><th>Category</th><th>Version</th><th>Downloads</th><th>Action</th></tr></thead>
                 <tbody id="adminModTable"></tbody>
@@ -218,33 +227,33 @@
         </div>
     </div>
 
-    <!-- 4. PLAYERS & POINTS (No Passwords Shown) -->
+    <!-- 5. PLAYERS & LEADERBOARD (No Passwords) -->
     <div id="users" class="panel">
         <div class="card">
-            <h3>REGISTERED PLAYERS (PASSWORD-PROTECTED VIEW)</h3>
+            <h3>PLAYERS & LEADERBOARD CONTROL (NO PASSWORDS SHOWN)</h3>
             <table>
-                <thead><tr><th>Username</th><th>Email</th><th>Points</th><th>XP</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Rank</th><th>Username</th><th>Email</th><th>Points</th><th>XP</th><th>Actions</th></tr></thead>
                 <tbody id="adminUserTable"></tbody>
             </table>
         </div>
     </div>
 
-    <!-- 5. STAFF & ROLE-BASED ACCESS CONTROL -->
+    <!-- 6. STAFF CONTROL -->
     <div id="staff" class="panel">
         <div class="card">
-            <h3>ASSIGN NEW STAFF MEMBER</h3>
+            <h3>ADD STAFF MEMBER</h3>
             <input type="text" id="sName" placeholder="Staff Username">
             <input type="email" id="sEmail" placeholder="Staff Gmail">
             <select id="sRole">
-                <option value="MOD_MANAGER">Mod Hub Manager (Can only add/edit Mods)</option>
-                <option value="TOURNEY_HOST">Tournament Host (Can only manage Tournaments & Points)</option>
+                <option value="MOD_MANAGER">Mod Hub Manager (Mods Only)</option>
+                <option value="TOURNEY_HOST">Tournament Host (Tournaments & Points Only)</option>
             </select>
-            <button class="btn" onclick="addStaff()">ADD STAFF</button>
+            <button class="btn" onclick="addStaff()">ASSIGN STAFF</button>
         </div>
         <div class="card">
-            <h3>ACTIVE STAFF TEAM</h3>
+            <h3>STAFF TEAM</h3>
             <table>
-                <thead><tr><th>Name</th><th>Email</th><th>Assigned Role</th><th>Action</th></tr></thead>
+                <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Action</th></tr></thead>
                 <tbody id="adminStaffTable"></tbody>
             </table>
         </div>
@@ -262,51 +271,59 @@
     function switchRole() {
         const role = document.getElementById('roleSelector').value;
         document.getElementById('currentRoleBadge').innerText = role;
-        
-        // RBAC Visibility Rules
         document.getElementById('navStaff').style.display = (role === 'OWNER') ? 'block' : 'none';
+        document.getElementById('navSponsors').style.display = (role === 'OWNER') ? 'block' : 'none';
         document.getElementById('navUsers').style.display = (role === 'OWNER' || role === 'TOURNEY_HOST') ? 'block' : 'none';
         document.getElementById('navTourney').style.display = (role === 'OWNER' || role === 'TOURNEY_HOST') ? 'block' : 'none';
         document.getElementById('navMods').style.display = (role === 'OWNER' || role === 'MOD_MANAGER') ? 'block' : 'none';
-        
         openPanel('dashboard', document.querySelector('.menu-btn'));
     }
 
     function refreshAll() {
-        const users = JSON.parse(localStorage.getItem('spy_users')) || [];
+        let users = JSON.parse(localStorage.getItem('spy_users')) || [];
+        users.sort((a, b) => b.points - a.points || b.xp - a.xp);
         const tourneys = JSON.parse(localStorage.getItem('spy_tournaments')) || [];
+        const sponsors = JSON.parse(localStorage.getItem('spy_sponsors')) || [];
         const mods = JSON.parse(localStorage.getItem('spy_mods')) || [];
         const staff = JSON.parse(localStorage.getItem('spy_staff')) || [];
 
         document.getElementById('statUsers').innerText = users.length;
         document.getElementById('statTourneys').innerText = tourneys.length;
+        document.getElementById('statSponsors').innerText = sponsors.length;
         document.getElementById('statMods').innerText = mods.length;
-        document.getElementById('statStaff').innerText = staff.length;
 
         document.getElementById('adminTourneyTable').innerHTML = tourneys.map((t, i) => `
             <tr>
-                <td>${t.title}</td><td>${t.game}</td><td>${t.prize}</td>
-                <td><button class="btn btn-danger" onclick="delTourney(${i})">Delete</button></td>
+                <td>${t.title}</td><td>${t.game}</td><td>${t.entryFee} Pts</td><td>${t.prize}</td>
+                <td><button class="btn btn-danger" onclick="delItem('spy_tournaments', ${i})">Delete</button></td>
+            </tr>
+        `).join('');
+
+        document.getElementById('adminSponsorTable').innerHTML = sponsors.map((s, i) => `
+            <tr>
+                <td>${s.title}</td><td>${s.desc}</td>
+                <td><button class="btn btn-danger" onclick="delItem('spy_sponsors', ${i})">Remove</button></td>
             </tr>
         `).join('');
 
         document.getElementById('adminModTable').innerHTML = mods.map((m, i) => `
             <tr>
                 <td>${m.name}</td><td>${m.category}</td><td>${m.version}</td><td>${m.downloads}</td>
-                <td><button class="btn btn-danger" onclick="delMod(${i})">Remove</button></td>
+                <td><button class="btn btn-danger" onclick="delItem('spy_mods', ${i})">Remove</button></td>
             </tr>
         `).join('');
 
-        // Strictly NO passwords rendered
         document.getElementById('adminUserTable').innerHTML = users.map((u, i) => `
             <tr>
+                <td>#${i + 1}</td>
                 <td>${u.username}</td>
                 <td>${u.email}</td>
-                <td>${u.points}</td>
-                <td>${u.xp}</td>
+                <td>${u.points} Pts</td>
+                <td>${u.xp} XP</td>
                 <td>
-                    <button class="btn" onclick="awardPts(${i}, 50)">+50 Pts</button>
-                    <button class="btn btn-danger" onclick="delUser(${i})">Ban</button>
+                    <button class="btn" onclick="modPts('${u.email}', 2)">+2 Pts</button>
+                    <button class="btn btn-danger" onclick="modPts('${u.email}', -2)">-2 Pts</button>
+                    <button class="btn btn-danger" onclick="banUser('${u.email}')">Ban</button>
                 </td>
             </tr>
         `).join('');
@@ -314,29 +331,46 @@
         document.getElementById('adminStaffTable').innerHTML = staff.map((s, i) => `
             <tr>
                 <td>${s.name}</td><td>${s.email}</td><td>${s.role}</td>
-                <td><button class="btn btn-danger" onclick="delStaff(${i})">Revoke</button></td>
+                <td><button class="btn btn-danger" onclick="delItem('spy_staff', ${i})">Revoke</button></td>
             </tr>
         `).join('');
+    }
+
+    function delItem(key, idx) {
+        const arr = JSON.parse(localStorage.getItem(key)) || [];
+        arr.splice(idx, 1);
+        localStorage.setItem(key, JSON.stringify(arr));
+        refreshAll();
     }
 
     function addTournament() {
         const title = document.getElementById('tTitle').value.trim();
         const game = document.getElementById('tGame').value;
-        const prize = document.getElementById('tPrize').value.trim();
+        const entryFee = parseInt(document.getElementById('tFee').value) || 3;
+        const prize = document.getElementById('tPrize').value.trim() || "10 Pts";
+        const teamA = document.getElementById('tTeamA').value.trim() || "Team Alpha";
+        const teamB = document.getElementById('tTeamB').value.trim() || "Team Omega";
         const slots = document.getElementById('tSlots').value.trim() || "0/32";
-        if (!title) return alert("Enter tournament title!");
+        if (!title) return alert("Enter Tournament Title!");
 
         const list = JSON.parse(localStorage.getItem('spy_tournaments')) || [];
-        list.push({ id: Date.now(), title, game, prize, slots, status: "OPEN" });
+        list.push({ id: Date.now(), title, game, entryFee, prize, slots, teamA, teamB });
         localStorage.setItem('spy_tournaments', JSON.stringify(list));
         document.getElementById('tTitle').value = "";
         refreshAll();
     }
 
-    function delTourney(idx) {
-        const list = JSON.parse(localStorage.getItem('spy_tournaments')) || [];
-        list.splice(idx, 1);
-        localStorage.setItem('spy_tournaments', JSON.stringify(list));
+    function addSponsor() {
+        const title = document.getElementById('spTitle').value.trim();
+        const desc = document.getElementById('spDesc').value.trim();
+        const link = document.getElementById('spLink').value.trim() || "#";
+        const btnText = document.getElementById('spBtn').value.trim() || "VISIT";
+        if (!title) return alert("Enter Sponsor Title!");
+
+        const list = JSON.parse(localStorage.getItem('spy_sponsors')) || [];
+        list.unshift({ id: Date.now(), title, desc, link, btnText });
+        localStorage.setItem('spy_sponsors', JSON.stringify(list));
+        document.getElementById('spTitle').value = "";
         refreshAll();
     }
 
@@ -347,32 +381,28 @@
         const link = document.getElementById('mLink').value.trim() || "#";
         const desc = document.getElementById('mDesc').value.trim();
         const guide = document.getElementById('mGuide').value.trim();
-        if (!name) return alert("Enter Mod/Client name!");
+        if (!name) return alert("Enter Mod Name!");
 
         const mods = JSON.parse(localStorage.getItem('spy_mods')) || [];
-        mods.push({ id: Date.now(), name, category, version, downloads: 0, rating: 5.0, desc, guide, link });
+        mods.push({ id: Date.now(), name, category, version, downloads: 0, desc, guide, link });
         localStorage.setItem('spy_mods', JSON.stringify(mods));
         document.getElementById('mName').value = "";
         refreshAll();
     }
 
-    function delMod(idx) {
-        const mods = JSON.parse(localStorage.getItem('spy_mods')) || [];
-        mods.splice(idx, 1);
-        localStorage.setItem('spy_mods', JSON.stringify(mods));
-        refreshAll();
+    function modPts(email, delta) {
+        const users = JSON.parse(localStorage.getItem('spy_users')) || [];
+        const idx = users.findIndex(u => u.email === email);
+        if (idx !== -1) {
+            users[idx].points = Math.max(0, users[idx].points + delta);
+            localStorage.setItem('spy_users', JSON.stringify(users));
+            refreshAll();
+        }
     }
 
-    function awardPts(idx, amt) {
-        const users = JSON.parse(localStorage.getItem('spy_users')) || [];
-        users[idx].points += amt;
-        localStorage.setItem('spy_users', JSON.stringify(users));
-        refreshAll();
-    }
-
-    function delUser(idx) {
-        const users = JSON.parse(localStorage.getItem('spy_users')) || [];
-        users.splice(idx, 1);
+    function banUser(email) {
+        let users = JSON.parse(localStorage.getItem('spy_users')) || [];
+        users = users.filter(u => u.email !== email);
         localStorage.setItem('spy_users', JSON.stringify(users));
         refreshAll();
     }
@@ -388,13 +418,6 @@
         localStorage.setItem('spy_staff', JSON.stringify(staff));
         document.getElementById('sName').value = "";
         document.getElementById('sEmail').value = "";
-        refreshAll();
-    }
-
-    function delStaff(idx) {
-        const staff = JSON.parse(localStorage.getItem('spy_staff')) || [];
-        staff.splice(idx, 1);
-        localStorage.setItem('spy_staff', JSON.stringify(staff));
         refreshAll();
     }
 
