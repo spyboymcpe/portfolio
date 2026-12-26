@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'ytspyboy@gmail.com';
+    }
+
+    match /users/{uid} {
+      allow read: if true;
+      allow create: if signedIn() && request.auth.uid == uid
+        && !('points' in request.resource.data && request.resource.data.points != 0)
+        && !('walletBalance' in request.resource.data && request.resource.data.walletBalance != 0)
+        && !('depositBalance' in request.resource.data && request.resource.data.depositBalance != 0)
+        && !('winBalance' in request.resource.data && request.resource.data.winBalance != 0)
+        && !('isVip' in request.resource.data && request.resource.data.isVip == true);
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['tag', 'bio', 'photo', 'role', 'email', 'walletBalance', 'depositBalance', 'winBalance']));
+      allow delete: if isAdmin();
+    }
+
+    match /activityLogs/{logId} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /settings/{docId} { allow read: if true; allow write: if isAdmin(); }
+    match /banners/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /notifications/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /creatorSlots/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /topupSlots/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /smpServers/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    match /idListings/{id} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.sellerUid == request.auth.uid;
+      allow update, delete: if isAdmin() || (signedIn() && resource.data.sellerUid == request.auth.uid);
+    }
+
+    match /idOrders/{id} {
+      allow create: if signedIn() && request.resource.data.buyerUid == request.auth.uid && request.resource.data.status == 'pending';
+      allow read, update, delete: if isAdmin() || (signedIn() && (resource.data.buyerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid));
+    }
+
+    match /tournaments/{tid} {
+      allow read: if true;
+      allow create: if isAdmin() || (signedIn() && request.resource.data.owner == request.auth.uid && request.resource.data.approved == false);
+      allow update, delete: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
+
+      match /players/{uid} {
+        allow read: if true;
+        allow create, update: if signedIn() && request.auth.uid == uid;
+        allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      }
+      match /private/{docId} {
+        allow read: if isAdmin() || (signedIn() && exists(/databases/$(database)/documents/tournaments/$(tid)/players/$(request.auth.uid)));
+        allow write: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/tournaments/$(tid)).data.owner == request.auth.uid);
+      }
+    }
+
+    match /deposits/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+      allow read, update, delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    match /redeems/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+      allow read, update, delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    match /topupOrders/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+      allow read, update, delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    match /sponsors/{id} {
+      allow create: if signedIn();
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

@@ -1,5 +1,5 @@
-const CACHE = "spyboy-v17";
-const ASSETS = ["./tournament.html", "./app.js?v=17", "./manifest.json", "./logo.jpg"];
+const CACHE = "spyboy-v18";
+const ASSETS = ["./tournament.html", "./app.js?v=18", "./manifest.json", "./logo.jpg"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(() => {}));

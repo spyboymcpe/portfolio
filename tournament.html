@@ -42,7 +42,7 @@
 </div>
 
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, link, tabs, face, badge, shrink } from "./app.js?v=17";
+import { auth, db, A, F, $, el, add, btn, input, fail, link, tabs, face, badge, shrink } from "./app.js?v=18";
 
 tabs([
   ["matches","Hub"],
@@ -53,6 +53,238 @@ tabs([
 ]);
 
 let studioKey = "", selectedSection = null, gameSettings = {}, creatorSlots = [], topupSlots = [], smpServers = [], latestNotifs = [];
+
+const EVO_GUNS = [
+  "AK47 - Blue Flame Draco",
+  "SCAR - Megalodon Alpha",
+  "MP40 - Predatory Cobra",
+  "M1014 - Green Flame Draco",
+  "XM8 - Destiny Guardian",
+  "UMP - Booyah Day 2021",
+  "FAMAS - Demonic Grin",
+  "M4A1 - Infernal Draco",
+  "MP5 - Platinum Divinity",
+  "M1887 - Sterling Conqueror",
+  "AN94 - Evil Howler",
+  "MP40 - Chromasonic",
+  "M1014 - Scorpio Shatter",
+  "Groza - Bang! Popblaster",
+  "Thompson - Cindered Colossus",
+  "Woodpecker - Majestic Prowler",
+  "G18 - Conqueror",
+  "AWM - Wavebreaker Kaze",
+  "M60 - Dreambreaker",
+  "AUG - Mars Landcrusher",
+  "P90 - Gilded Corrosion",
+  "M1887 - Crimson Heir",
+  "PARAFAL - Lore Cyclone",
+  "Bizon - Evo"
+];
+
+let idSellListings = [], idSellTab = "browse", idSellGame = "FF", sellerGame = "FF", selectedListing = null;
+
+async function shrinkMany(files, maxCount = 25, maxPx = 700) {
+  const arr = [...(files || [])].slice(0, maxCount);
+  const out = [];
+  for (const f of arr) out.push(await shrink(f, maxPx));
+  return out;
+}
+
+function renderIdSell() {
+  const backBar = add(el("div", "", { className: "row" }),
+    btn("Back", () => { selectedListing = null; selectedSection = null; render(); }),
+    el("h2", "ID Selling Hub", { style: "margin:0" })
+  );
+
+  const modeTabs = add(el("div", "", { className: "sub-tabs" }),
+    Object.assign(btn("🛒 Buy IDs", () => { idSellTab = "browse"; selectedListing = null; renderIdSell(); }), { className: idSellTab === "browse" ? "on" : "" }),
+    Object.assign(btn("🏷️ Sell ID (Seller)", () => { idSellTab = "sell"; renderIdSell(); }), { className: idSellTab === "sell" ? "on" : "" })
+  );
+
+  if (idSellTab === "sell") {
+    if (!user || !me) {
+      return $("matches").replaceChildren(backBar, card(modeTabs, el("p", "Login first to list an ID for sale.")));
+    }
+    const gSel = add(el("select", ""),
+      el("option", "Free Fire ID Selling", { value: "FF" }),
+      el("option", "Minecraft ID Selling", { value: "MC" })
+    );
+    gSel.value = sellerGame;
+    gSel.onchange = () => { sellerGame = gSel.value; renderIdSell(); };
+
+    const priceInp = input("Price (₹)", "number");
+    const sellerEmailInp = input("Mandatory Seller Email (for payout & ID transfer)", "email");
+    sellerEmailInp.value = user?.email || me?.email || "";
+    const contactInp = input("Contact / WhatsApp (optional)");
+    const notesInp = input("Extra details (UID, server, login method)");
+
+    if (sellerGame === "MC") {
+      const mcUser = input("Minecraft Username / Gamertag");
+      const avFile = el("input", "", { type: "file", accept: "image/*" });
+      const ssFiles = el("input", "", { type: "file", accept: "image/*", multiple: true });
+      const submitBtn = btn("Submit Minecraft ID", async () => {
+        const username = mcUser.value.trim(), price = Number(priceInp.value);
+        const sEmail = sellerEmailInp.value.trim();
+        if (!username || !price || !sEmail.includes("@")) return alert("Username, price & valid Email required");
+        const avPhoto = avFile.files?.[0] ? await shrink(avFile.files[0], 500) : "";
+        const shots = await shrinkMany(ssFiles.files, 10, 700);
+        await F.addDoc(col("idListings"), {
+          game: "MC", sellerUid: user.uid, sellerTag: me.tag, sellerEmail: sellerEmailInp.value.trim(),
+          username, price, contact: contactInp.value.trim(), notes: notesInp.value.trim(),
+          photo: avPhoto, screenshots: shots, basePrice: price, margin: 0, status: "pending", createdAt: F.serverTimestamp()
+        }).then(() => {
+          logActivity("id_listed_mc", `${username} ₹${price}`);
+          alert("Sent for Admin approval!");
+          idSellTab = "browse"; idSellGame = "MC"; renderIdSell();
+        }, fail);
+      });
+      submitBtn.className = "go";
+      return $("matches").replaceChildren(
+        backBar,
+        card(modeTabs, el("h3", "Minecraft ID Seller Form"), gSel, mcUser, priceInp,
+          el("p", "Profile Photo:"), avFile,
+          el("p", "Screenshots (up to 10):"), ssFiles,
+          sellerEmailInp, contactInp, notesInp, submitBtn
+        )
+      );
+    }
+
+    // Free Fire ID Seller Form
+    const lvlSel = add(el("select", ""), ...Array.from({ length: 100 }, (_, i) => el("option", `ID Level ${i + 1}`, { value: String(i + 1) })));
+    lvlSel.value = "65";
+    const primeSel = add(el("select", ""), ...Array.from({ length: 8 }, (_, i) => el("option", `Prime Level ${i + 1}`, { value: String(i + 1) })));
+    primeSel.value = "1";
+    const bundlesInp = input("Vault Bundles Count (type number)", "number");
+    const gunSkinsInp = input("Gun Skins Count (type number)", "number");
+    const evoCountInp = input("Total Evo Guns Count (type number)", "number");
+    const ffPhotosInp = el("input", "", { type: "file", accept: "image/*", multiple: true });
+
+    const evoChecks = {};
+    const evoBox = add(el("div", "", { style: "max-height:240px;overflow-y:auto;background:#0e0a26;border:1px solid #4b39a8;border-radius:12px;padding:10px;margin:8px 0" }),
+      el("b", "Select Evo Guns & Level (1-8):")
+    );
+    EVO_GUNS.forEach(gun => {
+      const cb = el("input", "", { type: "checkbox", style: "width:auto;margin-right:6px" });
+      const lvl = add(el("select", "", { style: "width:auto;padding:4px 8px;margin-left:auto" }),
+        ...Array.from({ length: 8 }, (_, i) => el("option", `Lv ${i + 1}`, { value: String(i + 1) }))
+      );
+      lvl.value = "4";
+      evoChecks[gun] = { cb, lvl };
+      evoBox.append(add(el("div", "", { className: "row", style: "padding:5px 0" }), cb, el("span", gun), lvl));
+    });
+
+    const submitFF = btn("Submit Free Fire ID", async () => {
+      const price = Number(priceInp.value);
+      const sEmail = sellerEmailInp.value.trim();
+      if (!price || !sEmail.includes("@")) return alert("Price & valid Seller Email required");
+      const files = [...(ffPhotosInp.files || [])];
+      if (files.length < 1) return alert("Add at least 1 screenshot (up to 25)");
+      const shots = await shrinkMany(files, 25, 650);
+      const evoList = Object.entries(evoChecks)
+        .filter(([, v]) => v.cb.checked)
+        .map(([name, v]) => ({ name, level: Number(v.lvl.value) }));
+
+      await F.addDoc(col("idListings"), {
+        game: "FF", sellerUid: user.uid, sellerTag: me.tag, sellerEmail: sellerEmailInp.value.trim(),
+        price,
+        level: Number(lvlSel.value),
+        primeLevel: Number(primeSel.value),
+        vaultBundles: Number(bundlesInp.value || 0),
+        gunSkins: Number(gunSkinsInp.value || 0),
+        evoCount: Number(evoCountInp.value || evoList.length),
+        evoGuns: evoList,
+        photo: shots[0] || "",
+        screenshots: shots,
+        contact: contactInp.value.trim(),
+        notes: notesInp.value.trim(),
+        basePrice: price, margin: 0, status: "pending",
+        createdAt: F.serverTimestamp()
+      }).then(() => {
+        logActivity("id_listed_ff", `Lv${lvlSel.value} ₹${price} (${shots.length} shots)`);
+        alert(`Sent for Admin approval (${shots.length} photos)!`);
+        idSellTab = "browse"; idSellGame = "FF"; renderIdSell();
+      }, fail);
+    });
+    submitFF.className = "go";
+
+    return $("matches").replaceChildren(
+      backBar,
+      card(modeTabs, el("h3", "Free Fire ID Seller Form"), gSel,
+        el("p", "Screenshots (up to 25):"), ffPhotosInp,
+        el("p", "ID Level (1-100):"), lvlSel,
+        el("p", "Prime Level (1-8):"), primeSel,
+        bundlesInp, gunSkinsInp, evoCountInp,
+        evoBox, priceInp, sellerEmailInp, contactInp, notesInp, submitFF
+      )
+    );
+  }
+
+  // Browse / Buy view
+  const gameFilter = add(el("div", "", { className: "sub-tabs" }),
+    Object.assign(btn("🔥 Free Fire IDs", () => { idSellGame = "FF"; selectedListing = null; renderIdSell(); }), { className: idSellGame === "FF" ? "on" : "" }),
+    Object.assign(btn("⛏️ Minecraft IDs", () => { idSellGame = "MC"; selectedListing = null; renderIdSell(); }), { className: idSellGame === "MC" ? "on" : "" })
+  );
+
+  if (selectedListing) {
+    const item = selectedListing;
+    const shots = Array.isArray(item.screenshots) && item.screenshots.length ? item.screenshots : (item.photo ? [item.photo] : []);
+    const gallery = add(el("div", "", { className: "stack" }),
+      ...shots.map((src, i) => el("img", "", { src, alt: `Shot ${i + 1}`, style: "width:100%;border-radius:10px" }))
+    );
+    const evoTags = (item.evoGuns || []).map(g => el("div", `• ${g.name} (Lv ${g.level})`, { style: "font-size:.9rem;color:#00e5c0" }));
+    const buyerEmailInp = input("Mandatory Buyer Email (for ID & Password)", "email");
+    buyerEmailInp.value = user?.email || me?.email || "";
+    const buyerNote = input("Extra note (optional)");
+    const buyBtn = btn(`Request Escrow Buy (₹${item.price})`, async () => {
+      if (!user || !me) return alert("Login first");
+      const bEmail = buyerEmailInp.value.trim();
+      if (!bEmail.includes("@")) return alert("Valid buyer Email is mandatory");
+      if (!(item.sellerEmail || "").includes("@")) return alert("Seller email missing; Admin will verify");
+      await F.addDoc(col("idOrders"), {
+        listingId: item.id, game: item.game, price: item.price,
+        sellerUid: item.sellerUid, sellerTag: item.sellerTag, sellerEmail: item.sellerEmail || "",
+        buyerUid: user.uid, buyerTag: me.tag, buyerEmail: bEmail,
+        buyerContact: buyerNote.value.trim(), status: "pending", createdAt: F.serverTimestamp()
+      }).then(() => {
+        logActivity("id_buy_request", `${item.id} ₹${item.price}`);
+        alert("Escrow order sent! Credentials & payment are handled via Email through Admin.");
+      }, fail);
+    });
+    buyBtn.className = "go";
+
+    const detailCard = item.game === "MC"
+      ? card(
+          btn("← Back to list", () => { selectedListing = null; renderIdSell(); }),
+          el("h3", `MC Username: ${item.username || "Player"}`),
+          el("p", `Price: ₹${item.price} • Seller: ${item.sellerTag || "Seller"}`),
+          item.notes ? el("p", item.notes) : null,
+          gallery, buyerEmailInp, buyerNote, buyBtn
+        )
+      : card(
+          btn("← Back to list", () => { selectedListing = null; renderIdSell(); }),
+          el("h3", `FF ID • Lv ${item.level || "-"} • Prime ${item.primeLevel || "-"}/8`),
+          el("p", `Price: ₹${item.price} • Vault Bundles: ${item.vaultBundles || 0} • Gun Skins: ${item.gunSkins || 0} • Evo Guns: ${item.evoCount || (item.evoGuns?.length || 0)}`),
+          evoTags.length ? add(el("div", "", { style: "margin:8px 0" }), el("b", "Evo Guns:"), ...evoTags) : null,
+          item.notes ? el("p", item.notes) : null,
+          el("p", `Screenshots: ${shots.length}`),
+          gallery, buyerEmailInp, buyerNote, buyBtn
+        );
+
+    return $("matches").replaceChildren(backBar, modeTabs, gameFilter, detailCard);
+  }
+
+  const list = idSellListings.filter(x => x.game === idSellGame && x.status === "approved");
+  const cards = list.length ? list.map(item => add(el("div", "", { className: "slot-card", onclick: () => { selectedListing = item; renderIdSell(); } }),
+    item.photo ? el("img", "", { src: item.photo, alt: "ID" }) : el("span", item.game === "MC" ? "⛏️" : "🔥", { className: "ico" }),
+    add(el("div", "", { className: "slot-meta" }),
+      el("h3", item.game === "MC" ? `${item.username || "MC ID"} — ₹${item.price}` : `Lv ${item.level || "?"} • Prime ${item.primeLevel || "?"}/8 — ₹${item.price}`),
+      el("p", item.game === "MC" ? `Seller: ${item.sellerTag || "User"}` : `Bundles: ${item.vaultBundles || 0} • Evo: ${item.evoCount || (item.evoGuns?.length || 0)} • Shots: ${(item.screenshots || []).length}`)
+    )
+  )) : [card(el("p", `No ${idSellGame === "MC" ? "Minecraft" : "Free Fire"} IDs listed yet.`))];
+
+  $("matches").replaceChildren(backBar, modeTabs, gameFilter, add(el("div", "", { className: "stack" }), ...cards));
+}
+
 let activeCreatorSlot = null, activeTopupSlot = null, scannerViewOpen = false, profileOpen = false;
 let depositOpen = false, depositStage = "menu", selectedDepositAmt = 100, scannerTimerId = null, scannerLeft = 50;
 let leaderFilter = "weekly", allUsers = [];
@@ -527,7 +759,8 @@ function render() {
         mkSlot("🔥", gameSettings.ffLogo, "Free Fire Tournament", "Matches, Cash Esports, Room ID & Live", "FF"),
         mkSlot("⛏️", gameSettings.mcLogo, "Minecraft Tournament", "MC Matches & Live", "MC"),
         mkSlot("💎", "", "Free Fire Top-Up", "Diamonds & QR Payment", "TOPUP"),
-        mkSlot("🏰", "", "Minecraft SMPs", "IP, Code & Discord", "SMP")
+        mkSlot("🏰", "", "Minecraft SMPs", "IP, Code & Discord", "SMP"),
+        mkSlot("🪪", "", "ID Selling (FF + MC)", "Buy & Sell Free Fire / Minecraft IDs", "IDSELL")
       )
     );
     return;
@@ -536,6 +769,7 @@ function render() {
   if (selectedSection === "MC") return renderTournamentList("MC", "Minecraft Tournaments");
   if (selectedSection === "TOPUP") return renderTopup();
   if (selectedSection === "SMP") return renderSmp();
+  if (selectedSection === "IDSELL") return renderIdSell();
 }
 
 function studio() {
@@ -609,6 +843,7 @@ F.onSnapshot(ref("settings", "games"), s => { gameSettings = s.data() || {}; stu
 F.onSnapshot(col("creatorSlots"), s => { creatorSlots = s.docs.map(d => ({ id: d.id, ...d.data() })); studioKey = ""; studio(); }, fail);
 F.onSnapshot(col("topupSlots"), s => { topupSlots = s.docs.map(d => ({ id: d.id, ...d.data() })); if (selectedSection === "TOPUP") render(); }, fail);
 F.onSnapshot(col("smpServers"), s => { smpServers = s.docs.map(d => ({ id: d.id, ...d.data() })); if (selectedSection === "SMP") render(); }, fail);
+F.onSnapshot(col("idListings"), s => { idSellListings = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)); if (selectedSection === "IDSELL") renderIdSell(); }, fail);
 
 F.onSnapshot(col("notifications"), s => {
   const docs = [...s.docs].sort((a, b) => (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0));
