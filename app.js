@@ -56,6 +56,21 @@ img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;bo
 table{width:100%;border-collapse:collapse;font-size:.85rem}
 th,td{border:1px solid #3a2d80;padding:8px;text-align:left}
 th{background:#261c5c;color:#ffd23f}
+.profile-banner{height:84px;border-radius:14px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff);margin-bottom:-42px}
+.profile-head{display:flex;align-items:flex-end;gap:12px;padding:0 10px}
+.profile-av{width:84px;height:84px;border-radius:50%;object-fit:cover;border:4px solid #141033;background:#0b0820;display:flex;align-items:center;justify-content:center;font-size:2.2rem;flex-shrink:0}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat-box{background:#0e0a26;border:1px solid #3a2d80;border-radius:12px;padding:10px;text-align:center}
+.stat-box b{display:block;font-size:1.1rem;color:#ffd23f}
+.stat-box small{color:#c9c3ff}
+
+.prof-chip{position:fixed;right:14px;bottom:16px;z-index:50;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:linear-gradient(120deg,#1d1748,#2d2266);border:2px solid #ffd23f;color:#fff;box-shadow:0 8px 24px #0009;cursor:pointer;font-weight:700;max-width:220px}
+.prof-chip img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid #00e5c0;flex-shrink:0}
+.prof-chip .p-ico{width:30px;height:30px;border-radius:50%;background:#0b0820;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.prof-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88rem}
+.prof-modal{position:fixed;inset:0;z-index:60;background:#07061acc;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto}
+.prof-modal .card{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;margin:auto;position:relative}
+.prof-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 `);
 document.head.append(css);
 export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av", alt: "" }) : el("span", "👤");
