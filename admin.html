@@ -1,209 +1,124 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SPYBOY HUB — Restricted Admin Control Center</title>
-  <link rel="stylesheet" href="assets/style.css" />
-</head>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Admin</title></head>
 <body>
-  <div class="navbar" style="border-bottom-color:#ef4444;">
-    <div class="brand">
-      <span>🛡️ SPYBOY ADMIN CMS</span>
-      <span class="badge badge-gold">RESTRICTED ACCESS</span>
-    </div>
-    <a href="index.html" class="btn btn-outline btn-sm">View Live User Site ↗</a>
-  </div>
+<header><b>SB</b><h1>Admin panel</h1></header>
+<div id="start"></div>
+<div id="panel" hidden><div id="nav"></div>
+<div id="m"><div id="form" class="card"></div><div id="list"></div></div><div id="p"></div><div id="r"></div><div id="s"></div><div id="x"></div><div id="b"><div id="bform" class="card"></div><div id="blist"></div></div></div>
+<script type="module">
+import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link } from "./app.js?v=7";
+tabs([["m","🎮 Matches"],["p","👥 Players"],["r","💰 Redeem"],["s","🤝 Sponsors"],["b","📢 Banners"],["x","➕ Extras"]]);
+const col = (...p) => F.collection(db, ...p), ref = (...p) => F.doc(db, ...p);
+const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
+const line = (text, ...kids) => add(el("div", null, { className: "row" }), el("span", text), ...kids);
+const give = (uid, n) => F.updateDoc(ref("users", uid), { points: F.increment(n) }).catch(fail);
 
-  <div class="container">
-    <!-- Admin Security Lock -->
-    <div id="admin-lock" class="card" style="max-width:460px;margin:30px auto;border-color:#ef4444;">
-      <div class="card-body">
-        <h3 style="margin-bottom:6px;">🔐 Staff & Admin Authentication</h3>
-        <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">
-          Enter Admin Passcode (Default: <code>spyboy2026</code>) and select RBAC Staff Role.
-        </p>
-        <select id="admin-role">
-          <option value="Super Admin">Super Admin (Full Control)</option>
-          <option value="Tournament Manager">Tournament Manager</option>
-          <option value="Escrow Moderator">Escrow & Dispute Moderator</option>
-        </select>
-        <input type="password" id="admin-pass" placeholder="Enter Admin Passcode" />
-        <button onclick="unlockAdmin()" class="btn btn-danger btn-block">Unlock Control Center</button>
-      </div>
-    </div>
+async function shrink(file) {
+  if (!file) return "";
+  const img = await createImageBitmap(file), k = Math.min(1, 800 / Math.max(img.width, img.height));
+  const c = el("canvas", null, { width: img.width * k, height: img.height * k });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.7);
+}
 
-    <!-- Admin Dashboard -->
-    <div id="admin-panel" style="display:none;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <span class="badge badge-green" id="active-role-badge">Role: Super Admin</span>
-        <button onclick="sessionStorage.removeItem('spyboy_admin');location.reload();" class="btn btn-outline btn-sm">Lock Admin</button>
-      </div>
+const names = { mode: "Mode (1v1, 2v2, 4v4, SMP)", name: "Match का नाम", game: "Game", date: "Date और time", max: "Slots", prize: "Winner prize (points)", sponsor: "Sponsor का नाम", link: "Video / live link (https://)", details: "Rules" };
+const f = Object.fromEntries(Object.entries(names).map(([k, v]) => [k, input(v, ["max","prize"].includes(k) ? "number" : "text")]));
+const file = el("input", null, { type: "file", accept: "image/*" });
+add($("form"), el("h2", "नया match"), ...Object.values(f), el("p", "📷 Match photo"), file, btn("➕ Match add करो", async () => {
+  const d = Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value.trim()]));
+  if (!d.name) return alert("Match का नाम लिखो");
+  try {
+    await F.addDoc(col("tournaments"), { ...d, max: Number(d.max) || 0, prize: Number(d.prize) || 0, photo: await shrink(file.files[0]), open: true, winner: "", createdAt: F.serverTimestamp() });
+    [...Object.values(f), file].forEach(i => i.value = "");
+  } catch (e) { fail(e); }
+}));
 
-      <div class="grid-2">
-        <!-- Live Site Text & Notice CMS -->
-        <div class="card"><div class="card-body">
-          <h4>📢 Live Site Announcement CMS</h4>
-          <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;">Changes appear immediately on all User Panel pages.</p>
-          <input type="text" id="cms-notice" />
-          <button onclick="updateNotice()" class="btn btn-primary btn-sm">Publish Live Text</button>
-        </div></div>
+const bfile = el("input", null, { type: "file", accept: "image/*" }), burl = input("Banner का link (https://)");
+add($("bform"), el("h2", "नया banner"), el("p", "चौड़ी photo चुनो (3:1)"), bfile, burl, btn("➕ Banner add करो", async () => {
+  const url = burl.value.trim();
+  if (!bfile.files[0] || !url.startsWith("https://")) return alert("Photo चुनो और https:// वाला link डालो");
+  try {
+    await F.addDoc(col("banners"), { url, photo: await shrink(bfile.files[0]) });
+    bfile.value = burl.value = "";
+  } catch (e) { fail(e); }
+}));
 
-        <!-- Admin Gift Engine -->
-        <div class="card"><div class="card-body">
-          <h4>🎁 Admin Gift & Wallet Engine</h4>
-          <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;">Send Cosmic Name Effects or Wallet Bonus directly to active player.</p>
-          <select id="gift-effect">
-            <option value="fx-rainbow">Prismatic Rainbow Nameplate</option>
-            <option value="fx-glow">Cyber Nexus Glowing Name</option>
-            <option value="fx-gold">Royal Sovereign Gold Name</option>
-          </select>
-          <input type="number" id="gift-cash" placeholder="Bonus Wallet Cash (₹)" />
-          <button onclick="sendGift()" class="btn btn-accent btn-sm">Send Gift to Player</button>
-        </div></div>
-      </div>
+function vipPick(d) {
+  const s = el("select");
+  ["", "Bronze VIP", "Silver VIP", "Gold VIP"].forEach(v => s.append(el("option", v || "VIP নেই", { value: v })));
+  s.value = d.data().vip || "";
+  s.onchange = () => F.updateDoc(d.ref, { vip: s.value }).catch(fail);
+  return s;
+}
+let stops = [];
+function start() {
+  F.onSnapshot(col("banners"), s => $("blist").replaceChildren(...s.docs.map(d =>
+    card(el("img", null, { src: d.data().photo, alt: "" }), el("p", d.data().url), btn("Delete", () => F.deleteDoc(d.ref).catch(fail))))), fail);
+  F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), s => {
+    stops.forEach(x => x()); stops = [];
+    $("list").replaceChildren(...s.docs.map(d => {
+      const t = d.data(), list = el("div"), room = el("textarea", null, { rows: 3, placeholder: "Room ID / password या server IP / port" });
+      const roomRef = ref("tournaments", d.id, "private", "room");
+      F.getDoc(roomRef).then(r => room.value = r.data()?.info || "").catch(fail);
+      stops.push(F.onSnapshot(col("tournaments", d.id, "players"), ps => list.replaceChildren(el("h3", "Joined: " + ps.size),
+        ...[...ps.docs].sort((x, y) => (x.data().joinedAt?.seconds || 9e12) - (y.data().joinedAt?.seconds || 9e12)).map(p => line(p.data().tag,
+          !t.winner && btn("👑 Winner", () => {
+            if (!confirm(p.data().tag + " को winner बनाएँ?")) return;
+            const b = F.writeBatch(db);
+            b.update(d.ref, { winner: p.data().tag });
+            b.update(ref("users", p.id), { points: F.increment(t.prize || 0) });
+            b.commit().catch(fail);
+          }),
+          btn("✕", () => confirm("हटाएँ?") && F.deleteDoc(p.ref).catch(fail))))), fail));
+      return card(el("h2", t.name), el("p", t.winner ? "👑 " + t.winner : ""), t.photo && el("img", null, { src: t.photo, alt: "" }), link("Link देखो", t.link), t.details && el("p", t.details),
+        t.approved === false && btn("✅ Approve करो", () => F.updateDoc(d.ref, { approved: true }).catch(fail)), room,
+        btn("Room details भेजो", () => F.setDoc(roomRef, { info: room.value.trim() }).then(() => alert("Save हो गया"), fail)),
+        btn(t.open ? "Registration बंद करो" : "Registration खोलो", () => F.updateDoc(d.ref, { open: !t.open }).catch(fail)),
+        btn("Delete match", async () => {
+          if (!confirm("Delete करें?")) return;
+          const ps = await F.getDocs(col("tournaments", d.id, "players"));
+          await Promise.all([...ps.docs.map(p => F.deleteDoc(p.ref)), F.deleteDoc(roomRef), F.deleteDoc(d.ref)]).catch(fail);
+        }), list);
+    }));
+  }, fail);
 
-      <!-- Publish Banner with Photo & Link -->
-      <div class="section-title"><span>🖼️ Sponsor & Event Banner Publisher (Photo + Link)</span></div>
-      <div class="card"><div class="card-body">
-        <div class="grid-2">
-          <input type="text" id="ban-title" placeholder="Banner Headline" />
-          <input type="text" id="ban-sub" placeholder="Banner Subtitle" />
-          <input type="text" id="ban-img" placeholder="Banner Photo URL (https://...)" />
-          <input type="text" id="ban-link" placeholder="Target Redirect Link (e.g. tournaments.html)" />
-        </div>
-        <button onclick="addBanner()" class="btn btn-success btn-sm">Publish Banner to User Hub</button>
-      </div></div>
+  F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc")), s => $("p").replaceChildren(card(el("h2", "Players: " + s.size),
+    ...s.docs.map(d => {
+      const pick = el("select");
+      ["", "🎬 Creator", "🎮 Player", "🏆 Winner", "👑 Legend", "⚡ Pro"].forEach(v => pick.append(el("option", v || "Tag नहीं", { value: v })));
+      pick.value = d.data().badge || "";
+      pick.onchange = () => F.updateDoc(d.ref, { badge: pick.value }).catch(fail);
+      return add(line(`${d.data().tag}  ⭐ ${d.data().points}`, pick, vipPick(d), btn("✕ User", () => confirm("User delete করবেন?") && F.deleteDoc(d.ref).catch(fail)), btn("± Points", () => {
+      const n = Math.trunc(Number(prompt("कितने points? काटने के लिए -10 लिखो")));
+      if (n) give(d.id, n);
+    })), face(d.data()));
+    }))), fail);
 
-      <!-- Create Multi-Category Tournament with Photo & Link -->
-      <div class="section-title"><span>🏆 Create Tournament (Category + Photo + Link)</span></div>
-      <div class="card"><div class="card-body">
-        <div class="grid-2">
-          <select id="t-cat">
-            <option value="1v1 Duel">1v1 Duel</option>
-            <option value="2v2 Arena">2v2 Arena</option>
-            <option value="Battle Royale">4v4 / Battle Royale</option>
-            <option value="SMP Wars">SMP Guild Wars</option>
-          </select>
-          <input type="text" id="t-game" placeholder="Game (e.g. Free Fire / Minecraft)" />
-          <input type="text" id="t-title" placeholder="Tournament Title" />
-          <input type="text" id="t-mode" placeholder="Mode (e.g. 2v2 Duo / 4v4 Squad)" />
-          <input type="number" id="t-entry" placeholder="Entry Fee (₹) — 0 for Free" />
-          <input type="number" id="t-prize" placeholder="Prize Pool (₹)" />
-          <input type="text" id="t-img" placeholder="Thumbnail Photo URL (optional)" />
-          <input type="text" id="t-link" placeholder="Custom Registration / Discord Link" />
-        </div>
-        <textarea id="t-rules" rows="2" placeholder="Match Rules & Room Timing"></textarea>
-        <button onclick="createTournament()" class="btn btn-primary">Publish Tournament Live</button>
-      </div></div>
+  F.onSnapshot(col("redeems"), s => $("r").replaceChildren(card(el("h2", "Redeem requests"), ...s.docs.map(d => {
+    const q = d.data(), open = q.status === "pending";
+    return line(`${q.tag}: ${q.points} points, UPI ${q.upi} (${q.status})`,
+      open && btn("✅ पैसा भेज दिया", () => confirm("UPI से भेज दिया?") && F.runTransaction(db, async tx => {
+        const u = await tx.get(ref("users", q.uid));
+        if (u.data().points < q.points) throw new Error("Points कम हैं");
+        tx.update(u.ref, { points: u.data().points - q.points });
+        tx.update(d.ref, { status: "paid" });
+      }).catch(fail)),
+      open && btn("❌ Reject", () => F.updateDoc(d.ref, { status: "rejected" }).catch(fail)));
+  }))), fail);
 
-      <!-- Publish Mod or VIP Vault Asset -->
-      <div class="section-title"><span>🧩 Add Mod/Shader or VIP Vault Asset</span></div>
-      <div class="card"><div class="card-body">
-        <div class="grid-2">
-          <select id="asset-target">
-            <option value="mods">Mods & Shaders Page (CurseForge Style)</option>
-            <option value="vault">VIP Asset Vault (Wallet-Gated)</option>
-          </select>
-          <input type="text" id="asset-title" placeholder="Mod / Shader / Vault Title" />
-          <input type="number" id="asset-price" placeholder="Price (₹) — 0 for Free" />
-          <input type="text" id="asset-link" placeholder="Direct Download / MediaFire / Drive URL" />
-        </div>
-        <textarea id="asset-desc" rows="2" placeholder="Version, compatibility & description"></textarea>
-        <button onclick="publishAsset()" class="btn btn-success">Publish Asset</button>
-      </div></div>
-    </div>
-  </div>
+  F.onSnapshot(col("sponsors"), s => $("s").replaceChildren(...s.docs.map(d => {
+    const x = d.data();
+    return card(el("h3", `${x.name} | ${x.channel}`), el("p", "₹ " + x.budget), el("p", x.message),
+      el("a", "✉️ " + x.email, { href: "mailto:" + x.email }), btn("Delete", () => F.deleteDoc(d.ref).catch(fail)));
+  })), fail);
+}
 
-  <script src="assets/app.js"></script>
-  <script>
-    const state = getHubState();
-
-    if (sessionStorage.getItem('spyboy_admin')) {
-      showPanel(sessionStorage.getItem('spyboy_admin'));
-    }
-
-    function unlockAdmin() {
-      const pass = document.getElementById('admin-pass').value;
-      const role = document.getElementById('admin-role').value;
-      if (pass !== 'spyboy2026') return alert("Invalid Admin Passcode!");
-      sessionStorage.setItem('spyboy_admin', role);
-      showPanel(role);
-    }
-
-    function showPanel(role) {
-      document.getElementById('admin-lock').style.display = 'none';
-      document.getElementById('admin-panel').style.display = 'block';
-      document.getElementById('active-role-badge').textContent = 'Role: ' + role;
-      document.getElementById('cms-notice').value = state.siteNotice;
-    }
-
-    function updateNotice() {
-      state.siteNotice = document.getElementById('cms-notice').value;
-      saveHubState(state);
-      alert("User Panel Announcement Updated Live!");
-    }
-
-    function sendGift() {
-      if (!state.user) return alert("No active player logged in on this browser yet!");
-      const fx = document.getElementById('gift-effect').value;
-      const cash = parseInt(document.getElementById('gift-cash').value) || 0;
-      state.user.effect = fx;
-      if (!state.user.inventory.includes(fx)) state.user.inventory.push(fx);
-      state.user.deposit += cash;
-      saveHubState(state);
-      alert(`Gifted ${fx} + ₹${cash} to ${state.user.username}!`);
-    }
-
-    function addBanner() {
-      const title = document.getElementById('ban-title').value.trim();
-      if (!title) return alert("Enter banner title!");
-      state.banners.unshift({
-        id: Date.now(),
-        title,
-        sub: document.getElementById('ban-sub').value,
-        img: document.getElementById('ban-img').value,
-        link: document.getElementById('ban-link').value || 'tournaments.html',
-        sponsor: 'Featured Sponsor'
-      });
-      saveHubState(state);
-      alert("Banner Published to User Hub!");
-    }
-
-    function createTournament() {
-      const title = document.getElementById('t-title').value.trim();
-      if (!title) return alert("Enter tournament title!");
-      state.tournaments.unshift({
-        id: Date.now(),
-        category: document.getElementById('t-cat').value,
-        game: document.getElementById('t-game').value || 'Esports',
-        title,
-        mode: document.getElementById('t-mode').value || 'Squad',
-        entry: parseInt(document.getElementById('t-entry').value) || 0,
-        prize: parseInt(document.getElementById('t-prize').value) || 100,
-        img: document.getElementById('t-img').value,
-        link: document.getElementById('t-link').value || '#join',
-        rules: document.getElementById('t-rules').value || 'Standard fair-play rules apply.'
-      });
-      saveHubState(state);
-      alert("Tournament Published to User Panel!");
-    }
-
-    function publishAsset() {
-      const target = document.getElementById('asset-target').value;
-      const title = document.getElementById('asset-title').value.trim();
-      if (!title) return alert("Enter asset title!");
-      const price = parseInt(document.getElementById('asset-price').value) || 0;
-      const desc = document.getElementById('asset-desc').value;
-      const link = document.getElementById('asset-link').value || '#download';
-      if (target === 'mods') {
-        state.mods.unshift({ id: Date.now(), title, type: 'Custom Mod', version: '1.21', downloads: 'New', price, desc, link });
-      } else {
-        state.vaultItems.unshift({ id: Date.now(), title, rarity: 'VIP Vault', price, desc, link });
-      }
-      saveHubState(state);
-      alert("Asset Published!");
-    }
-  </script>
-</body>
-</html>
+let started = false;
+A.onAuthStateChanged(auth, u => {
+  const ok = u?.email === "ytspyboy@gmail.com";
+  $("panel").hidden = !ok;
+  $("start").replaceChildren(...(ok ? [] : [btn("Admin Google login", login)]));
+  if (ok && !started) { started = true; start(); import("./admin-extras.js?v=7"); }
+});
+</script>
+</body></html>

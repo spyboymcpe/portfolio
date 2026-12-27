@@ -1,121 +1,63 @@
-// SPYBOY HUB Core State Engine (Shared across all pages)
-const DEFAULT_STATE = {
-  siteNotice: "SPYBOY HUB v3 LIVE — Season 4 Tournaments & Cosmic Shop Open!",
-  user: null, // { username, email, role: 'player'|'staff', avatar, bio, guild, deposit: 120, win: 0, xp: 450, effect: 'fx-glow', inventory: ['fx-glow'], questsClaimed: [] }
-  banners: [
-    { id: 1, title: "MEGA FF & MINECRAFT CHAMPIONSHIP", sub: "Prize Pool ₹10,000 • Register Now", img: "", link: "tournaments.html", sponsor: "Official Event" },
-    { id: 2, title: "DIAMOND & RANK TOP-UP STORE", sub: "Instant Delivery • 100% Trusted", img: "", link: "shop.html", sponsor: "Partner Offer" }
-  ],
-  tournaments: [
-    { id: 101, category: "Battle Royale", mode: "4v4 Squad", game: "Free Fire", title: "FF Pro Squad Clash S4", entry: 20, prize: 500, img: "", link: "#join", rules: "No emulators, No hacks. Room ID 15 mins before match." },
-    { id: 102, category: "1v1 Duel", mode: "1v1 PvP", game: "Minecraft", title: "Lifesteal Crystal PvP Duel", entry: 0, prize: 150, img: "", link: "#join", rules: "Vanilla 1.21, Standard Lifesteal kit." },
-    { id: 103, category: "2v2 Arena", mode: "2v2 Duo", game: "Free Fire", title: "Clash Squad 2v2 Rush", entry: 30, prize: 400, img: "", link: "#join", rules: "Limited ammo, Gloo wall max 3." },
-    { id: 104, category: "SMP Wars", mode: "6v6 Guild", game: "Minecraft SMP", title: "Spyboy SMP Castle Siege", entry: 50, prize: 1200, img: "", link: "#join", rules: "Guild roster locked 1 hour prior." }
-  ],
-  smpServers: [
-    { id: 1, name: "SPYBOY Lifesteal SMP S3", ip: "play.spyboyhub.in", version: "1.20.4 - 1.21", status: "ONLINE • 84/100", desc: "Custom enchants, KOTH events, and seasonal heart wars." },
-    { id: 2, name: "SPYBOY Practice PvP", ip: "pvp.spyboyhub.in", version: "1.21", status: "ONLINE • 42/80", desc: "Crystal, Netherite Pot, and Sword duel arenas." }
-  ],
-  marketplace: [
-    { id: 201, title: "Starter Rank ID (Lv. 58)", game: "Free Fire", price: 250, seller: "ShadowX", status: "Escrow Ready", desc: "2 Elite Passes, Rare bundles, Full Gmail handover." },
-    { id: 202, title: "MVP+ Hypixel & SMP Account", game: "Minecraft", price: 699, seller: "CraftKing", status: "Escrow Ready", desc: "Full access Microsoft account, clean ban history." }
-  ],
-  mods: [
-    { id: 301, title: "FPS Booster Client Pack", type: "Client Mod", version: "1.21", downloads: "1.4K", price: 0, desc: "Sodium + Lithium optimized config for 4GB RAM mobile/PC.", link: "#download-mod" },
-    { id: 302, title: "BSL Ultra Lite Shaders", type: "Shader", version: "1.20+", downloads: "980", price: 0, desc: "Realistic water and warm sunlight with zero lag.", link: "#download-mod" }
-  ],
-  vaultItems: [
-    { id: 401, title: "Pro Tournament HUD & Sensitivity Pack", rarity: "VIP Vault", price: 25, desc: "Verified 4-finger claw layout + zero-recoil config.", link: "#vault-unlock" },
-    { id: 402, title: "Private Lifesteal Server Setup Files", rarity: "Creator Vault", price: 99, desc: "Ready-to-upload plugins, scoreboards, and crate configs.", link: "#vault-unlock" }
-  ],
-  guilds: [
-    { id: 1, name: "TEAM SPYBOY", tag: "SPYB", leader: "Spyboy", members: "24/30", points: 4850 },
-    { id: 2, name: "NIGHT RAIDERS", tag: "NRX", leader: "Viper", members: "19/30", points: 4120 },
-    { id: 3, name: "VOID SLAYERS", tag: "VOID", leader: "Kaze", members: "28/30", points: 3900 }
-  ],
-  disputes: [
-    { id: 901, match: "FF Pro Squad #12", user: "Rohan_FF", reason: "Opponent used emulator in mobile lobby", status: "Under Review" }
-  ]
-};
-
-function getHubState() {
-  const saved = localStorage.getItem("spyboy_hub_v3");
-  if (!saved) {
-    localStorage.setItem("spyboy_hub_v3", JSON.stringify(DEFAULT_STATE));
-    return JSON.parse(JSON.stringify(DEFAULT_STATE));
-  }
-  return JSON.parse(saved);
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app = initializeApp({ apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw", authDomain: "tournament-37ae2.firebaseapp.com", projectId: "tournament-37ae2", appId: "1:330551232132:web:5ba611aa159b4f7352a4d1" });
+export const auth = A.getAuth(app), db = F.getFirestore(app);
+export { A, F };
+export const $ = id => document.getElementById(id);
+export function el(tag, text, props = {}) { const n = document.createElement(tag); if (text != null) n.textContent = text; return Object.assign(n, props); }
+export const add = (parent, ...kids) => { parent.append(...kids.filter(Boolean)); return parent; };
+export const btn = (text, onclick) => el("button", text, { onclick });
+export const input = (placeholder, type = "text") => el("input", null, { placeholder, type, maxLength: 300 });
+export const fail = e => alert("Error: " + (e.code || e.message));
+export const login = () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(fail);
+export const link = (text, url) => /^https:\/\//.test(url || "") ? el("a", text, { href: url, target: "_blank", rel: "noopener" }) : null;
+export function tabs(names) {
+  names.forEach(([id, label], i) => {
+    $(id).hidden = i > 0;
+    const b = btn(label, () => { names.forEach(([x]) => $(x).hidden = x !== id); [...$("nav").children].forEach(c => c.classList.toggle("on", c === b)); });
+    if (!i) b.className = "on";
+    $("nav").append(b);
+  });
 }
-
-function saveHubState(state) {
-  localStorage.setItem("spyboy_hub_v3", JSON.stringify(state));
-}
-
-// Generate 3000+ Cosmic Shop Catalog dynamically
-function getCosmicCatalog() {
-  const basePresets = [
-    { id: "fx-glow", name: "Cyber Nexus Glowing Name", type: "Name Effect", price: 50, css: "fx-glow" },
-    { id: "fx-rainbow", name: "Prismatic Rainbow Name", type: "Name Effect", price: 120, css: "fx-rainbow" },
-    { id: "fx-gold", name: "Royal Sovereign Gold Name", type: "Name Effect", price: 80, css: "fx-gold" }
-  ];
-  const themes = ["Cosmic", "Inferno", "Void", "Dragon", "Neon", "Phantom", "Celestial", "Apex", "Solar", "Frost"];
-  const categories = ["Nameplate", "Avatar Frame", "Profile Badge", "Kill Banner", "Chat Aura", "Lobby Title"];
-  const catalog = [...basePresets];
-  let idx = 1;
-  for (let t = 0; t < themes.length; t++) {
-    for (let c = 0; c < categories.length; c++) {
-      for (let tier = 1; tier <= 50; tier++) {
-        catalog.push({
-          id: `cos_${idx}`,
-          name: `${themes[t]} ${categories[c]} #${tier}`,
-          type: categories[c],
-          price: 15 + (tier % 10) * 10,
-          css: tier % 3 === 0 ? "fx-rainbow" : (tier % 2 === 0 ? "fx-glow" : "fx-gold")
-        });
-        idx++;
-      }
-    }
-  }
-  return catalog; // 3003 items
-}
-
-function renderNavbar(activePage) {
-  const state = getHubState();
-  const user = state.user;
-  const navHTML = `
-    <div class="navbar">
-      <a href="index.html" class="brand">
-        <span>SPYBOY HUB</span>
-        <span class="brand-badge">PRO v3</span>
-      </a>
-      <div>
-        ${user
-          ? `<a href="profile.html" class="btn btn-outline btn-sm"><span class="${user.effect || ''}">${user.username}</span> • ₹${user.deposit + user.win}</a>
-             <button onclick="logoutUser()" class="btn btn-danger btn-sm">Logout</button>`
-          : `<a href="index.html#login" class="btn btn-primary btn-sm">Player Login</a>`
-        }
-      </div>
-    </div>
-    <div style="background:#172554;color:#93c5fd;font-size:0.8rem;padding:6px 16px;border-bottom:1px solid #1e40af;">
-      📢 ${state.siteNotice}
-    </div>
-    <div class="nav-links">
-      <a href="index.html" class="nav-pill ${activePage==='hub'?'active':''}">🏠 Hub & SMP</a>
-      <a href="tournaments.html" class="nav-pill ${activePage==='tournaments'?'active':''}">🏆 Tournaments</a>
-      <a href="shop.html" class="nav-pill ${activePage==='shop'?'active':''}">✨ Cosmic Shop (3000+)</a>
-      <a href="marketplace.html" class="nav-pill ${activePage==='marketplace'?'active':''}">🛡️ Escrow Market & Wallet</a>
-      <a href="mods.html" class="nav-pill ${activePage==='mods'?'active':''}">🧩 Mods & Shaders</a>
-      <a href="vault.html" class="nav-pill ${activePage==='vault'?'active':''}">🔐 VIP Vault</a>
-      <a href="community.html" class="nav-pill ${activePage==='community'?'active':''}">⚔️ Guilds & Leaderboard</a>
-      <a href="profile.html" class="nav-pill ${activePage==='profile'?'active':''}">👤 My Profile</a>
-    </div>
-  `;
-  document.getElementById("nav-mount").innerHTML = navHTML;
-}
-
-function logoutUser() {
-  const state = getHubState();
-  state.user = null;
-  saveHubState(state);
-  window.location.href = "index.html";
+const css = el("style", `
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
+body{margin:auto;max-width:560px;padding:16px;background:radial-gradient(circle at top,#3b1d7a,#0b0820 60%) fixed;color:#f4f2ff;font-family:'Chakra Petch',sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff)}
+header b{background:#ffd23f;color:#141033;border-radius:14px;padding:14px;font-size:1.5rem}
+h1{font-size:1.4rem;margin:0}
+#nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;padding:10px 0;background:#0b0820}
+.card{background:#1b1440;border:1px solid #4b39a8;border-radius:16px;padding:14px;margin:14px 0}
+.card img{width:100%;border-radius:10px}
+input,textarea,button{font:inherit;box-sizing:border-box;border:0;border-radius:10px;padding:11px;margin:4px 4px 4px 0}
+input,textarea{width:100%;background:#fff;color:#141033}
+button{background:#2d2266;color:#fff;font-weight:700;white-space:nowrap}
+button.on,.go{background:#ffd23f;color:#141033}
+a{color:#00e5c0;display:inline-block;margin-right:12px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid #3a2d80;padding:8px 0}
+.row span{flex:1}
+.room{white-space:pre-line;border:2px dashed #00e5c0;border-radius:10px;padding:10px}
+body{background:radial-gradient(circle at 10% 0,#2a1b6b,transparent 55%),radial-gradient(circle at 100% 35%,#064e63,transparent 50%),#07061a;background-attachment:fixed;line-height:1.5}
+header{box-shadow:0 8px 30px #7b2ff766}
+header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ffd23f}
+.card{background:linear-gradient(160deg,#1d1748,#110d2c);box-shadow:0 8px 24px #0006}
+.go,button.on{background:linear-gradient(90deg,#ffd23f,#ff8a3d)}
+#nav button{flex:1}
+img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #00e5c0}
+.tag{background:#00e5c0;color:#062b25;border-radius:20px;padding:0 10px;font-size:.8rem;font-weight:700}
+select{font:inherit;padding:10px;border-radius:10px}
+.card{transition:transform .2s,box-shadow .2s}.card:hover{transform:translateY(-3px);box-shadow:0 0 20px #7b4dff99}
+.gold,.rainbow{background:linear-gradient(90deg,#b8860b,#fff3a0,#ffd700,#b8860b);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:fx 3s linear infinite}
+.rainbow{background-image:linear-gradient(90deg,red,orange,yellow,lime,cyan,violet,red)}
+@keyframes fx{to{background-position:200%}}
+.ring{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;border:4px solid #555;font-size:1.6rem}
+.neon,img.av.neon{border-color:#0ff;box-shadow:0 0 14px #0ff}.fire,img.av.fire{border-color:#ff5a1f;box-shadow:0 0 14px #ff5a1f}`);
+document.head.append(css);
+export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av " + (u.frame || ""), alt: "" }) : el("span", "👤");
+export const badge = text => text ? el("span", text, { className: "tag" }) : null;
+export async function shrink(file, max) {
+  const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = el("canvas", null, { width: img.width * k, height: img.height * k });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.7);
 }
