@@ -51,7 +51,15 @@ select{font:inherit;padding:10px;border-radius:10px}
 .rainbow{background-image:linear-gradient(90deg,red,orange,yellow,lime,cyan,violet,red)}
 @keyframes fx{to{background-position:200%}}
 .ring{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;border:4px solid #555;font-size:1.6rem}
-.neon,img.av.neon{border-color:#0ff;box-shadow:0 0 14px #0ff}.fire,img.av.fire{border-color:#ff5a1f;box-shadow:0 0 14px #ff5a1f}`);
+.neon,img.av.neon{border-color:#0ff;box-shadow:0 0 14px #0ff}.fire,img.av.fire{border-color:#ff5a1f;box-shadow:0 0 14px #ff5a1f}
+.fx-1{color:#00f3ff;text-shadow:0 0 10px #00f3ff}
+.fx-2{color:#ff3d81;text-shadow:0 0 10px #ff3d81}
+.fx-3{color:#ffd23f;text-shadow:0 0 10px #ffd23f}
+.fx-4{color:#a855f7;text-shadow:0 0 10px #a855f7}
+.frame-1{border-color:#00f3ff;box-shadow:0 0 12px #00f3ff}
+.frame-2{border-color:#ff3d81;box-shadow:0 0 12px #ff3d81}
+.frame-3{border-color:#ffd23f;box-shadow:0 0 12px #ffd23f}
+.frame-4{border-color:#22c55e;box-shadow:0 0 12px #22c55e}`);
 document.head.append(css);
 export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av " + (u.frame || ""), alt: "" }) : el("span", "👤");
 export const badge = text => text ? el("span", text, { className: "tag" }) : null;
@@ -60,4 +68,20 @@ export async function shrink(file, max) {
   const c = el("canvas", null, { width: img.width * k, height: img.height * k });
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.7);
+}
+export function buildCosmeticsCatalog(total = 3050) {
+  const styles = ["gold", "rainbow", "fx-1", "fx-2", "fx-3", "fx-4"];
+  const frames = ["neon", "fire", "frame-1", "frame-2", "frame-3", "frame-4"];
+  const themes = ["Cyber", "Royal", "Phantom", "Solar", "Void", "Pulse", "Nova", "Apex", "Drift", "Eclipse"];
+  const items = [];
+  for (let i = 1; i <= total; i++) {
+    const isFrame = i % 2 === 0;
+    const slot = isFrame ? "frame" : "fx";
+    const cssClass = isFrame ? frames[i % frames.length] : styles[i % styles.length];
+    const theme = themes[i % themes.length];
+    const tier = i <= 500 ? "Starter" : i <= 1500 ? "Pro" : i <= 2500 ? "Elite" : "Mythic";
+    const price = isFrame ? 25 + (i % 75) : 40 + (i % 120);
+    items.push({ id: `cos-${i}`, name: `${theme} ${isFrame ? "Frame" : "Name"} #${i}`, tier, slot, cssClass, price });
+  }
+  return items;
 }

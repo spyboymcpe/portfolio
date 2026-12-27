@@ -6,7 +6,7 @@
 <div id="panel" hidden><div id="nav"></div>
 <div id="m"><div id="form" class="card"></div><div id="list"></div></div><div id="p"></div><div id="r"></div><div id="s"></div><div id="x"></div><div id="b"><div id="bform" class="card"></div><div id="blist"></div></div></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link } from "./app.js?v=7";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link } from "./app.js?v=9";
 tabs([["m","🎮 Matches"],["p","👥 Players"],["r","💰 Redeem"],["s","🤝 Sponsors"],["b","📢 Banners"],["x","➕ Extras"]]);
 const col = (...p) => F.collection(db, ...p), ref = (...p) => F.doc(db, ...p);
 const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
@@ -88,10 +88,12 @@ function start() {
       ["", "🎬 Creator", "🎮 Player", "🏆 Winner", "👑 Legend", "⚡ Pro"].forEach(v => pick.append(el("option", v || "Tag नहीं", { value: v })));
       pick.value = d.data().badge || "";
       pick.onchange = () => F.updateDoc(d.ref, { badge: pick.value }).catch(fail);
-      return add(line(`${d.data().tag}  ⭐ ${d.data().points}`, pick, vipPick(d), btn("✕ User", () => confirm("User delete করবেন?") && F.deleteDoc(d.ref).catch(fail)), btn("± Points", () => {
-      const n = Math.trunc(Number(prompt("कितने points? काटने के लिए -10 लिखो")));
-      if (n) give(d.id, n);
-    })), face(d.data()));
+      return add(line(`${d.data().tag}  ⭐ ${d.data().points || 0}  ₹ ${d.data().cashBalance || 0}  [${d.id}]`, pick, vipPick(d),
+        btn("✕ User", () => confirm("User delete করবেন?") && F.deleteDoc(d.ref).catch(fail)),
+        btn("± Points", () => {
+          const n = Math.trunc(Number(prompt("कितने points? काटने के लिए -10 लिखो")));
+          if (n) give(d.id, n);
+        })), face(d.data()));
     }))), fail);
 
   F.onSnapshot(col("redeems"), s => $("r").replaceChildren(card(el("h2", "Redeem requests"), ...s.docs.map(d => {
@@ -118,7 +120,7 @@ A.onAuthStateChanged(auth, u => {
   const ok = u?.email === "ytspyboy@gmail.com";
   $("panel").hidden = !ok;
   $("start").replaceChildren(...(ok ? [] : [btn("Admin Google login", login)]));
-  if (ok && !started) { started = true; start(); import("./admin-extras.js?v=7"); }
+  if (ok && !started) { started = true; start(); import("./admin-extras.js?v=9"); }
 });
 </script>
 </body></html>

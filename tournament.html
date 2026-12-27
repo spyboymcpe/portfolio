@@ -9,13 +9,13 @@
 <div id="nav"></div>
 <main id="matches">Loading...</main>
 <div id="leaders"></div>
-<div id="wallet"></div>
+<div id="wallet"><div id="wallet-ledger"></div></div>
 <div id="sponsor"></div>
 <div id="creator"></div><div id="style"></div><div id="mods"></div><div id="clans"></div><div id="help"></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=7";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=9";
 tabs([["matches","🎮 Matches"],["leaders","🏆 Leaders"],["wallet","💰 Wallet"],["sponsor","🤝 Sponsor"],["creator","🎬 Creator"],["style","✨ Shop"],["mods","🧩 Mods"],["clans","🛡️ Clans"],["help","⚖️ Dispute"]]);
-import("./extras.js?v=7");
+import("./extras.js?v=9");
 let filter = "All";
 const chips = () => add(el("div"), ...[["All","All"],["🔥 Free Fire","fire"],["⛏️ Minecraft","mine"],["1v1","1v1"],["2v2","2v2"],["4v4","4v4"],["SMP","smp"]].map(([label, key]) => btn(label, () => { filter = key; render(); })));
 let studioKey;
@@ -34,7 +34,7 @@ function authForm() {
       if (name.length < 3) return alert("Gamertag कम से कम 3 अक्षर का लिखो");
       try {
         const c = await A.createUserWithEmailAndPassword(auth, email.value.trim(), pass.value);
-        await F.setDoc(ref("users", c.user.uid), { tag: name, points: 0, role: role.value });
+        await F.setDoc(ref("users", c.user.uid), { tag: name, points: 0, cashBalance: 0, role: role.value });
       } catch (e) { fail(e); }
     }),
     btn("Login", () => A.signInWithEmailAndPassword(auth, email.value.trim(), pass.value).catch(fail)),
@@ -93,7 +93,7 @@ function profile() {
     return add(box, tag, role, btn("Profile बनाओ", () => {
       const name = tag.value.trim();
       if (name.length < 3) return alert("Gamertag कम से कम 3 अक्षर का लिखो");
-      F.setDoc(ref("users", user.uid), { tag: name, points: 0, role: role.value }).catch(fail);
+      F.setDoc(ref("users", user.uid), { tag: name, points: 0, cashBalance: 0, role: role.value }).catch(fail);
     }));
   }
   const file = el("input", null, { type: "file", accept: "image/*" }), bio = input("Bio (phone number या address मत लिखो)");
@@ -107,7 +107,7 @@ function profile() {
       alert("Save हो गया");
     } catch (e) { fail(e); }
   }));
-  add(box, add(el("div", null, { className: "row" }), face(me), el("span", me.tag, { className: me.fx || "" }), badge(me.badge), badge(me.vip), el("b", "⭐ " + me.points)),
+  add(box, add(el("div", null, { className: "row" }), face(me), el("span", me.tag, { className: me.fx || "" }), badge(me.badge), badge(me.vip), el("b", "⭐ " + (me.points || 0))),
     me.bio && el("p", me.bio), edit, bell, btn("Logout", () => A.signOut(auth)));
 }
 
@@ -144,15 +144,16 @@ function render() {
 
 function wallet() {
   if (!me) return $("wallet").replaceChildren(card(el("p", "Wallet देखने के लिए login करो।")));
+  const existingLedger = $("wallet-ledger") || el("div", null, { id: "wallet-ledger" });
   const points = input("कितने points redeem करने हैं", "number"), upi = input("अपनी UPI ID");
-  $("wallet").replaceChildren(card(el("h2", "⭐ " + me.points + " points"),
+  $("wallet").replaceChildren(card(el("h2", "⭐ " + (me.points || 0) + " points  |  ₹ " + (me.cashBalance || 0)),
     el("p", "Points सिर्फ़ जीतने पर मिलते हैं। 18 से कम हो तो parents की UPI ID दो।"), points, upi,
     btn("Redeem request भेजो", () => {
       const n = Number(points.value);
-      if (!Number.isInteger(n) || n < 1 || n > me.points || !upi.value.includes("@")) return alert("Points या UPI ID गलत है");
+      if (!Number.isInteger(n) || n < 1 || n > (me.points || 0) || !upi.value.includes("@")) return alert("Points या UPI ID गलत है");
       F.addDoc(col("redeems"), { uid: user.uid, tag: me.tag, points: n, upi: upi.value.trim(), status: "pending" }).then(() => alert("Request भेज दी"), fail);
     }),
-    ...mine.map(r => row(r.points + " points", r.status))));
+    ...mine.map(r => row(r.points + " points", r.status))), existingLedger);
 }
 
 const fields = ["आपका नाम","YouTube channel का नाम","आपका email","Sponsor amount (₹)","किस तरह का tournament / promotion चाहिए"].map(p => input(p));
@@ -174,7 +175,7 @@ F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc"), F.limit(20)), s 
   $("leaders").replaceChildren(card(el("h2", "🏆 Leaderboard"), ...(s.empty ? [el("p", "अभी कोई player नहीं है।")] : s.docs.map((d, i) => {
     const p = d.data();
     return add(el("div", null, { className: "row" }), el("b", ["🥇","🥈","🥉"][i] || "#" + (i + 1)), face(p),
-      add(el("span", p.tag, { className: p.fx || "" }), p.bio && el("div", p.bio)), badge(p.badge), badge(p.vip), badge(!i && p.points > 0 ? "🔥 Top points" : ""), el("b", "⭐ " + p.points));
+      add(el("span", p.tag, { className: p.fx || "" }), p.bio && el("div", p.bio)), badge(p.badge), badge(p.vip), badge(!i && p.points > 0 ? "🔥 Top points" : ""), el("b", "⭐ " + (p.points || 0)));
   })))), fail);
 
 F.onSnapshot(col("banners"), s => {
