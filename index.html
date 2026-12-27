@@ -3,476 +3,153 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SPYBOY HUB</title>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --card: #131a26;
-      --card-2: #192233;
-      --text: #eef3ff;
-      --muted: #9fb0cc;
-      --accent: #3b82f6;
-      --accent-2: #22c55e;
-      --danger: #ef4444;
-      --border: rgba(255, 255, 255, 0.08);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .wrap {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 16px;
-    }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 14px;
-      position: sticky;
-      top: 10px;
-      z-index: 10;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand img {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-    }
-    .brand-title { font-weight: 800; font-size: 1.05rem; }
-    .badge {
-      font-size: 0.72rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(59, 130, 246, 0.18);
-      color: #93c5fd;
-      margin-left: 6px;
-    }
-    .auth-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin: 12px 0;
-    }
-    input, select, textarea {
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.95rem;
-      width: 100%;
-    }
-    .auth-row input { flex: 1; min-width: 200px; }
-    button {
-      background: var(--accent);
-      color: #fff;
-      border: 0;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button.secondary { background: var(--card-2); border: 1px solid var(--border); }
-    button.success { background: var(--accent-2); color: #06150b; }
-    button.danger { background: var(--danger); }
-    .nav {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 12px;
-    }
-    .nav button.active {
-      background: var(--text);
-      color: var(--bg);
-    }
-    .notice {
-      background: rgba(59, 130, 246, 0.14);
-      border: 1px solid rgba(59, 130, 246, 0.35);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
-      font-size: 0.92rem;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 12px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-    }
-    .stat {
-      background: var(--card-2);
-      border-radius: 12px;
-      padding: 12px;
-    }
-    .stat .label { color: var(--muted); font-size: 0.82rem; }
-    .stat .val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; }
-    .list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .list-item:last-child { border-bottom: 0; }
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #111827;
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.18);
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-      z-index: 50;
-    }
-    .toast.show { opacity: 1; }
-    .hidden { display: none; }
-    .muted { color: var(--muted); font-size: 0.88rem; }
-  </style>
+  <title>SPYBOY HUB — Pro Esports, SMP & Gaming Ecosystem</title>
+  <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand">
-        <img src="./logo.jpg" alt="SPYBOY HUB Logo" onerror="this.style.display='none'" />
-        <div>
-          <div class="brand-title">SPYBOY HUB <span class="badge">v2</span></div>
-          <div class="muted" id="sessionStatus">Guest mode</div>
+  <div id="nav-mount"></div>
+  <div class="container">
+    <!-- Login Gate (Only shown when logged out) -->
+    <div id="login-gate" class="card" style="margin-bottom:18px; border-color:#3b82f6;">
+      <div class="card-body">
+        <h3 style="margin-bottom:6px;">🎮 Player Portal Sign In</h3>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:12px;">
+          Sign in with your Gamer Tag or Email to access Split Wallet, Social Profile, Tournaments & Quests.
+        </p>
+        <div class="grid-2">
+          <input type="text" id="login-username" placeholder="Enter Gamer Username (e.g. Spyboy)" />
+          <input type="email" id="login-email" placeholder="Enter Gmail Address" />
         </div>
+        <button onclick="loginPlayer()" class="btn btn-primary">Sign In / Create Player Profile</button>
       </div>
-      <button class="secondary" id="logoutBtn">Logout</button>
-    </header>
-
-    <div class="auth-row">
-      <input id="loginInput" type="text" placeholder="Enter Gmail or Username" />
-      <button id="loginBtn">Login</button>
     </div>
 
-    <nav class="nav" id="navBar">
-      <button data-tab="hub" class="active">Hub</button>
-      <button data-tab="tournaments">Tournaments</button>
-      <button data-tab="wallet">Wallet</button>
-      <button data-tab="marketplace">Marketplace</button>
-      <button data-tab="mods">Mods & Vault</button>
-      <button data-tab="live">Live Stream</button>
-      <button data-tab="admin">Admin CMS</button>
-    </nav>
+    <!-- Sponsor & Event Banner Slider -->
+    <div id="banner-container"></div>
+    <div style="text-align:right;margin-bottom:16px;">
+      <a href="mailto:spyboymcpe@gmail.com?subject=Sponsor%20Banner%20Inquiry%20-%20SPYBOY%20HUB" class="btn btn-outline btn-sm">
+        🤝 For Sponsor Banner (Contact Official Mail)
+      </a>
+    </div>
 
-    <div class="notice" id="announcementBanner">Loading announcement...</div>
+    <!-- Quick Hub Navigation Cards -->
+    <div class="section-title"><span>⚡ Platform Modules</span></div>
+    <div class="grid-3">
+      <a href="tournaments.html" class="card"><div class="card-body">
+        <span class="badge badge-blue">FACEIT Style</span>
+        <h4 style="margin:8px 0 4px;">Multi-Category Tournaments</h4>
+        <p style="font-size:0.82rem;color:var(--text-muted);">1v1, 2v2, 4v4 Squad & SMP Wars with live rules & instant join.</p>
+      </div></a>
+      <a href="shop.html" class="card"><div class="card-body">
+        <span class="badge badge-purple">Steam Points Style</span>
+        <h4 style="margin:8px 0 4px;">3,000+ Cosmic Item Shop</h4>
+        <p style="font-size:0.82rem;color:var(--text-muted);">Glowing names, Rainbow tags, Avatar frames & Admin gifts.</p>
+      </div></a>
+      <a href="marketplace.html" class="card"><div class="card-body">
+        <span class="badge badge-green">Escrow Protected</span>
+        <h4 style="margin:8px 0 4px;">ID Market & Split Wallet</h4>
+        <p style="font-size:0.82rem;color:var(--text-muted);">Separate Deposit & Winning balance with safe ID trading.</p>
+      </div></a>
+    </div>
 
-    <!-- HUB -->
-    <section id="tab-hub" class="card">
-      <h3>Welcome to SPYBOY HUB</h3>
-      <p class="muted" id="profileSummary">Sign in to sync your profile and wallet state.</p>
-      <div class="grid">
-        <div class="stat"><div class="label">Joined Tournaments</div><div class="val" id="hubJoinedCount">0</div></div>
-        <div class="stat"><div class="label">Deposit Balance</div><div class="val" id="hubDeposit">₹0</div></div>
-        <div class="stat"><div class="label">Win Balance</div><div class="val" id="hubWin">₹0</div></div>
-      </div>
-    </section>
+    <!-- SMP Server Hub -->
+    <div class="section-title"><span>🌍 Official SMP & PvP Servers</span></div>
+    <div id="smp-list" class="grid-2"></div>
 
-    <!-- TOURNAMENTS -->
-    <section id="tab-tournaments" class="card hidden">
-      <h3>Active Tournaments</h3>
-      <div id="tournamentList"></div>
-    </section>
-
-    <!-- WALLET -->
-    <section id="tab-wallet" class="card hidden">
-      <h3>Split-Balance Wallet</h3>
-      <div class="grid" style="margin-bottom:12px;">
-        <div class="stat"><div class="label">Deposit Balance (Entry fees)</div><div class="val" id="walletDeposit">₹0</div></div>
-        <div class="stat"><div class="label">Win Balance (Withdrawable)</div><div class="val" id="walletWin">₹0</div></div>
-      </div>
-      <div class="auth-row">
-        <input id="depositAmount" type="number" min="10" placeholder="Add deposit amount (₹)" />
-        <button class="success" id="addDepositBtn">Add Deposit</button>
-      </div>
-      <div class="auth-row">
-        <input id="withdrawAmount" type="number" min="10" placeholder="Withdraw from Win Balance (₹)" />
-        <button class="danger" id="withdrawBtn">Request Withdraw</button>
-      </div>
-      <h4>Recent Transactions</h4>
-      <div id="txList" class="muted">No transactions yet.</div>
-    </section>
-
-    <!-- MARKETPLACE -->
-    <section id="tab-marketplace" class="card hidden">
-      <h3>Escrow ID Marketplace</h3>
-      <div id="marketList"></div>
-    </section>
-
-    <!-- MODS -->
-    <section id="tab-mods" class="card hidden">
-      <h3>Mods, Clients & Shaders Vault</h3>
-      <div class="list-item">
-        <div><strong>FPS Booster Pack</strong><div class="muted">Lightweight config for low-end devices</div></div>
-        <button class="secondary" onclick="toast('FPS Booster Pack ready (add release URL in Admin)')">Get</button>
-      </div>
-      <div class="list-item">
-        <div><strong>Custom Shaders</strong><div class="muted">Balanced lighting preset</div></div>
-        <button class="secondary" onclick="toast('Custom Shaders ready')">Get</button>
-      </div>
-    </section>
-
-    <!-- LIVE -->
-    <section id="tab-live" class="card hidden">
-      <h3>Live Stream Promotion</h3>
-      <div class="auth-row">
-        <input id="ytInput" type="text" placeholder="YouTube Video ID or URL" />
-        <button id="embedBtn">Embed Live Stream</button>
-      </div>
-      <div id="ytPlayerWrap"></div>
-    </section>
-
-    <!-- ADMIN CMS -->
-    <section id="tab-admin" class="card hidden">
-      <h3>Admin Panel & CMS</h3>
-      <div class="auth-row">
-        <input id="announcementInput" type="text" placeholder="Update site announcement" />
-        <button id="saveAnnouncementBtn">Update Announcement</button>
-      </div>
-      <h4>Create Tournament</h4>
-      <div class="grid" style="margin-bottom:10px;">
-        <input id="tGame" type="text" placeholder="Game (e.g. Free Fire)" />
-        <input id="tTitle" type="text" placeholder="Title" />
-        <input id="tFee" type="number" min="0" placeholder="Entry Fee (₹)" />
-      </div>
-      <button class="success" id="createTournamentBtn">Add Tournament</button>
-    </section>
+    <!-- Daily Quests -->
+    <div class="section-title"><span>🎯 Daily Player Quests</span></div>
+    <div class="card">
+      <div class="card-body" id="quest-box"></div>
+    </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-
+  <script src="assets/app.js"></script>
   <script>
-    const STORAGE_KEY = "spyboy_hub_state_v2";
-    const defaultState = {
-      user: null,
-      announcement: "SPYBOY HUB Live — Tournaments & Split Wallet active.",
-      deposit: 120,
-      win: 0,
-      joined: [],
-      tx: [],
-      tournaments: [
-        { id: "t1", game: "Free Fire", title: "FF Squad Pro Clash", fee: 20 },
-        { id: "t2", game: "Minecraft", title: "Lifesteal PVP Duel", fee: 0 }
-      ],
-      listings: [
-        { id: "m1", title: "Starter Rank ID", price: 250, status: "Escrow Ready" },
-        { id: "m2", title: "Season Pass Bundle", price: 499, status: "Escrow Ready" }
-      ]
-    };
+    renderNavbar('hub');
+    const state = getHubState();
 
-    let state = loadState();
-    let lastSyncToastAt = 0;
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
-      } catch {
-        return structuredClone(defaultState);
-      }
+    if (state.user) {
+      document.getElementById('login-gate').style.display = 'none';
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      render();
+    function loginPlayer() {
+      const u = document.getElementById('login-username').value.trim();
+      const e = document.getElementById('login-email').value.trim();
+      if (!u || !e) return alert("Please enter both username and Gmail!");
+      state.user = {
+        username: u,
+        email: e,
+        role: 'Player',
+        bio: 'Competitive Esports & Minecraft SMP Grinder.',
+        guild: 'TEAM SPYBOY',
+        deposit: 120,
+        win: 50,
+        xp: 500,
+        effect: 'fx-glow',
+        inventory: ['fx-glow'],
+        questsClaimed: []
+      };
+      saveHubState(state);
+      location.reload();
     }
 
-    function toast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
-    }
+    // Render Banners
+    document.getElementById('banner-container').innerHTML = state.banners.map(b => `
+      <div class="banner-box">
+        <span class="badge badge-gold">${b.sponsor}</span>
+        <h2 style="margin:8px 0 4px;">${b.title}</h2>
+        <p style="color:#cbd5e1;font-size:0.9rem;margin-bottom:12px;">${b.sub}</p>
+        ${b.img ? `<img src="${b.img}" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-bottom:10px;" />` : ''}
+        <a href="${b.link}" class="btn btn-accent btn-sm">Explore Now →</a>
+      </div>
+    `).join('');
 
-    function extractYouTubeId(input) {
-      const trimmed = (input || "").trim();
-      if (!trimmed) return "";
-      const match = trimmed.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{6,})/);
-      return match ? match[1] : trimmed;
-    }
-
-    function render() {
-      const signedIn = Boolean(state.user);
-      document.getElementById("sessionStatus").textContent = signedIn ? `Signed in: ${state.user}` : "Guest mode";
-      document.getElementById("profileSummary").textContent = signedIn
-        ? `Active account: ${state.user}`
-        : "Sign in to join tournaments and manage wallet transactions.";
-      document.getElementById("announcementBanner").textContent = state.announcement;
-
-      document.getElementById("hubJoinedCount").textContent = state.joined.length;
-      document.getElementById("hubDeposit").textContent = `₹${state.deposit}`;
-      document.getElementById("hubWin").textContent = `₹${state.win}`;
-      document.getElementById("walletDeposit").textContent = `₹${state.deposit}`;
-      document.getElementById("walletWin").textContent = `₹${state.win}`;
-
-      const tWrap = document.getElementById("tournamentList");
-      tWrap.innerHTML = state.tournaments.map(t => {
-        const joined = state.joined.includes(t.id);
-        return `
-          <div class="list-item">
-            <div>
-              <strong>${t.title}</strong>
-              <div class="muted">${t.game} • Entry: ${t.fee === 0 ? "Free" : "₹" + t.fee}</div>
-            </div>
-            <button ${joined ? "disabled class='secondary'" : ""} onclick="joinTournament('${t.id}')">
-              ${joined ? "Joined" : "Join"}
-            </button>
+    // Render SMP Servers
+    document.getElementById('smp-list').innerHTML = state.smpServers.map(s => `
+      <div class="card">
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h4>${s.name}</h4>
+            <span class="badge badge-green">${s.status}</span>
           </div>
-        `;
-      }).join("");
-
-      const mWrap = document.getElementById("marketList");
-      mWrap.innerHTML = state.listings.map(item => `
-        <div class="list-item">
-          <div>
-            <strong>${item.title}</strong>
-            <div class="muted">₹${item.price} • ${item.status}</div>
+          <p style="font-size:0.84rem;color:var(--text-muted);margin:8px 0;">${s.desc}</p>
+          <div style="background:var(--bg-dark);padding:8px 12px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
+            <code style="color:#60a5fa;">${s.ip} (${s.version})</code>
+            <button onclick="navigator.clipboard.writeText('${s.ip}');alert('Server IP Copied!')" class="btn btn-primary btn-sm">Copy IP</button>
           </div>
-          <button class="secondary" onclick="toast('Escrow request queued for ${item.title}')">Request Escrow</button>
         </div>
-      `).join("");
+      </div>
+    `).join('');
 
-      const txWrap = document.getElementById("txList");
-      txWrap.innerHTML = state.tx.length
-        ? state.tx.slice().reverse().map(x => `<div class="list-item"><span>${x.label}</span><strong>${x.amount}</strong></div>`).join("")
-        : "No transactions yet.";
+    // Daily Quests
+    const quests = [
+      { id: 'q1', title: 'Daily Check-in Reward', reward: 15 },
+      { id: 'q2', title: 'Inspect Active Tournament Bracket', reward: 25 }
+    ];
+    document.getElementById('quest-box').innerHTML = quests.map(q => {
+      const claimed = state.user && state.user.questsClaimed.includes(q.id);
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+          <div>
+            <strong>${q.title}</strong>
+            <div style="font-size:0.8rem;color:var(--accent);">Reward: +₹${q.reward} Deposit Bonus</div>
+          </div>
+          <button onclick="claimQuest('${q.id}', ${q.reward})" class="btn ${claimed?'btn-outline':'btn-success'} btn-sm" ${claimed?'disabled':''}>
+            ${claimed ? 'Claimed ✓' : 'Claim Reward'}
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    function claimQuest(id, amt) {
+      if (!state.user) return alert("Please Sign In first!");
+      if (state.user.questsClaimed.includes(id)) return;
+      state.user.deposit += amt;
+      state.user.questsClaimed.push(id);
+      saveHubState(state);
+      alert(`₹${amt} added to your Deposit Wallet!`);
+      location.reload();
     }
-
-    function requireLogin() {
-      if (!state.user) {
-        toast("Please login first.");
-        return false;
-      }
-      return true;
-    }
-
-    window.joinTournament = function(id) {
-      if (!requireLogin()) return;
-      const t = state.tournaments.find(x => x.id === id);
-      if (!t || state.joined.includes(id)) return;
-      if (state.deposit < t.fee) {
-        toast("Insufficient Deposit Balance.");
-        return;
-      }
-      state.deposit -= t.fee;
-      state.joined.push(id);
-      state.tx.push({ label: `Joined: ${t.title}`, amount: `-₹${t.fee}` });
-      saveState();
-      toast(`Joined ${t.title}`);
-    };
-
-    document.getElementById("loginBtn").addEventListener("click", () => {
-      const val = document.getElementById("loginInput").value.trim();
-      if (!val) return toast("Enter Gmail or username.");
-      const changed = state.user !== val;
-      state.user = val;
-      saveState();
-      const now = Date.now();
-      if (changed || now - lastSyncToastAt > 8000) {
-        lastSyncToastAt = now;
-        toast("Profile synced.");
-      }
-    });
-
-    document.getElementById("logoutBtn").addEventListener("click", () => {
-      state.user = null;
-      saveState();
-      toast("Logged out.");
-    });
-
-    document.getElementById("navBar").addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-tab]");
-      if (!btn) return;
-      const tab = btn.dataset.tab;
-      document.querySelectorAll("#navBar button").forEach(b => b.classList.toggle("active", b === btn));
-      document.querySelectorAll("section[id^='tab-']").forEach(s => s.classList.toggle("hidden", s.id !== `tab-${tab}`));
-    });
-
-    document.getElementById("addDepositBtn").addEventListener("click", () => {
-      if (!requireLogin()) return;
-      const amt = Number(document.getElementById("depositAmount").value);
-      if (!amt || amt <= 0) return toast("Enter a valid amount.");
-      state.deposit += amt;
-      state.tx.push({ label: "Deposit Added", amount: `+₹${amt}` });
-      document.getElementById("depositAmount").value = "";
-      saveState();
-      toast(`Added ₹${amt} to Deposit Balance.`);
-    });
-
-    document.getElementById("withdrawBtn").addEventListener("click", () => {
-      if (!requireLogin()) return;
-      const amt = Number(document.getElementById("withdrawAmount").value);
-      if (!amt || amt <= 0) return toast("Enter a valid amount.");
-      if (state.win < amt) return toast("Not enough Win Balance.");
-      state.win -= amt;
-      state.tx.push({ label: "Withdraw Requested", amount: `-₹${amt}` });
-      document.getElementById("withdrawAmount").value = "";
-      saveState();
-      toast(`Withdrawal request placed for ₹${amt}.`);
-    });
-
-    document.getElementById("embedBtn").addEventListener("click", () => {
-      const id = extractYouTubeId(document.getElementById("ytInput").value);
-      if (!id) return toast("Enter a YouTube Video ID.");
-      document.getElementById("ytPlayerWrap").innerHTML =
-        `<iframe width="100%" height="240" style="border:0;border-radius:12px;" src="https://www.youtube.com/embed/${id}" allowfullscreen></iframe>`;
-    });
-
-    document.getElementById("saveAnnouncementBtn").addEventListener("click", () => {
-      const text = document.getElementById("announcementInput").value.trim();
-      if (!text) return toast("Enter announcement text.");
-      state.announcement = text;
-      document.getElementById("announcementInput").value = "";
-      saveState();
-      toast("Announcement updated.");
-    });
-
-    document.getElementById("createTournamentBtn").addEventListener("click", () => {
-      const game = document.getElementById("tGame").value.trim();
-      const title = document.getElementById("tTitle").value.trim();
-      const fee = Math.max(0, Number(document.getElementById("tFee").value || 0));
-      if (!game || !title) return toast("Fill game and title.");
-      state.tournaments.push({ id: "t_" + Date.now(), game, title, fee });
-      document.getElementById("tGame").value = "";
-      document.getElementById("tTitle").value = "";
-      document.getElementById("tFee").value = "";
-      saveState();
-      toast("Tournament added.");
-    });
-
-    render();
   </script>
 </body>
 </html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Escrow Market & Split Wallet — SPYBOY HUB</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div id="nav-mount"></div>
+  <div class="container">
+    <div class="section-title">
+      <span>💳 Split-Balance Ledger Wallet</span>
+      <span class="badge badge-green">WinZO / Dream11 Ledger</span>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="card">
+        <div class="card-body">
+          <div style="color:var(--text-muted);font-size:0.82rem;">DEPOSIT BALANCE (Entry & Shop)</div>
+          <h2 style="margin:6px 0 12px;color:#60a5fa;" id="dep-bal">₹0</h2>
+          <div style="display:flex;gap:8px;">
+            <input type="number" id="dep-input" placeholder="Amount (₹)" style="margin:0;" />
+            <button onclick="addDeposit()" class="btn btn-success">Add Funds</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div style="color:var(--text-muted);font-size:0.82rem;">WINNING BALANCE (Withdrawable)</div>
+          <h2 style="margin:6px 0 12px;color:#34d399;" id="win-bal">₹0</h2>
+          <div style="display:flex;gap:8px;">
+            <input type="number" id="win-input" placeholder="Withdraw (₹)" style="margin:0;" />
+            <button onclick="reqWithdraw()" class="btn btn-primary">Withdraw</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>🛡️ Escrow ID Marketplace</span>
+      <span class="badge badge-gold">PlayerAuctions Escrow</span>
+    </div>
+    <div id="market-grid" class="grid-2"></div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    renderNavbar('marketplace');
+    const state = getHubState();
+
+    function refreshWallet() {
+      if (state.user) {
+        document.getElementById('dep-bal').textContent = '₹' + state.user.deposit;
+        document.getElementById('win-bal').textContent = '₹' + state.user.win;
+      }
+    }
+
+    function addDeposit() {
+      if (!state.user) return alert("Please Sign In first!");
+      const v = parseInt(document.getElementById('dep-input').value);
+      if (!v || v <= 0) return alert("Enter valid amount");
+      state.user.deposit += v;
+      saveHubState(state);
+      refreshWallet();
+      alert(`₹${v} added to Deposit Balance!`);
+    }
+
+    function reqWithdraw() {
+      if (!state.user) return alert("Please Sign In first!");
+      const v = parseInt(document.getElementById('win-input').value);
+      if (!v || v <= 0 || v > state.user.win) return alert("Invalid or insufficient Winning Balance!");
+      state.user.win -= v;
+      saveHubState(state);
+      refreshWallet();
+      alert(`Withdrawal request for ₹${v} submitted to Admin!`);
+    }
+
+    document.getElementById('market-grid').innerHTML = state.marketplace.map(m => `
+      <div class="card">
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;">
+            <span class="badge badge-blue">${m.game}</span>
+            <span class="badge badge-green">${m.status}</span>
+          </div>
+          <h3 style="margin:8px 0 4px;">${m.title}</h3>
+          <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:10px;">${m.desc}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:10px;">
+            <strong style="font-size:1.1rem;color:var(--accent);">₹${m.price}</strong>
+            <button onclick="alert('Escrow Ticket Created! Admin will verify credentials before releasing funds.')" class="btn btn-primary btn-sm">Request Escrow Buy</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    refreshWallet();
+  </script>
+</body>
+</html>

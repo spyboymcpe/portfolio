@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guilds, Leaderboard & Disputes — SPYBOY HUB</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div id="nav-mount"></div>
+  <div class="container">
+    <div class="section-title"><span>⚔️ Guilds & Clan Leaderboard</span></div>
+    <div id="guild-list" class="grid-3" style="margin-bottom:24px;"></div>
+
+    <div class="section-title"><span>⚖️ Match Dispute Resolution Center</span></div>
+    <div class="card">
+      <div class="card-body">
+        <div class="grid-2">
+          <input type="text" id="disp-match" placeholder="Match ID / Tournament Name" />
+          <input type="text" id="disp-reason" placeholder="Describe issue or attach clip URL" />
+        </div>
+        <button onclick="submitDispute()" class="btn btn-danger btn-sm">Raise Official Dispute</button>
+        <div id="disp-list" style="margin-top:16px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    renderNavbar('community');
+    const state = getHubState();
+
+    document.getElementById('guild-list').innerHTML = state.guilds.map((g, i) => `
+      <div class="card">
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;">
+            <span class="badge badge-gold">RANK #${i+1}</span>
+            <span class="badge badge-blue">[${g.tag}]</span>
+          </div>
+          <h3 style="margin:8px 0 4px;">${g.name}</h3>
+          <p style="font-size:0.82rem;color:var(--text-muted);">Leader: ${g.leader} • Members: ${g.members}</p>
+          <div style="margin-top:10px;font-weight:700;color:#34d399;">${g.points} Clan Points</div>
+        </div>
+      </div>
+    `).join('');
+
+    function renderDisputes() {
+      document.getElementById('disp-list').innerHTML = state.disputes.map(d => `
+        <div style="padding:10px;background:var(--bg-dark);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;">
+            <strong>${d.match} (by ${d.user})</strong>
+            <span class="badge badge-gold">${d.status}</span>
+          </div>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">${d.reason}</p>
+        </div>
+      `).join('');
+    }
+
+    function submitDispute() {
+      if (!state.user) return alert("Please Sign In first!");
+      const m = document.getElementById('disp-match').value.trim();
+      const r = document.getElementById('disp-reason').value.trim();
+      if (!m || !r) return alert("Fill all fields!");
+      state.disputes.unshift({ id: Date.now(), match: m, user: state.user.username, reason: r, status: "Open Ticket" });
+      saveHubState(state);
+      renderDisputes();
+    }
+
+    renderDisputes();
+  </script>
+</body>
+</html>

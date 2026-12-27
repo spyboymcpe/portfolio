@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Social Player Profile — SPYBOY HUB</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div id="nav-mount"></div>
+  <div class="container" id="profile-mount"></div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    renderNavbar('profile');
+    const state = getHubState();
+    const mount = document.getElementById('profile-mount');
+
+    if (!state.user) {
+      mount.innerHTML = `<div class="card"><div class="card-body"><h3>Not Signed In</h3><p style="margin:8px 0;color:var(--text-muted);">Please sign in on the Hub page to view and customize your Social Profile.</p><a href="index.html#login" class="btn btn-primary">Go to Login</a></div></div>`;
+    } else {
+      const u = state.user;
+      mount.innerHTML = `
+        <div class="card" style="margin-bottom:16px;">
+          <div style="height:110px;background:linear-gradient(90deg,#1d4ed8,#7c3aed);"></div>
+          <div class="card-body" style="margin-top:-36px;">
+            <div style="width:72px;height:72px;border-radius:50%;background:#0f172a;border:3px solid #3b82f6;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800;">
+              ${u.username[0].toUpperCase()}
+            </div>
+            <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h2 class="${u.effect || 'fx-glow'}">${u.username}</h2>
+                <div style="font-size:0.82rem;color:var(--text-muted);">${u.email} • Guild: ${u.guild}</div>
+              </div>
+              <span class="badge badge-purple">XP: ${u.xp} • ${u.inventory.length} Cosmic Items</span>
+            </div>
+            <p style="margin:12px 0;font-size:0.9rem;">${u.bio}</p>
+
+            <div class="section-title"><span>✏️ Edit Profile Bio</span></div>
+            <textarea id="bio-input" rows="2">${u.bio}</textarea>
+            <button onclick="saveBio()" class="btn btn-primary btn-sm">Update Profile</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveBio() {
+      state.user.bio = document.getElementById('bio-input').value;
+      saveHubState(state);
+      alert("Social Profile Updated!");
+      location.reload();
+    }
+  </script>
+</body>
+</html>

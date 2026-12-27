@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mods & Shaders Repository — SPYBOY HUB</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div id="nav-mount"></div>
+  <div class="container">
+    <div class="section-title">
+      <span>🧩 Mods, Clients & Shaders Repository</span>
+      <span class="badge badge-green">CurseForge / MCPEDL Style</span>
+    </div>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:16px;">
+      Verified performance clients, PvP texture packs, and shaders. (Separated from VIP Vault).
+    </p>
+    <div id="mods-grid" class="grid-2"></div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    renderNavbar('mods');
+    const state = getHubState();
+    document.getElementById('mods-grid').innerHTML = state.mods.map(m => `
+      <div class="card">
+        <div class="card-img">${m.type.toUpperCase()} • v${m.version}</div>
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;">
+            <span class="badge badge-blue">${m.type}</span>
+            <span style="font-size:0.78rem;color:var(--text-muted);">⬇ ${m.downloads} Downloads</span>
+          </div>
+          <h3 style="margin:8px 0 4px;">${m.title}</h3>
+          <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:12px;">${m.desc}</p>
+          <a href="${m.link}" onclick="alert('Downloading ${m.title}...')" class="btn btn-success btn-block">Download Pack (${m.price === 0 ? 'FREE' : '₹'+m.price})</a>
+        </div>
+      </div>
+    `).join('');
+  </script>
+</body>
+</html>

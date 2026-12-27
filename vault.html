@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIP Asset Vault — SPYBOY HUB</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div id="nav-mount"></div>
+  <div class="container">
+    <div class="section-title">
+      <span>🔐 VIP & Creator Asset Vault</span>
+      <span class="badge badge-gold">Wallet-Gated Exclusive Files</span>
+    </div>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:16px;">
+      Exclusive server setups, custom tournament HUD configs, and private creator assets.
+    </p>
+    <div id="vault-grid" class="grid-2"></div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    renderNavbar('vault');
+    const state = getHubState();
+    document.getElementById('vault-grid').innerHTML = state.vaultItems.map(v => `
+      <div class="card" style="border-color:rgba(245,158,11,0.4);">
+        <div class="card-body">
+          <span class="badge badge-gold">${v.rarity}</span>
+          <h3 style="margin:8px 0 4px;">${v.title}</h3>
+          <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:12px;">${v.desc}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="color:var(--accent);font-size:1.05rem;">₹${v.price}</strong>
+            <button onclick="unlockVault(${v.price}, '${v.title}')" class="btn btn-accent btn-sm">Unlock Vault File</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    function unlockVault(price, title) {
+      if (!state.user) return alert("Please Sign In first!");
+      if (state.user.deposit < price) return alert("Insufficient Deposit Balance!");
+      state.user.deposit -= price;
+      saveHubState(state);
+      alert(`Unlocked ${title}! Direct download started.`);
+    }
+  </script>
+</body>
+</html>

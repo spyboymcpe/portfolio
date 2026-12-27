@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tournaments Hub — SPYBOY HUB</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div id="nav-mount"></div>
+  <div class="container">
+    <div class="section-title">
+      <span>🏆 Multi-Category Tournament Hub</span>
+      <span class="badge badge-blue">FACEIT Architecture</span>
+    </div>
+
+    <!-- Category Filter Bar -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" id="cat-filters">
+      <button class="btn btn-primary btn-sm" onclick="filterTours('ALL', this)">All Categories</button>
+      <button class="btn btn-outline btn-sm" onclick="filterTours('1v1 Duel', this)">1v1 Duel</button>
+      <button class="btn btn-outline btn-sm" onclick="filterTours('2v2 Arena', this)">2v2 Arena</button>
+      <button class="btn btn-outline btn-sm" onclick="filterTours('Battle Royale', this)">4v4 / Battle Royale</button>
+      <button class="btn btn-outline btn-sm" onclick="filterTours('SMP Wars', this)">SMP Guild Wars</button>
+    </div>
+
+    <div id="tour-grid" class="grid-2"></div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    renderNavbar('tournaments');
+    const state = getHubState();
+
+    function filterTours(cat, btn) {
+      document.querySelectorAll('#cat-filters button').forEach(b => b.className = 'btn btn-outline btn-sm');
+      if (btn) btn.className = 'btn btn-primary btn-sm';
+      const list = cat === 'ALL' ? state.tournaments : state.tournaments.filter(t => t.category === cat);
+      document.getElementById('tour-grid').innerHTML = list.map(t => `
+        <div class="card">
+          ${t.img
+            ? `<img src="${t.img}" class="card-img" alt="${t.title}" />`
+            : `<div class="card-img">${t.game.toUpperCase()} • ${t.mode}</div>`
+          }
+          <div class="card-body">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span class="badge badge-purple">${t.category}</span>
+              <span class="badge badge-gold">Prize: ₹${t.prize}</span>
+            </div>
+            <h3 style="margin-bottom:4px;">${t.title}</h3>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">${t.rules}</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:10px;">
+              <span style="font-weight:700;color:#60a5fa;">Entry: ${t.entry === 0 ? 'FREE' : '₹' + t.entry}</span>
+              <div style="display:flex;gap:6px;">
+                <a href="${t.link}" onclick="joinTour(${t.id}, ${t.entry}, '${t.title}')" class="btn btn-primary btn-sm">Join Match</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function joinTour(id, entry, title) {
+      if (!state.user) return alert("Please Sign In on the Hub page first!");
+      if (state.user.deposit < entry) return alert("Insufficient Deposit Balance! Add funds in Wallet.");
+      state.user.deposit -= entry;
+      saveHubState(state);
+      alert(`Successfully registered for ${title}! ₹${entry} deducted from Deposit Balance.`);
+    }
+
+    filterTours('ALL');
+  </script>
+</body>
+</html>
