@@ -1,717 +1,1454 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SpyBoy Gaming Hub | Esports & Minecraft Mods</title>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
-    <style>
-        :root {
-            --bg-dark: #07090e;
-            --bg-card: #111622;
-            --neon-cyan: #00f3ff;
-            --neon-purple: #bc13fe;
-            --neon-green: #00ff66;
-            --neon-gold: #ffd700;
-            --text-main: #e2e8f0;
-            --text-muted: #8b9bb4;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            background: var(--bg-dark);
-            background-image: radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.06), transparent 40%),
-                              radial-gradient(circle at 80% 80%, rgba(188, 19, 254, 0.06), transparent 40%);
-            color: var(--text-main);
-            font-family: 'Rajdhani', sans-serif;
-            min-height: 100vh;
-        }
-        h1, h2, h3, .brand { font-family: 'Orbitron', sans-serif; letter-spacing: 0.8px; }
-        header {
-            background: rgba(17, 22, 34, 0.95);
-            border-bottom: 1px solid rgba(0, 243, 255, 0.3);
-            padding: 14px 5%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .brand {
-            font-size: 1.4rem;
-            font-weight: 800;
-            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-        .nav-btn {
-            background: #0b0e17;
-            border: 1px solid rgba(255,255,255,0.12);
-            color: var(--text-main);
-            padding: 8px 14px;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.75rem;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .nav-btn:hover, .nav-btn.active {
-            border-color: var(--neon-cyan);
-            color: var(--neon-cyan);
-            background: rgba(0, 243, 255, 0.12);
-            box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
-        }
-        .stats-bar {
-            background: var(--bg-card);
-            border-bottom: 1px solid rgba(255,255,255,0.06);
-            padding: 10px 5%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .badge {
-            padding: 3px 10px;
-            border-radius: 4px;
-            font-weight: 700;
-            font-size: 0.85rem;
-        }
-        .badge-lvl { background: rgba(188, 19, 254, 0.2); border: 1px solid var(--neon-purple); }
-        .badge-pts { background: rgba(0, 255, 102, 0.15); border: 1px solid var(--neon-green); color: var(--neon-green); }
-        .container { max-width: 1150px; margin: 20px auto; padding: 0 16px; }
-        
-        /* Sponsor Banner Carousel */
-        .sponsor-banner {
-            background: linear-gradient(90deg, #131a2e, #1f1235);
-            border: 1px solid var(--neon-cyan);
-            padding: 16px 20px;
-            margin-bottom: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            box-shadow: 0 0 18px rgba(0, 243, 255, 0.15);
-        }
-        .sponsor-tag {
-            background: var(--neon-gold);
-            color: #000;
-            font-size: 0.7rem;
-            font-weight: 800;
-            padding: 2px 7px;
-            font-family: 'Orbitron';
-        }
-        .section { display: none; }
-        .section.active { display: block; }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-            gap: 18px;
-            margin-top: 15px;
-        }
-        .card {
-            background: var(--bg-card);
-            border: 1px solid rgba(0, 243, 255, 0.22);
-            padding: 18px;
-            position: relative;
-            transition: 0.25s;
-        }
-        .card:hover {
-            border-color: var(--neon-cyan);
-            box-shadow: 0 0 18px rgba(0, 243, 255, 0.18);
-            transform: translateY(-2px);
-        }
-        .card-tag {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            background: var(--neon-purple);
-            padding: 2px 8px;
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
-        .btn-cyber {
-            background: linear-gradient(90deg, var(--neon-cyan), #0088ff);
-            color: #000;
-            border: none;
-            padding: 10px 16px;
-            font-family: 'Orbitron', sans-serif;
-            font-weight: 700;
-            font-size: 0.8rem;
-            cursor: pointer;
-            width: 100%;
-            margin-top: 12px;
-            transition: 0.2s;
-        }
-        .btn-cyber:hover { filter: brightness(1.15); box-shadow: 0 0 12px var(--neon-cyan); }
-        .btn-cyber:disabled { background: #2a3245; color: #718096; cursor: not-allowed; box-shadow: none; }
-        
-        input, select {
-            background: #07090e;
-            border: 1px solid rgba(0, 243, 255, 0.3);
-            color: #fff;
-            padding: 9px 12px;
-            font-family: 'Rajdhani', sans-serif;
-            font-size: 1rem;
-            outline: none;
-        }
-        .filter-bar {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            background: var(--bg-card);
-            padding: 12px;
-            margin: 12px 0;
-            border: 1px solid rgba(255,255,255,0.08);
-        }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
-        th { color: var(--neon-cyan); font-family: 'Orbitron'; font-size: 0.8rem; }
-        
-        /* Profile & Cropper */
-        .banner-box {
-            width: 100%;
-            height: 180px;
-            background: linear-gradient(135deg, #1a103c, #09203f);
-            position: relative;
-            background-size: cover;
-            background-position: center;
-        }
-        .avatar-box {
-            width: 90px;
-            height: 90px;
-            border-radius: 50%;
-            border: 3px solid var(--neon-cyan);
-            background: #07090e;
-            margin: -45px 0 10px 20px;
-            background-size: cover;
-            background-position: center;
-        }
-        .modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.85);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-            padding: 15px;
-        }
-        .modal-content {
-            background: var(--bg-card);
-            border: 1px solid var(--neon-cyan);
-            padding: 20px;
-            max-width: 550px;
-            width: 100%;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-        #authOverlay {
-            position: fixed;
-            inset: 0;
-            background: var(--bg-dark);
-            z-index: 2000;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 15px;
-        }
-        .auth-card {
-            background: var(--bg-card);
-            border: 1px solid var(--neon-cyan);
-            padding: 25px;
-            width: 100%;
-            max-width: 380px;
-        }
-        .auth-card input { width: 100%; margin-bottom: 10px; }
-    </style>
-</head>
-<body>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NEXUS ARENA | Elite Gaming & Tournament Hub</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
 
-<div id="authOverlay">
-    <div class="auth-card">
-        <h2 class="brand" style="text-align:center; margin-bottom:6px;">SPYBOY ARENA</h2>
-        <p style="text-align:center; color:var(--text-muted); margin-bottom:16px;">Sign Up & Get 5 Pts Welcome Bonus!</p>
-        <input type="text" id="authUser" placeholder="Gamer Tag / Username">
-        <input type="email" id="authEmail" placeholder="Gmail Address">
-        <input type="password" id="authPass" placeholder="Password">
-        <input type="text" id="authRef" placeholder="Referral Code (Optional: +2 Pts)">
-        <button class="btn-cyber" onclick="handleLogin()">ENTER GAMING HUB</button>
+  :root {
+    --bg-dark: #07090e;
+    --card-bg: rgba(15, 20, 32, 0.85);
+    --border-glow: rgba(0, 240, 255, 0.3);
+    --accent: #00f0ff;
+    --accent-secondary: #7000ff;
+    --gold: #ffd700;
+    --danger: #ff2a55;
+    --success: #00ff88;
+    --text-main: #ffffff;
+    --text-muted: #8b9bb4;
+  }
+
+  /* Dynamic Section Themes */
+  body.theme-lobby {
+    --accent: #00f0ff;
+    --accent-secondary: #7000ff;
+    --bg-gradient: radial-gradient(circle at 50% 0%, #161032 0%, #07090e 70%);
+  }
+  body.theme-tournaments {
+    --accent: #ff2a55;
+    --accent-secondary: #ff7b00;
+    --bg-gradient: radial-gradient(circle at 50% 0%, #2a0a14 0%, #07090e 70%);
+  }
+  body.theme-topup {
+    --accent: #00ff88;
+    --accent-secondary: #00b8ff;
+    --bg-gradient: radial-gradient(circle at 50% 0%, #06261a 0%, #07090e 70%);
+  }
+  body.theme-quests {
+    --accent: #ffd700;
+    --accent-secondary: #ff8c00;
+    --bg-gradient: radial-gradient(circle at 50% 0%, #291f05 0%, #07090e 70%);
+  }
+  body.theme-mods {
+    --accent: #b829ff;
+    --accent-secondary: #ff007f;
+    --bg-gradient: radial-gradient(circle at 50% 0%, #21092e 0%, #07090e 70%);
+  }
+  body.theme-idsell {
+    --accent: #ff6b00;
+    --accent-secondary: #ffd700;
+    --bg-gradient: radial-gradient(circle at 50% 0%, #2b1404 0%, #07090e 70%);
+  }
+  body.theme-smp {
+    --accent: #38bdf8;
+    --accent-secondary: #34d399;
+    --bg-gradient: radial-gradient(circle at 50% 0%, #082330 0%, #07090e 70%);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Rajdhani', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--bg-dark);
+    background-image: var(--bg-gradient);
+    color: var(--text-main);
+    min-height: 100vh;
+    padding-bottom: 85px;
+    transition: background 0.4s ease;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .brand-font {
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 1px;
+  }
+
+  /* Glassmorphism & Cards */
+  .glass-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.3s;
+  }
+
+  .glass-card:hover {
+    border-color: var(--accent);
+  }
+
+  /* Top Header */
+  .top-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    background: rgba(7, 9, 14, 0.9);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-family: 'Orbitron', sans-serif;
+    color: #000;
+    box-shadow: 0 0 15px var(--accent);
+  }
+
+  .wallet-pill {
+    background: rgba(255, 215, 0, 0.12);
+    border: 1px solid rgba(255, 215, 0, 0.4);
+    padding: 6px 14px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: var(--gold);
+    font-size: 15px;
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.15);
+  }
+
+  /* Aesthetic Name Styles (Unlocked via Quests) */
+  .name-default { color: #ffffff; font-weight: 700; }
+  .name-gold {
+    background: linear-gradient(90deg, #ffd700, #fff3a1, #ffaa00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+  }
+  .name-neon-cyan {
+    color: #00f0ff;
+    text-shadow: 0 0 8px #00f0ff, 0 0 16px #00f0ff;
+    font-weight: 800;
+  }
+  .name-crimson-fire {
+    background: linear-gradient(90deg, #ff2a55, #ff9900);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 12px rgba(255, 42, 85, 0.6);
+    font-weight: 800;
+  }
+  .name-sparkle {
+    position: relative;
+    display: inline-block;
+    background: linear-gradient(90deg, #ff00ff, #00f0ff, #ffd700, #ff00ff);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shine 2.5s linear infinite;
+    font-weight: 900;
+  }
+  .name-sparkle::after {
+    content: "✦";
+    position: absolute;
+    right: -14px;
+    top: -4px;
+    color: #ffd700;
+    -webkit-text-fill-color: #ffd700;
+    font-size: 12px;
+    animation: pulseStar 1s infinite alternate;
+  }
+
+  @keyframes shine { to { background-position: 200% center; } }
+  @keyframes pulseStar { from { transform: scale(0.8); opacity: 0.5; } to { transform: scale(1.3); opacity: 1; } }
+
+  /* Avatar Frames */
+  .avatar-wrapper {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    background: #121726;
+  }
+  .frame-default { border: 2px solid #475569; }
+  .frame-gold { border: 3px solid #ffd700; box-shadow: 0 0 15px #ffd700; }
+  .frame-cyber { border: 3px solid #00f0ff; box-shadow: 0 0 15px #00f0ff, inset 0 0 10px #00f0ff; }
+  .frame-inferno { border: 3px solid #ff2a55; box-shadow: 0 0 18px #ff2a55; }
+  .frame-royal { border: 3px double #b829ff; box-shadow: 0 0 20px #b829ff; }
+
+  /* Buttons */
+  .btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+    color: #000;
+    font-weight: 800;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    box-shadow: 0 4px 15px rgba(0, 240, 255, 0.25);
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    box-shadow: none;
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, #ff2a55, #b30024);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(255, 42, 85, 0.3);
+  }
+  .btn-completed {
+    background: #1e293b !important;
+    color: #64748b !important;
+    box-shadow: none !important;
+    cursor: not-allowed;
+    border: 1px solid #334155;
+  }
+
+  /* Inputs */
+  .input-field {
+    width: 100%;
+    background: rgba(8, 11, 18, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #fff;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    margin-bottom: 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--accent); }
+
+  /* Layout Containers */
+  .container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .section { display: none; animation: fadeIn 0.3s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Category Grid in Lobby */
+  .hub-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .hub-tile {
+    padding: 18px 14px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, rgba(22, 28, 45, 0.9), rgba(10, 14, 23, 0.95));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .hub-tile::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; width: 4px; height: 100%;
+    background: var(--tile-color, var(--accent));
+  }
+  .hub-tile h3 { font-size: 14px; margin-bottom: 4px; color: #fff; }
+  .hub-tile p { font-size: 12px; color: var(--text-muted); }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(9, 12, 20, 0.95);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 4px;
+    z-index: 100;
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 10px;
+    transition: 0.2s;
+  }
+  .nav-item.active {
+    color: var(--accent);
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .nav-item span.icon { font-size: 18px; }
+
+  /* Badges & Tags */
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .badge-live { background: rgba(255, 42, 85, 0.2); color: #ff2a55; border: 1px solid #ff2a55; }
+  .badge-gold { background: rgba(255, 215, 0, 0.15); color: #ffd700; border: 1px solid rgba(255, 215, 0, 0.4); }
+
+  /* Modals */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: #0d121d;
+    border: 1px solid var(--accent);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 20px;
+    box-shadow: 0 0 30px rgba(0, 240, 255, 0.2);
+  }
+
+  /* Kill Feed Ticker */
+  .kill-ticker {
+    background: rgba(255, 42, 85, 0.1);
+    border: 1px solid rgba(255, 42, 85, 0.3);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .qr-placeholder {
+    width: 170px;
+    height: 170px;
+    margin: 12px auto;
+    background: #fff;
+    padding: 10px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000;
+    font-weight: 800;
+    text-align: center;
+    border: 3px solid var(--accent);
+  }
+
+  .tab-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .tab-btn {
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    border: 1px solid transparent;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: rgba(0, 240, 255, 0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+</style>
+</head>
+<body class="theme-lobby">
+
+<!-- AUTH GATE SCREEN -->
+<div id="authScreen" class="modal-overlay open" style="background: #05070b;">
+  <div class="modal-box" style="border-color: #00f0ff;">
+    <div style="text-align:center; margin-bottom:18px;">
+      <div class="logo-icon" style="width:48px; height:48px; margin:0 auto 10px; font-size:20px;">NX</div>
+      <h2 style="font-size:20px; color:#00f0ff;">NEXUS ARENA</h2>
+      <p style="color:#8b9bb4; font-size:13px;">Sign in to enter the Elite Esports Hub</p>
     </div>
+    <div id="authTabs" style="display:flex; gap:8px; margin-bottom:14px;">
+      <button class="btn" style="flex:1;" id="tabLoginBtn" onclick="switchAuthMode('login')">Login</button>
+      <button class="btn btn-outline" style="flex:1;" id="tabRegBtn" onclick="switchAuthMode('register')">Register</button>
+    </div>
+    <input type="text" id="authUsername" class="input-field" placeholder="Enter Username (Plain text)">
+    <input type="email" id="authEmail" class="input-field" placeholder="Enter Gmail Address">
+    <input type="password" id="authPassword" class="input-field" placeholder="Enter Password">
+    <button class="btn" style="width:100%; padding:12px; margin-top:4px;" onclick="handleAuth()">ENTER ARENA</button>
+    <p style="font-size:11px; color:#64748b; text-align:center; margin-top:10px;">
+      Admin Access: Use email <b>admin@nexus.gg</b> to unlock Admin Command Center
+    </p>
+  </div>
 </div>
 
-<header>
-    <div class="brand">SPYBOY HUB</div>
-    <div class="nav-tabs">
-        <button class="nav-btn active" onclick="switchTab('tournaments', this)">Tournaments</button>
-        <button class="nav-btn" onclick="switchTab('modhub', this)">MC Mods</button>
-        <button class="nav-btn" onclick="switchTab('leaderboard', this)">Leaderboard</button>
-        <button class="nav-btn" onclick="switchTab('quests', this)">Tasks & Refer</button>
-        <button class="nav-btn" onclick="switchTab('profile', this)">Profile</button>
+<!-- TOP NAVIGATION -->
+<header class="top-nav">
+  <div class="logo-box" onclick="navigate('lobby')" style="cursor:pointer;">
+    <div class="logo-icon">NX</div>
+    <div>
+      <div class="brand-font" style="font-size:15px; font-weight:900; line-height:1;">NEXUS</div>
+      <div style="font-size:10px; color:var(--accent); letter-spacing:1.5px;">PRO ESPORTS</div>
     </div>
+  </div>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <div class="wallet-pill" title="1 Point = ₹1">
+      <span>💎</span>
+      <span id="headerPoints">0</span>
+      <span style="font-size:11px; opacity:0.8;">PTS (₹<span id="headerRupees">0</span>)</span>
+    </div>
+    <button id="adminNavBtn" class="btn btn-danger" style="display:none; padding:6px 10px; font-size:10px;" onclick="navigate('admin')">ADMIN</button>
+  </div>
 </header>
 
-<div class="stats-bar">
-    <div>Player: <strong id="dispName" style="color:var(--neon-cyan);">Guest</strong> <span id="dispTitle" class="badge badge-lvl">LVL 1 ROOKIE</span></div>
-    <div>
-        <span class="badge badge-lvl" id="dispXP">0 XP</span>
-        <span class="badge badge-pts" id="dispPts">0 PTS</span>
-        <button onclick="logout()" style="background:none; border:1px solid #ff4d4d; color:#ff4d4d; padding:3px 8px; margin-left:8px; cursor:pointer;">Logout</button>
+<!-- MAIN CONTENT CONTAINER -->
+<main class="container">
+
+  <!-- 1. MAIN LOBBY (PREMIUM CYBER THEME) -->
+  <section id="sec-lobby" class="section active">
+    <!-- Live Kill Feed Ticker -->
+    <div class="kill-ticker">
+      <span class="badge badge-live">LIVE FEED</span>
+      <marquee id="liveKillFeed" style="color:#ffd700; font-weight:600;">
+        🔥 ShadowSlayer eliminated HydraKing (Headshot) in FF Solo Clash • 🏆 ViperX won ₹500 in Weekend Rush • ⚡ New Daily Quests Reset at 4:00 AM!
+      </marquee>
     </div>
+
+    <!-- Player Hero Banner -->
+    <div class="glass-card" style="background: linear-gradient(135deg, rgba(22,18,52,0.95), rgba(10,14,24,0.95)); border-color: rgba(0,240,255,0.4);">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div id="lobbyAvatar" class="avatar-wrapper frame-default">🥷</div>
+        <div style="flex:1;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="lobbyDisplayName" class="name-default" style="font-size:20px;">Player</span>
+            <span id="lobbyBadge" class="badge badge-gold">ROOKIE</span>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;" id="lobbyEmail">player@gmail.com</div>
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button class="btn" style="padding:6px 12px; font-size:11px;" onclick="navigate('profile')">Customize Style</button>
+            <button class="btn btn-outline" style="padding:6px 12px; font-size:11px;" onclick="navigate('quests')">Daily Quests</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hub Navigation Grid (Distinct Theme Zones) -->
+    <h3 style="margin-top:18px; font-size:14px; color:var(--accent);">EXPLORE ARENA ZONES</h3>
+    <div class="hub-grid">
+      <div class="hub-tile" style="--tile-color:#ff2a55;" onclick="navigate('tournaments')">
+        <h3>🏆 TOURNAMENTS</h3>
+        <p>FF & Minecraft Matches, Dynamic Prizes</p>
+      </div>
+      <div class="hub-tile" style="--tile-color:#00ff88;" onclick="navigate('topup')">
+        <h3>💎 TOP-UP & REDEEM</h3>
+        <p>Direct UID Diamonds & Redeem Codes</p>
+      </div>
+      <div class="hub-tile" style="--tile-color:#ffd700;" onclick="navigate('quests')">
+        <h3>⚡ DAILY QUESTS</h3>
+        <p>Unlock Glow Names, Frames & Avatars</p>
+      </div>
+      <div class="hub-tile" style="--tile-color:#b829ff;" onclick="navigate('mods')">
+        <h3>🧩 MODS VAULT</h3>
+        <p>Exclusive MCPE & Game Shaders/Packs</p>
+      </div>
+      <div class="hub-tile" style="--tile-color:#ff6b00;" onclick="navigate('idsell')">
+        <h3>🔥 ID MARKET</h3>
+        <p>Verified Pro Gaming IDs Buying & Selling</p>
+      </div>
+      <div class="hub-tile" style="--tile-color:#38bdf8;" onclick="navigate('smp')">
+        <h3>🌍 SMP SERVERS</h3>
+        <p>24/7 Lifesteal & Survival IP Access</p>
+      </div>
+    </div>
+
+    <!-- Seasonal Leaderboard -->
+    <div class="glass-card" style="margin-top:18px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="font-size:15px; color:var(--gold);">👑 SEASONAL LEADERBOARD</h3>
+        <span style="font-size:11px; color:var(--text-muted);">1 PT = ₹1</span>
+      </div>
+      <div id="leaderboardList"></div>
+    </div>
+  </section>
+
+  <!-- 2. TOURNAMENTS SECTION -->
+  <section id="sec-tournaments" class="section">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="font-size:18px; color:var(--accent);">🏆 LIVE TOURNAMENTS</h2>
+      <span class="badge badge-live">PRIZE POOL ACTIVE</span>
+    </div>
+    <div id="tournamentList"></div>
+  </section>
+
+  <!-- 3. DIAMOND TOP-UP & REDEEM CODE SECTION -->
+  <section id="sec-topup" class="section">
+    <h2 style="font-size:18px; color:var(--accent); margin-bottom:12px;">💎 STORE: TOP-UP & REDEEM</h2>
+    <div class="tab-bar">
+      <button class="tab-btn active" id="subTopupBtn" onclick="switchStoreTab('diamond')">Free Fire UID Top-Up</button>
+      <button class="tab-btn" id="subRedeemBtn" onclick="switchStoreTab('redeem')">Google Play Redeem Code</button>
+      <button class="tab-btn" id="subOrdersBtn" onclick="switchStoreTab('orders')">My Orders & Codes</button>
+    </div>
+
+    <!-- UID Diamond Top-Up -->
+    <div id="store-diamond">
+      <div class="glass-card" style="margin-bottom:14px;">
+        <label style="font-size:13px; color:var(--accent); font-weight:700;">STEP 1: ENTER FREE FIRE PLAYER UID</label>
+        <input type="number" id="ffUidInput" class="input-field" style="margin-top:6px;" placeholder="e.g. 2489104721">
+        <label style="font-size:13px; color:var(--accent); font-weight:700;">STEP 2: SELECT DIAMOND PACK</label>
+        <div id="diamondPacksGrid" style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- Redeem Code Packs -->
+    <div id="store-redeem" style="display:none;">
+      <div class="glass-card" style="margin-bottom:14px;">
+        <label style="font-size:13px; color:var(--accent); font-weight:700;">DELIVERY GMAIL ADDRESS</label>
+        <input type="email" id="redeemEmailInput" class="input-field" style="margin-top:6px;" placeholder="Your Gmail for Redeem Code">
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          Code will be sent to your Gmail AND delivered directly to your <b>My Orders & Codes</b> inbox below!
+        </p>
+        <div id="redeemPacksGrid" style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px;"></div>
+      </div>
+    </div>
+
+    <!-- User Order History & Delivered Redeem Codes -->
+    <div id="store-orders" style="display:none;">
+      <div id="userOrdersList"></div>
+    </div>
+  </section>
+
+  <!-- 4. DAILY QUESTS & REWARDS SECTION -->
+  <section id="sec-quests" class="section">
+    <div class="glass-card" style="margin-bottom:14px; border-color:var(--gold);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size:17px; color:var(--gold);">⚡ DAILY QUESTS</h2>
+          <p style="font-size:12px; color:var(--text-muted);">Complete tasks once per day to unlock exclusive styles</p>
+        </div>
+        <div style="text-align:right;">
+          <span style="font-size:10px; color:var(--gold); display:block;">AUTO RESET</span>
+          <strong style="font-size:13px;" id="resetTimerText">04:00 AM</strong>
+        </div>
+      </div>
+    </div>
+    <div id="dailyQuestsList"></div>
+  </section>
+
+  <!-- 5. MODS VAULT (DISTINCT PURPLE/PINK THEME) -->
+  <section id="sec-mods" class="section">
+    <h2 style="font-size:18px; color:var(--accent); margin-bottom:12px;">🧩 EXCLUSIVE MODS & SHADERS</h2>
+    <div id="modsList"></div>
+  </section>
+
+  <!-- 6. ID SELLING MARKETPLACE (DISTINCT ORANGE/GOLD THEME) -->
+  <section id="sec-idsell" class="section">
+    <h2 style="font-size:18px; color:var(--accent); margin-bottom:12px;">🔥 VERIFIED ID MARKETPLACE</h2>
+    <div id="idSellList"></div>
+  </section>
+
+  <!-- 7. SMP SERVERS (DISTINCT SKY/EMERALD THEME) -->
+  <section id="sec-smp" class="section">
+    <h2 style="font-size:18px; color:var(--accent); margin-bottom:12px;">🌍 MINECRAFT SMP SERVERS</h2>
+    <div id="smpList"></div>
+  </section>
+
+  <!-- 8. USER PROFILE & COSMETICS LOCKER -->
+  <section id="sec-profile" class="section">
+    <div class="glass-card" style="margin-bottom:14px; text-align:center;">
+      <div id="profAvatarPreview" class="avatar-wrapper frame-default" style="width:74px; height:74px; font-size:34px; margin:0 auto 10px;">🥷</div>
+      <div id="profNamePreview" class="name-default" style="font-size:22px;">Player</div>
+      <div style="margin-top:4px;"><span id="profBadgePreview" class="badge badge-gold">ROOKIE</span></div>
+      <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">Equip cosmetics unlocked from Daily Quests</p>
+    </div>
+
+    <div class="glass-card" style="margin-bottom:14px;">
+      <h3 style="font-size:14px; color:var(--accent); margin-bottom:8px;">✨ UNLOCKED NAME STYLES</h3>
+      <div id="unlockedNamesGrid" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+
+      <h3 style="font-size:14px; color:var(--accent); margin:14px 0 8px;">🖼️ UNLOCKED AVATAR FRAMES</h3>
+      <div id="unlockedFramesGrid" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+
+      <h3 style="font-size:14px; color:var(--accent); margin:14px 0 8px;">🎭 UNLOCKED AVATARS & TITLES</h3>
+      <div id="unlockedAvatarsGrid" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+    </div>
+
+    <button class="btn btn-danger" style="width:100%;" onclick="logoutUser()">LOGOUT ACCOUNT</button>
+  </section>
+
+  <!-- 9. ADMIN COMMAND CENTER -->
+  <section id="sec-admin" class="section">
+    <h2 style="font-size:18px; color:#ff2a55; margin-bottom:12px;">🛡️ ADMIN COMMAND PANEL</h2>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchAdminTab('adm-tourney', this)">+ Tournament</button>
+      <button class="tab-btn" onclick="switchAdminTab('adm-orders', this)">TopUp/Redeem Orders</button>
+      <button class="tab-btn" onclick="switchAdminTab('adm-quests', this)">+ Daily Quest</button>
+      <button class="tab-btn" onclick="switchAdminTab('adm-users', this)">Users & Points</button>
+      <button class="tab-btn" onclick="switchAdminTab('adm-qr', this)">Payment QR</button>
+    </div>
+
+    <!-- Admin: Create Tournament with Dynamic Prizes & Award Winner -->
+    <div id="adm-tourney" class="admin-sub">
+      <div class="glass-card" style="margin-bottom:14px;">
+        <h3 style="font-size:14px; color:var(--gold); margin-bottom:10px;">CREATE NEW TOURNAMENT</h3>
+        <input type="text" id="tTitle" class="input-field" placeholder="Tournament Title (e.g. FF Bermuda Clash)">
+        <select id="tGame" class="input-field">
+          <option value="Free Fire">Free Fire</option>
+          <option value="Minecraft">Minecraft</option>
+        </select>
+        <input type="number" id="tEntry" class="input-field" placeholder="Entry Fee (₹ / Points, 0 for Free)">
+        <textarea id="tRules" class="input-field" rows="2" placeholder="Match Rules (No Emulator, No Hack, etc.)"></textarea>
+        
+        <label style="font-size:12px; color:var(--accent); font-weight:700;">NUMBER OF PRIZE SLOTS:</label>
+        <select id="tPrizeCount" class="input-field" onchange="renderPrizeInputs()">
+          <option value="1">1 Prize (1st Place Only)</option>
+          <option value="2">2 Prizes (1st & 2nd Place)</option>
+          <option value="3" selected>3 Prizes (1st, 2nd & 3rd Place)</option>
+        </select>
+        <div id="dynamicPrizeFields"></div>
+        <button class="btn" style="width:100%;" onclick="adminCreateTournament()">PUBLISH TOURNAMENT</button>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="font-size:14px; color:#00ff88; margin-bottom:8px;">🏆 AUTO-AWARD MATCH WINNER</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Select Tournament & Winner Username to credit Points (1 Pt = ₹1) automatically:</p>
+        <select id="winTourneySelect" class="input-field" onchange="populateTourneyPlayers()"></select>
+        <select id="winUserSelect" class="input-field"></select>
+        <input type="number" id="winPointsAmount" class="input-field" placeholder="Points / ₹ to Credit Winner (e.g. 100)">
+        <button class="btn" style="width:100%;" onclick="adminAwardWinner()">CREDIT WINNER POINTS</button>
+      </div>
+    </div>
+
+    <!-- Admin: Manage Top-Up & Redeem Orders -->
+    <div id="adm-orders" class="admin-sub" style="display:none;">
+      <div class="glass-card">
+        <h3 style="font-size:14px; color:#00ff88; margin-bottom:10px;">PENDING TOP-UPS & REDEEM CODES</h3>
+        <div id="adminOrdersList"></div>
+      </div>
+    </div>
+
+    <!-- Admin: Create Daily Quest with Custom Reward -->
+    <div id="adm-quests" class="admin-sub" style="display:none;">
+      <div class="glass-card">
+        <h3 style="font-size:14px; color:var(--gold); margin-bottom:10px;">ADD NEW DAILY QUEST</h3>
+        <input type="text" id="qTitle" class="input-field" placeholder="Quest Title (e.g. Subscribe Nexus YT)">
+        <input type="text" id="qLink" class="input-field" placeholder="Target URL (https://youtube.com/...)">
+        <select id="qRewardType" class="input-field">
+          <option value="nameStyle">Unlock Name Glow/Sparkle Style</option>
+          <option value="frame">Unlock Avatar Frame</option>
+          <option value="avatar">Unlock Custom Avatar</option>
+          <option value="badge">Unlock Profile Title/Badge</option>
+        </select>
+        <input type="text" id="qRewardValue" class="input-field" placeholder="Reward Name (e.g. Sparkle Rainbow / Cyber Frame)">
+        <button class="btn" style="width:100%;" onclick="adminAddQuest()">PUBLISH QUEST</button>
+      </div>
+    </div>
+
+    <!-- Admin: User Management (Privacy Safe: No Passwords Shown) -->
+    <div id="adm-users" class="admin-sub" style="display:none;">
+      <div class="glass-card">
+        <h3 style="font-size:14px; color:var(--accent); margin-bottom:6px;">REGISTERED PLAYERS (PRIVACY PROTECTED)</h3>
+        <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">Passwords are encrypted & hidden from Admin view.</p>
+        <div id="adminUsersList"></div>
+      </div>
+    </div>
+
+    <!-- Admin: QR Code Settings -->
+    <div id="adm-qr" class="admin-sub" style="display:none;">
+      <div class="glass-card">
+        <h3 style="font-size:14px; color:var(--accent); margin-bottom:10px;">PAYMENT UPI / QR CONFIGURATION</h3>
+        <input type="text" id="adminUpiId" class="input-field" placeholder="Enter UPI ID (e.g. nexuspay@upi)">
+        <input type="text" id="adminQrImage" class="input-field" placeholder="Optional QR Image URL (leave blank for auto QR)">
+        <button class="btn" style="width:100%;" onclick="saveQrSettings()">SAVE PAYMENT QR</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- PAYMENT SCANNER MODAL (FOR TOP-UP & REDEEM CODE) -->
+<div id="paymentModal" class="modal-overlay">
+  <div class="modal-box" style="text-align:center;">
+    <h3 style="color:var(--accent); font-size:18px;">SCAN & PAY</h3>
+    <p id="payModalDesc" style="font-size:13px; color:#cbd5e1; margin-top:4px;"></p>
+    <div class="qr-placeholder" id="qrDisplayBox">
+      <div>
+        <div style="font-size:28px;">📱</div>
+        <div style="font-size:12px; margin-top:4px;">UPI QR SCANNER</div>
+        <div id="displayUpiText" style="font-size:11px; color:#0f172a; margin-top:4px;">nexuspay@upi</div>
+      </div>
+    </div>
+    <p style="font-size:12px; color:var(--gold); margin-bottom:10px;">
+      Amount to Pay: <strong id="payModalAmount" style="font-size:16px;">₹0</strong>
+    </p>
+    <input type="text" id="utrInput" class="input-field" placeholder="Enter 12-Digit UTR / Transaction Ref No.">
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="closePaymentModal()">Cancel</button>
+      <button class="btn" style="flex:1;" onclick="confirmOrderPayment()">I Have Paid</button>
+    </div>
+  </div>
 </div>
 
-<div class="container">
-    <!-- Sponsor Banner Display (Synced with Admin Panel) -->
-    <div id="sponsorContainer"></div>
+<!-- BOTTOM NAVIGATION BAR -->
+<nav class="bottom-nav">
+  <div class="nav-item active" id="nav-lobby" onclick="navigate('lobby')">
+    <span class="icon">🏠</span><span>Lobby</span>
+  </div>
+  <div class="nav-item" id="nav-tournaments" onclick="navigate('tournaments')">
+    <span class="icon">🏆</span><span>Matches</span>
+  </div>
+  <div class="nav-item" id="nav-topup" onclick="navigate('topup')">
+    <span class="icon">💎</span><span>Top-Up</span>
+  </div>
+  <div class="nav-item" id="nav-quests" onclick="navigate('quests')">
+    <span class="icon">⚡</span><span>Quests</span>
+  </div>
+  <div class="nav-item" id="nav-profile" onclick="navigate('profile')">
+    <span class="icon">👤</span><span>Profile</span>
+  </div>
+</nav>
 
-    <!-- 1. TOURNAMENTS & SAFE MATCH PREDICTION -->
-    <div id="tournaments" class="section active">
-        <h2>ACTIVE TOURNAMENTS</h2>
-        <p style="color:var(--text-muted);">Join competitive matches using your Arena Points (1 Pt = Real Value).</p>
-        <div class="grid" id="tournamentList"></div>
-    </div>
-
-    <!-- 2. MINECRAFT MOD & CLIENT HUB -->
-    <div id="modhub" class="section">
-        <h2>MINECRAFT MOD & CLIENT HUB</h2>
-        <div class="filter-bar">
-            <input type="text" id="modSearch" placeholder="Search mods, shaders, clients..." onkeyup="renderMods()" style="flex:1; min-width:180px;">
-            <select id="modCat" onchange="renderMods()">
-                <option value="ALL">All Categories</option>
-                <option value="PvP Client">PvP Clients</option>
-                <option value="Mod / Addon">Mods & Addons</option>
-                <option value="Shader">Shaders</option>
-                <option value="Texture Pack">Texture Packs</option>
-            </select>
-            <select id="modVer" onchange="renderMods()">
-                <option value="ALL">All Versions</option>
-                <option value="1.21">MC 1.21</option>
-                <option value="1.20">MC 1.20</option>
-                <option value="1.8.9">MC 1.8.9 PvP</option>
-            </select>
-        </div>
-        <div class="grid" id="modList"></div>
-    </div>
-
-    <!-- 3. LEADERBOARD -->
-    <div id="leaderboard" class="section">
-        <div class="card">
-            <h2>TOP ARENA PLAYERS</h2>
-            <table>
-                <thead><tr><th>Rank</th><th>Player</th><th>Level</th><th>Points</th><th>XP</th></tr></thead>
-                <tbody id="leaderboardBody"></tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- 4. DAILY TASKS & REFERRAL -->
-    <div id="quests" class="section">
-        <div class="grid">
-            <div class="card">
-                <h3>DAILY TASKS</h3>
-                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">Earn small points & XP daily without spending.</p>
-                <div id="dailyTaskList"></div>
-            </div>
-            <div class="card">
-                <h3>REFER & EARN (+2 PTS)</h3>
-                <p style="color:var(--text-muted); margin:10px 0;">Invite friends with your code. When they join, both earn +2 Points!</p>
-                <div style="background:#07090e; padding:12px; border:1px dashed var(--neon-cyan); text-align:center; font-family:'Orbitron'; color:var(--neon-cyan);" id="myRefCode">SPY-0000</div>
-                <button class="btn-cyber" onclick="copyRef()">COPY REFERRAL CODE</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 5. PROFILE WITH CROPPER -->
-    <div id="profile" class="section">
-        <div class="card" style="padding:0; overflow:hidden; margin-bottom:16px;">
-            <div class="banner-box" id="profBanner">
-                <label style="position:absolute; bottom:10px; right:10px; background:rgba(0,0,0,0.8); border:1px solid var(--neon-cyan); padding:5px 10px; cursor:pointer; font-size:0.8rem;">
-                    Edit Banner
-                    <input type="file" accept="image/*" hidden onchange="openCropper(event, 'banner')">
-                </label>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; padding:0 20px 18px 0; flex-wrap:wrap;">
-                <div style="display:flex; align-items:flex-end; gap:12px;">
-                    <div class="avatar-box" id="profAvatar"></div>
-                    <div>
-                        <h3 id="profName">Player</h3>
-                        <p id="profBio" style="color:var(--text-muted);">Competitive Gamer</p>
-                    </div>
-                </div>
-                <label class="nav-btn" style="cursor:pointer;">
-                    Change Avatar
-                    <input type="file" accept="image/*" hidden onchange="openCropper(event, 'avatar')">
-                </label>
-            </div>
-        </div>
-        <div class="card">
-            <h3>UPDATE BIO</h3>
-            <div style="display:flex; gap:10px; margin-top:10px;">
-                <input type="text" id="editBioInput" placeholder="Write your gaming bio..." style="flex:1;">
-                <button class="btn-cyber" style="width:auto; margin-top:0;" onclick="saveBio()">SAVE</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Crop Modal -->
-<div class="modal" id="cropModal">
-    <div class="modal-content">
-        <h3 style="margin-bottom:10px;">CROP IMAGE</h3>
-        <div><img id="cropImage" style="max-width:100%; max-height:320px;"></div>
-        <div style="display:flex; gap:10px; margin-top:12px;">
-            <button class="btn-cyber" onclick="applyCrop()">SAVE IMAGE</button>
-            <button class="nav-btn" onclick="closeModal('cropModal')">CANCEL</button>
-        </div>
-    </div>
-</div>
-
-<!-- Mod & Prediction Modal -->
-<div class="modal" id="infoModal">
-    <div class="modal-content" id="infoModalBody"></div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
 <script>
-    const defaultSponsors = [
-        { id: 1, title: "SPYBOY OFFICIAL STORE", desc: "Get Custom Minecraft Capes & VIP Tournament Passes!", link: "#", btnText: "VISIT STORE" }
-    ];
+  // --- INITIAL DATA & STORAGE ENGINE ---
+  const STORAGE_KEY = 'nexus_arena_v21_data';
+  const ADMIN_EMAIL = 'admin@nexus.gg';
 
-    const defaultTournaments = [
-        { id: 1, title: "Free Fire Clash Squad", game: "Free Fire", entryFee: 4, prize: "15 Pts + MVP Badge", slots: "12/32", teamA: "Team Alpha", teamB: "Team Viper" },
-        { id: 2, title: "Minecraft Bedwars 1v1", game: "Minecraft", entryFee: 3, prize: "10 Pts + Champion Title", slots: "8/16", teamA: "ShadowPvP", teamB: "BlazeKing" }
-    ];
+  const defaultData = {
+    upiId: 'nexusarena@upi',
+    qrUrl: '',
+    users: [
+      { username: 'AdminBoss', email: ADMIN_EMAIL, points: 5000, joined: [], completedQuests: {}, lastResetDate: '', unlockedNames: ['name-sparkle','name-gold','name-neon-cyan'], unlockedFrames: ['frame-royal','frame-gold','frame-cyber'], unlockedAvatars: ['👑','🥷','🐉'], unlockedBadges: ['FOUNDER','MVP'], activeName: 'name-sparkle', activeFrame: 'frame-royal', activeAvatar: '👑', activeBadge: 'FOUNDER' },
+      { username: 'ShadowSlayer', email: 'shadow@gmail.com', points: 450, joined: ['t1'], completedQuests: {}, lastResetDate: '', unlockedNames: ['name-neon-cyan'], unlockedFrames: ['frame-cyber'], unlockedAvatars: ['🥷'], unlockedBadges: ['PRO'], activeName: 'name-neon-cyan', activeFrame: 'frame-cyber', activeAvatar: '🥷', activeBadge: 'PRO' },
+      { username: 'ViperX', email: 'viper@gmail.com', points: 320, joined: ['t1'], completedQuests: {}, lastResetDate: '', unlockedNames: ['name-gold'], unlockedFrames: ['frame-gold'], unlockedAvatars: ['🐺'], unlockedBadges: ['HUNTER'], activeName: 'name-gold', activeFrame: 'frame-gold', activeAvatar: '🐺', activeBadge: 'HUNTER' }
+    ],
+    tournaments: [
+      {
+        id: 't1',
+        title: 'FF Bermuda Pro Solo Clash',
+        game: 'Free Fire',
+        entry: 20,
+        rules: 'No PC/Emulator allowed. Mobile only. Level 40+ required. Room ID shared 15 mins before start.',
+        prizes: ['1st Prize: ₹300 + 300 Pts', '2nd Prize: ₹150 + 150 Pts', '3rd Prize: ₹50 + 50 Pts'],
+        players: ['ShadowSlayer', 'ViperX']
+      },
+      {
+        id: 't2',
+        title: 'Minecraft Lifesteal PvP Duel',
+        game: 'Minecraft',
+        entry: 0,
+        rules: 'Vanilla Netherite kit provided. No crystal spam. Fair 1v1 bracket.',
+        prizes: ['1st Prize: ₹200 + Royal Frame'],
+        players: []
+      }
+    ],
+    diamondPacks: [
+      { id: 'd1', name: '100 + 10 Diamonds', price: 80 },
+      { id: 'd2', name: '310 + 31 Diamonds', price: 240 },
+      { id: 'd3', name: '520 + 52 Diamonds', price: 400 },
+      { id: 'd4', name: '1060 + 106 Diamonds', price: 800 }
+    ],
+    redeemPacks: [
+      { id: 'r1', name: '₹30 Google Play Code', price: 30 },
+      { id: 'r2', name: '₹80 Google Play Code', price: 80 },
+      { id: 'r3', name: '₹160 Google Play Code', price: 160 },
+      { id: 'r4', name: '₹500 Google Play Code', price: 500 }
+    ],
+    orders: [],
+    quests: [
+      { id: 'q1', title: 'Subscribe Official YouTube Channel', link: 'https://youtube.com', rewardType: 'nameStyle', rewardValue: 'name-sparkle', rewardLabel: '✨ Rainbow Sparkle Name' },
+      { id: 'q2', title: 'Watch Tournament Highlights (30s)', link: 'https://youtube.com', rewardType: 'frame', rewardValue: 'frame-cyber', rewardLabel: '💠 Neon Cyber Frame' },
+      { id: 'q3', title: 'Join Discord & Instagram Community', link: 'https://instagram.com', rewardType: 'nameStyle', rewardValue: 'name-gold', rewardLabel: '🌟 Golden Glow Name' },
+      { id: 'q4', title: 'Share Arena App with Squad', link: 'https://youtube.com', rewardType: 'badge', rewardValue: 'ELITE SQUAD', rewardLabel: '🏅 ELITE SQUAD Title' }
+    ],
+    mods: [
+      { title: 'BSL Ultra RTX Shaders (MCPE 1.21)', desc: 'Realistic water reflections & dynamic shadows for mobile.', tag: 'FREE DOWNLOAD' },
+      { title: 'Pro Headshot Sensi & HUD Config', desc: 'Optimized DPI & custom HUD layout for Free Fire tournaments.', tag: 'VERIFIED' }
+    ],
+    idMarket: [
+      { title: 'FF Level 74 • Season 2 Heroic • 12 Evo Max', price: '₹2,499', seller: 'Verified Admin Escrow' },
+      { title: 'Minecraft Java + Bedrock Full Access Account', price: '₹1,199', seller: 'Instant Mail Change' }
+    ],
+    smpServers: [
+      { name: 'NEXUS LIFESTEAL S4', ip: 'play.nexusarena.gg', port: '19132', status: 'ONLINE • 64/100 Players' },
+      { name: 'NEXUS BEDWARS & DUELS', ip: 'duels.nexusarena.gg', port: '19132', status: 'ONLINE • 42/100 Players' }
+    ]
+  };
 
-    const defaultMods = [
-        { id: 101, name: "SpyBoy PvP FPS Boost Client", category: "PvP Client", version: "1.8.9", downloads: 1420, desc: "Low-latency PvP client with CPS counter & +120 FPS boost.", guide: "Extract ZIP to .minecraft/versions and launch.", link: "#" },
-        { id: 102, name: "BSL Neon Night Shaders", category: "Shader", version: "1.21", downloads: 980, desc: "Cyberpunk night lighting and realistic water reflections.", guide: "Move ZIP to shaderpacks folder and activate in Iris/OptiFine.", link: "#" },
-        { id: 103, name: "Bedwars Tactical 16x Pack", category: "Texture Pack", version: "1.20", downloads: 750, desc: "Short swords & clear wool outlines for fast PvP.", guide: "Place inside resourcepacks folder.", link: "#" }
-    ];
+  let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData;
+  let currentUserEmail = localStorage.getItem('nexus_logged_email') || null;
+  let authMode = 'login';
+  let pendingOrder = null;
 
-    let currentUser = JSON.parse(localStorage.getItem('spy_current_user')) || null;
-    let cropper = null;
-    let cropTarget = 'avatar';
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  }
 
-    function init() {
-        if (!localStorage.getItem('spy_sponsors')) localStorage.setItem('spy_sponsors', JSON.stringify(defaultSponsors));
-        if (!localStorage.getItem('spy_tournaments')) localStorage.setItem('spy_tournaments', JSON.stringify(defaultTournaments));
-        if (!localStorage.getItem('spy_mods')) localStorage.setItem('spy_mods', JSON.stringify(defaultMods));
+  function getCurrentUser() {
+    return appState.users.find(u => u.email === currentUserEmail);
+  }
 
-        if (currentUser) {
-            document.getElementById('authOverlay').style.display = 'none';
-            updateUI();
-        }
-        renderSponsors();
-        renderTournaments();
-        renderMods();
-        renderLeaderboard();
-        renderTasks();
+  // --- 4:00 AM DAILY QUEST AUTO-RESET LOGIC ---
+  function getResetCycleKey() {
+    const now = new Date();
+    // Shift time back by 4 hours so day flips at 04:00 AM
+    const shifted = new Date(now.getTime() - (4 * 60 * 60 * 1000));
+    return shifted.toISOString().split('T')[0];
+  }
+
+  function checkDailyQuestReset(user) {
+    if (!user) return;
+    const currentCycle = getResetCycleKey();
+    if (user.lastResetDate !== currentCycle) {
+      user.completedQuests = {};
+      user.lastResetDate = currentCycle;
+      saveState();
+    }
+  }
+
+  // --- AUTHENTICATION ---
+  function switchAuthMode(mode) {
+    authMode = mode;
+    document.getElementById('tabLoginBtn').className = mode === 'login' ? 'btn' : 'btn btn-outline';
+    document.getElementById('tabRegBtn').className = mode === 'register' ? 'btn' : 'btn btn-outline';
+  }
+
+  function handleAuth() {
+    const username = document.getElementById('authUsername').value.trim();
+    const email = document.getElementById('authEmail').value.trim().toLowerCase();
+    const pass = document.getElementById('authPassword').value.trim();
+
+    if (!email || !pass || (authMode === 'register' && !username)) {
+      alert('Please fill all required fields!');
+      return;
     }
 
-    function handleLogin() {
-        const user = document.getElementById('authUser').value.trim();
-        const email = document.getElementById('authEmail').value.trim();
-        const ref = document.getElementById('authRef').value.trim();
-        if (!user || !email) return alert("Enter Username and Gmail!");
-
-        let users = JSON.parse(localStorage.getItem('spy_users')) || [];
-        let existing = users.find(u => u.email === email);
-
-        if (!existing) {
-            let bonus = ref ? 7 : 5; // 5 Pts Sign-up bonus + 2 Pts Referral bonus
-            existing = {
-                id: Date.now(),
-                username: user,
-                email: email,
-                points: bonus,
-                xp: 10,
-                bio: "Competitive Gamer | SpyBoy Arena",
-                refCode: "SPY-" + Math.floor(1000 + Math.random() * 9000),
-                avatar: "",
-                banner: "",
-                claimedTasks: [],
-                dailyBetUsed: 0,
-                lastBetDate: new Date().toDateString()
-            };
-            users.push(existing);
-            localStorage.setItem('spy_users', JSON.stringify(users));
-            alert(`Welcome ${user}! You received +${bonus} Points Sign-Up Bonus!`);
-        }
-
-        currentUser = existing;
-        localStorage.setItem('spy_current_user', JSON.stringify(currentUser));
-        document.getElementById('authOverlay').style.display = 'none';
-        updateUI();
-        renderLeaderboard();
-    }
-
-    function logout() {
-        localStorage.removeItem('spy_current_user');
-        location.reload();
-    }
-
-    function syncUser() {
-        let users = JSON.parse(localStorage.getItem('spy_users')) || [];
-        const idx = users.findIndex(u => u.email === currentUser.email);
-        if (idx !== -1) users[idx] = currentUser;
-        localStorage.setItem('spy_users', JSON.stringify(users));
-        localStorage.setItem('spy_current_user', JSON.stringify(currentUser));
-        updateUI();
-        renderLeaderboard();
-    }
-
-    function updateUI() {
-        if (!currentUser) return;
-        const today = new Date().toDateString();
-        if (currentUser.lastBetDate !== today) {
-            currentUser.dailyBetUsed = 0;
-            currentUser.lastBetDate = today;
-        }
-        const lvl = Math.floor(currentUser.xp / 50) + 1;
-        const titles = ["ROOKIE", "STRIKER", "VETERAN", "ELITE", "CYBER LEGEND"];
-        const title = titles[Math.min(lvl - 1, titles.length - 1)];
-
-        document.getElementById('dispName').innerText = currentUser.username;
-        document.getElementById('dispTitle').innerText = `LVL ${lvl} ${title}`;
-        document.getElementById('dispXP').innerText = `${currentUser.xp} XP`;
-        document.getElementById('dispPts').innerText = `${currentUser.points} PTS`;
-        document.getElementById('myRefCode').innerText = currentUser.refCode;
-        document.getElementById('profName').innerText = `${currentUser.username} [${title}]`;
-        document.getElementById('profBio').innerText = currentUser.bio;
-        if (currentUser.avatar) document.getElementById('profAvatar').style.backgroundImage = `url(${currentUser.avatar})`;
-        if (currentUser.banner) document.getElementById('profBanner').style.backgroundImage = `url(${currentUser.banner})`;
-    }
-
-    function switchTab(id, btn) {
-        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById(id).classList.add('active');
-        btn.classList.add('active');
-    }
-
-    function renderSponsors() {
-        const sponsors = JSON.parse(localStorage.getItem('spy_sponsors')) || [];
-        if (sponsors.length === 0) return;
-        const s = sponsors[0];
-        document.getElementById('sponsorContainer').innerHTML = `
-            <div class="sponsor-banner">
-                <div>
-                    <span class="sponsor-tag">SPONSORED</span>
-                    <h3 style="margin-top:4px; color:var(--neon-cyan);">${s.title}</h3>
-                    <p style="color:var(--text-muted); font-size:0.95rem;">${s.desc}</p>
-                </div>
-                <a href="${s.link}" target="_blank" class="btn-cyber" style="width:auto; margin-top:0; text-decoration:none;">${s.btnText || 'CHECK NOW'}</a>
-            </div>
-        `;
-    }
-
-    function renderTournaments() {
-        const list = JSON.parse(localStorage.getItem('spy_tournaments')) || [];
-        document.getElementById('tournamentList').innerHTML = list.map(t => `
-            <div class="card">
-                <span class="card-tag">${t.game}</span>
-                <h3>${t.title}</h3>
-                <p style="color:var(--neon-gold); margin:6px 0; font-weight:700;">Entry Fee: ${t.entryFee} Pts</p>
-                <p style="color:var(--neon-green); font-weight:700;">Winner Prize: ${t.prize}</p>
-                <p style="color:var(--text-muted); font-size:0.85rem; margin-top:4px;">Slots: ${t.slots}</p>
-                <button class="btn-cyber" onclick="joinTourney(${t.id})">JOIN MATCH (-${t.entryFee} PTS)</button>
-                <button class="nav-btn" style="width:100%; margin-top:8px;" onclick="openPredict(${t.id})">MATCH PREDICTION (MAX 5 PTS/DAY)</button>
-            </div>
-        `).join('');
-    }
-
-    function joinTourney(id) {
-        const list = JSON.parse(localStorage.getItem('spy_tournaments')) || [];
-        const t = list.find(x => x.id === id);
-        if (!t) return;
-        if (currentUser.points < t.entryFee) {
-            return alert(`Insufficient Points! You need ${t.entryFee} Pts to join.`);
-        }
-        currentUser.points -= t.entryFee;
-        currentUser.xp += 10;
-        syncUser();
-        alert(`Joined ${t.title}! -${t.entryFee} Pts deducted. Earned +10 XP!`);
-    }
-
-    function openPredict(id) {
-        const list = JSON.parse(localStorage.getItem('spy_tournaments')) || [];
-        const t = list.find(x => x.id === id);
-        if (!t) return;
-        const used = currentUser.dailyBetUsed || 0;
-        const remaining = Math.max(0, 5 - used);
-
-        document.getElementById('infoModalBody').innerHTML = `
-            <h3>LIVE MATCH PREDICTION</h3>
-            <p style="color:var(--text-muted); margin:6px 0;">${t.title} (${t.teamA || 'Team A'} vs ${t.teamB || 'Team B'})</p>
-            <p style="color:var(--neon-gold); font-size:0.9rem; margin-bottom:12px;">Daily Safety Limit: ${remaining} / 5 Pts remaining today</p>
-            <select id="predTeam" style="width:100%; margin-bottom:10px;">
-                <option value="${t.teamA || 'Team A'}">${t.teamA || 'Team A'}</option>
-                <option value="${t.teamB || 'Team B'}">${t.teamB || 'Team B'}</option>
-            </select>
-            <select id="predAmt" style="width:100%; margin-bottom:12px;">
-                <option value="1">Predict with 1 Pt (Win 2 Pts)</option>
-                <option value="2">Predict with 2 Pts (Win 4 Pts)</option>
-            </select>
-            <button class="btn-cyber" onclick="placePrediction()">CONFIRM PREDICTION</button>
-            <button class="nav-btn" style="width:100%; margin-top:8px;" onclick="closeModal('infoModal')">CLOSE</button>
-        `;
-        document.getElementById('infoModal').style.display = 'flex';
-    }
-
-    function placePrediction() {
-        const amt = parseInt(document.getElementById('predAmt').value);
-        const team = document.getElementById('predTeam').value;
-        const used = currentUser.dailyBetUsed || 0;
-
-        if (used + amt > 5) return alert("Daily Limit Reached! Max 5 Pts per day allowed for predictions.");
-        if (currentUser.points < amt) return alert("Not enough Points!");
-
-        currentUser.points -= amt;
-        currentUser.dailyBetUsed = used + amt;
-        currentUser.xp += 5;
-        syncUser();
-        closeModal('infoModal');
-        alert(`Prediction placed on ${team} for ${amt} Pt(s)! Daily limit used: ${currentUser.dailyBetUsed}/5 Pts.`);
-    }
-
-    function renderMods() {
-        const mods = JSON.parse(localStorage.getItem('spy_mods')) || [];
-        const q = document.getElementById('modSearch').value.toLowerCase();
-        const cat = document.getElementById('modCat').value;
-        const ver = document.getElementById('modVer').value;
-
-        const filtered = mods.filter(m =>
-            (cat === 'ALL' || m.category === cat) &&
-            (ver === 'ALL' || m.version === ver) &&
-            (m.name.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q))
-        );
-
-        document.getElementById('modList').innerHTML = filtered.map(m => `
-            <div class="card">
-                <span class="card-tag">${m.version}</span>
-                <small style="color:var(--neon-cyan);">${m.category}</small>
-                <h3 style="margin:4px 0;">${m.name}</h3>
-                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:8px;">${m.desc}</p>
-                <small style="color:var(--neon-green);">⬇ ${m.downloads} Downloads</small>
-                <button class="btn-cyber" onclick="openModDetails(${m.id})">VIEW & DOWNLOAD</button>
-            </div>
-        `).join('');
-    }
-
-    function openModDetails(id) {
-        const mods = JSON.parse(localStorage.getItem('spy_mods')) || [];
-        const m = mods.find(x => x.id === id);
-        if (!m) return;
-        document.getElementById('infoModalBody').innerHTML = `
-            <span class="badge badge-lvl">${m.category} • MC ${m.version}</span>
-            <h2 style="margin:8px 0;">${m.name}</h2>
-            <p style="color:var(--text-muted); margin-bottom:12px;">${m.desc}</p>
-            <div style="background:#07090e; padding:10px; border-left:3px solid var(--neon-green); margin-bottom:12px;">
-                <strong>Install Guide:</strong><br><span style="color:var(--text-muted); font-size:0.9rem;">${m.guide}</span>
-            </div>
-            <button class="btn-cyber" onclick="downloadMod(${m.id})">DOWNLOAD NOW (+5 XP)</button>
-            <button class="nav-btn" style="width:100%; margin-top:8px;" onclick="closeModal('infoModal')">CLOSE</button>
-        `;
-        document.getElementById('infoModal').style.display = 'flex';
-    }
-
-    function downloadMod(id) {
-        let mods = JSON.parse(localStorage.getItem('spy_mods')) || [];
-        const idx = mods.findIndex(x => x.id === id);
-        if (idx !== -1) {
-            mods[idx].downloads += 1;
-            localStorage.setItem('spy_mods', JSON.stringify(mods));
-            currentUser.xp += 5;
-            syncUser();
-            renderMods();
-            alert(`Downloading ${mods[idx].name}... Earned +5 XP!`);
-            if (mods[idx].link && mods[idx].link !== "#") window.open(mods[idx].link, "_blank");
-        }
-    }
-
-    function renderLeaderboard() {
-        let users = JSON.parse(localStorage.getItem('spy_users')) || [];
-        users.sort((a, b) => b.points - a.points || b.xp - a.xp);
-        document.getElementById('leaderboardBody').innerHTML = users.map((u, i) => `
-            <tr>
-                <td style="color:var(--neon-gold); font-weight:700;">#${i + 1}</td>
-                <td>${u.username}</td>
-                <td>LVL ${Math.floor(u.xp / 50) + 1}</td>
-                <td style="color:var(--neon-green); font-weight:700;">${u.points} Pts</td>
-                <td>${u.xp} XP</td>
-            </tr>
-        `).join('');
-    }
-
-    function renderTasks() {
-        const tasks = [
-            { id: 't_checkin', name: 'Daily Arena Check-In', reward: '+1 Pt & +10 XP', xp: 10, pts: 1 },
-            { id: 't_explore', name: 'Browse Minecraft Mod Hub', reward: '+1 Pt & +5 XP', xp: 5, pts: 1 }
-        ];
-        const claimed = currentUser ? (currentUser.claimedTasks || []) : [];
-        document.getElementById('dailyTaskList').innerHTML = tasks.map(t => {
-            const done = claimed.includes(t.id);
-            return `
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:#07090e; margin-bottom:8px; border-left:3px solid var(--neon-cyan);">
-                    <div><strong>${t.name}</strong><br><small style="color:var(--neon-green);">${t.reward}</small></div>
-                    <button class="btn-cyber" style="width:auto; margin-top:0; padding:6px 12px;" ${done ? 'disabled' : ''} onclick="claimTask('${t.id}', ${t.xp}, ${t.pts})">${done ? 'DONE' : 'CLAIM'}</button>
-                </div>
-            `;
-        }).join('');
-    }
-
-    function claimTask(id, xp, pts) {
-        if (!currentUser.claimedTasks) currentUser.claimedTasks = [];
-        if (currentUser.claimedTasks.includes(id)) return;
-        currentUser.claimedTasks.push(id);
-        currentUser.xp += xp;
-        currentUser.points += pts;
-        syncUser();
-        renderTasks();
-    }
-
-    function copyRef() {
-        navigator.clipboard.writeText(currentUser.refCode);
-        alert("Referral Code Copied: " + currentUser.refCode);
-    }
-
-    function openCropper(e, target) {
-        const file = e.target.files[0];
-        if (!file) return;
-        cropTarget = target;
-        const reader = new FileReader();
-        reader.onload = function(ev) {
-            const img = document.getElementById('cropImage');
-            img.src = ev.target.result;
-            document.getElementById('cropModal').style.display = 'flex';
-            if (cropper) cropper.destroy();
-            cropper = new Cropper(img, { aspectRatio: target === 'avatar' ? 1 : 16 / 5, viewMode: 1 });
+    let user = appState.users.find(u => u.email === email);
+    if (authMode === 'register') {
+      if (user) { alert('Email already registered! Please Login.'); return; }
+      user = {
+        username: username,
+        email: email,
+        points: 50, // Welcome bonus
+        joined: [],
+        completedQuests: {},
+        lastResetDate: getResetCycleKey(),
+        unlockedNames: ['name-default'],
+        unlockedFrames: ['frame-default'],
+        unlockedAvatars: ['🥷', '🎮', '🔥'],
+        unlockedBadges: ['ROOKIE'],
+        activeName: 'name-default',
+        activeFrame: 'frame-default',
+        activeAvatar: '🥷',
+        activeBadge: 'ROOKIE'
+      };
+      appState.users.push(user);
+      saveState();
+    } else {
+      if (!user) {
+        // Auto-create if testing quickly
+        user = {
+          username: username || email.split('@')[0],
+          email: email,
+          points: 50,
+          joined: [],
+          completedQuests: {},
+          lastResetDate: getResetCycleKey(),
+          unlockedNames: ['name-default'],
+          unlockedFrames: ['frame-default'],
+          unlockedAvatars: ['🥷', '🎮'],
+          unlockedBadges: ['ROOKIE'],
+          activeName: 'name-default',
+          activeFrame: 'frame-default',
+          activeAvatar: '🥷',
+          activeBadge: 'ROOKIE'
         };
-        reader.readAsDataURL(file);
+        appState.users.push(user);
+        saveState();
+      }
     }
 
-    function applyCrop() {
-        if (!cropper) return;
-        const canvas = cropper.getCroppedCanvas({ width: cropTarget === 'avatar' ? 300 : 900, height: cropTarget === 'avatar' ? 300 : 280 });
-        const url = canvas.toDataURL('image/jpeg', 0.85);
-        if (cropTarget === 'avatar') currentUser.avatar = url;
-        else currentUser.banner = url;
-        syncUser();
-        closeModal('cropModal');
+    currentUserEmail = email;
+    localStorage.setItem('nexus_logged_email', email);
+    document.getElementById('authScreen').classList.remove('open');
+    initApp();
+  }
+
+  function logoutUser() {
+    localStorage.removeItem('nexus_logged_email');
+    location.reload();
+  }
+
+  // --- NAVIGATION & DYNAMIC SECTION THEMES ---
+  function navigate(sec) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('sec-' + sec).classList.add('active');
+
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const navEl = document.getElementById('nav-' + sec);
+    if (navEl) navEl.classList.add('active');
+
+    // Switch Distinct Zone Theme
+    document.body.className = 'theme-' + (sec === 'profile' || sec === 'admin' ? 'lobby' : sec);
+    renderAll();
+  }
+
+  // --- RENDERING FUNCTIONS ---
+  function renderAll() {
+    const user = getCurrentUser();
+    if (!user) return;
+    checkDailyQuestReset(user);
+
+    // Header & Admin Visibility
+    document.getElementById('headerPoints').innerText = user.points;
+    document.getElementById('headerRupees').innerText = user.points;
+    document.getElementById('adminNavBtn').style.display = (user.email === ADMIN_EMAIL) ? 'inline-flex' : 'none';
+
+    // Lobby Hero
+    const lobbyNameEl = document.getElementById('lobbyDisplayName');
+    lobbyNameEl.innerText = user.username;
+    lobbyNameEl.className = user.activeName || 'name-default';
+
+    const lobbyAvEl = document.getElementById('lobbyAvatar');
+    lobbyAvEl.innerText = user.activeAvatar || '🥷';
+    lobbyAvEl.className = 'avatar-wrapper ' + (user.activeFrame || 'frame-default');
+
+    document.getElementById('lobbyBadge').innerText = user.activeBadge || 'ROOKIE';
+    document.getElementById('lobbyEmail').innerText = user.email;
+
+    renderLeaderboard();
+    renderTournaments();
+    renderStore();
+    renderQuests();
+    renderOtherZones();
+    renderProfileLocker();
+    if (user.email === ADMIN_EMAIL) renderAdminPanel();
+  }
+
+  function renderLeaderboard() {
+    const sorted = [...appState.users].sort((a, b) => b.points - a.points).slice(0, 5);
+    document.getElementById('leaderboardList').innerHTML = sorted.map((u, idx) => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <strong style="color:${idx===0?'#ffd700':'#8b9bb4'}; width:20px;">#${idx+1}</strong>
+          <span class="${u.activeName || 'name-default'}">${u.username}</span>
+        </div>
+        <span style="color:var(--gold); font-weight:700;">💎 ${u.points} PTS</span>
+      </div>
+    `).join('');
+  }
+
+  function renderTournaments() {
+    const user = getCurrentUser();
+    document.getElementById('tournamentList').innerHTML = appState.tournaments.map(t => {
+      const isJoined = user.joined.includes(t.id);
+      const prizesHtml = t.prizes.map(p => `<span class="badge badge-gold" style="margin-right:5px; margin-bottom:4px;">${p}</span>`).join('');
+      return `
+        <div class="glass-card" style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <span class="badge" style="background:rgba(255,255,255,0.1); color:var(--accent);">${t.game}</span>
+              <h3 style="font-size:17px; margin-top:6px;">${t.title}</h3>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px; color:var(--text-muted);">ENTRY FEE</div>
+              <strong style="color:var(--gold); font-size:16px;">${t.entry === 0 ? 'FREE' : '₹' + t.entry}</strong>
+            </div>
+          </div>
+          <div style="margin:10px 0;">${prizesHtml}</div>
+          <div style="background:rgba(0,0,0,0.4); padding:8px 10px; border-radius:8px; font-size:12px; color:#cbd5e1; margin-bottom:12px;">
+            <strong>📜 Rules:</strong> ${t.rules}
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:12px; color:var(--text-muted);">👥 ${t.players.length} Players Joined</span>
+            <button class="btn ${isJoined ? 'btn-completed' : ''}" onclick="joinTournament('${t.id}')">
+              ${isJoined ? '✓ JOINED' : 'JOIN MATCH'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function joinTournament(tid) {
+    const user = getCurrentUser();
+    const tourney = appState.tournaments.find(t => t.id === tid);
+    if (!tourney || user.joined.includes(tid)) return;
+
+    if (user.points < tourney.entry) {
+      alert('Insufficient Points/Balance! Win matches or top-up to join.');
+      return;
+    }
+    user.points -= tourney.entry;
+    user.joined.push(tid);
+    if (!tourney.players.includes(user.username)) tourney.players.push(user.username);
+    saveState();
+    renderAll();
+    alert('Successfully joined ' + tourney.title + '!');
+  }
+
+  // --- DIAMOND TOP-UP & REDEEM CODE SYSTEM ---
+  function switchStoreTab(tab) {
+    document.getElementById('store-diamond').style.display = tab === 'diamond' ? 'block' : 'none';
+    document.getElementById('store-redeem').style.display = tab === 'redeem' ? 'block' : 'none';
+    document.getElementById('store-orders').style.display = tab === 'orders' ? 'block' : 'none';
+
+    document.getElementById('subTopupBtn').className = tab === 'diamond' ? 'tab-btn active' : 'tab-btn';
+    document.getElementById('subRedeemBtn').className = tab === 'redeem' ? 'tab-btn active' : 'tab-btn';
+    document.getElementById('subOrdersBtn').className = tab === 'orders' ? 'tab-btn active' : 'tab-btn';
+  }
+
+  function renderStore() {
+    const user = getCurrentUser();
+    if (!document.getElementById('redeemEmailInput').value) {
+      document.getElementById('redeemEmailInput').value = user.email;
     }
 
-    function saveBio() {
-        const val = document.getElementById('editBioInput').value.trim();
-        if (val) { currentUser.bio = val; syncUser(); alert("Bio Updated!"); }
+    document.getElementById('diamondPacksGrid').innerHTML = appState.diamondPacks.map(p => `
+      <div class="glass-card" style="padding:12px; text-align:center;">
+        <div style="font-size:22px;">💎</div>
+        <div style="font-weight:700; font-size:14px; margin:4px 0;">${p.name}</div>
+        <div style="color:var(--accent); font-weight:800; font-size:16px; margin-bottom:8px;">₹${p.price}</div>
+        <button class="btn" style="width:100%; padding:7px;" onclick="initiateTopupOrder('${p.name}', ${p.price})">BUY NOW</button>
+      </div>
+    `).join('');
+
+    document.getElementById('redeemPacksGrid').innerHTML = appState.redeemPacks.map(p => `
+      <div class="glass-card" style="padding:12px; text-align:center;">
+        <div style="font-size:22px;">🎟️</div>
+        <div style="font-weight:700; font-size:14px; margin:4px 0;">${p.name}</div>
+        <div style="color:var(--gold); font-weight:800; font-size:16px; margin-bottom:8px;">₹${p.price}</div>
+        <button class="btn" style="width:100%; padding:7px;" onclick="initiateRedeemOrder('${p.name}', ${p.price})">GET CODE</button>
+      </div>
+    `).join('');
+
+    const myOrders = appState.orders.filter(o => o.userEmail === user.email);
+    document.getElementById('userOrdersList').innerHTML = myOrders.length === 0
+      ? '<p style="text-align:center; color:var(--text-muted); padding:20px;">No Top-Up or Redeem Code orders yet.</p>'
+      : myOrders.map(o => `
+        <div class="glass-card" style="margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>${o.packName}</strong>
+            <span class="badge" style="background:${o.status==='DELIVERED'?'rgba(0,255,136,0.2)':'rgba(255,215,0,0.2)'}; color:${o.status==='DELIVERED'?'#00ff88':'#ffd700'};">${o.status}</span>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+            ${o.type === 'DIAMOND' ? 'FF UID: ' + o.target : 'Delivery Mail: ' + o.target} • Paid: ₹${o.price} (UTR: ${o.utr})
+          </div>
+          ${o.deliveredCode ? `
+            <div style="margin-top:8px; padding:8px; background:rgba(0,255,136,0.12); border:1px dashed #00ff88; border-radius:8px; color:#00ff88; font-weight:800; text-align:center;">
+              🎟️ REDEEM CODE: ${o.deliveredCode}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+  }
+
+  function initiateTopupOrder(packName, price) {
+    const uid = document.getElementById('ffUidInput').value.trim();
+    if (!uid || uid.length < 6) {
+      alert('Please enter a valid Free Fire UID first!');
+      return;
+    }
+    pendingOrder = { type: 'DIAMOND', packName, price, target: uid };
+    openPaymentModal(`Free Fire Top-Up (${packName}) for UID: ${uid}`, price);
+  }
+
+  function initiateRedeemOrder(packName, price) {
+    const email = document.getElementById('redeemEmailInput').value.trim();
+    if (!email) {
+      alert('Please enter your Gmail address to receive the Redeem Code!');
+      return;
+    }
+    pendingOrder = { type: 'REDEEM', packName, price, target: email };
+    openPaymentModal(`Redeem Code (${packName}) to ${email}`, price);
+  }
+
+  function openPaymentModal(desc, price) {
+    document.getElementById('payModalDesc').innerText = desc;
+    document.getElementById('payModalAmount').innerText = '₹' + price;
+    document.getElementById('displayUpiText').innerText = appState.upiId;
+    if (appState.qrUrl) {
+      document.getElementById('qrDisplayBox').innerHTML = `<img src="${appState.qrUrl}" style="width:100%; height:100%; object-fit:contain;">`;
+    }
+    document.getElementById('paymentModal').classList.add('open');
+  }
+
+  function closePaymentModal() {
+    document.getElementById('paymentModal').classList.remove('open');
+    pendingOrder = null;
+  }
+
+  function confirmOrderPayment() {
+    const utr = document.getElementById('utrInput').value.trim();
+    if (!utr) {
+      alert('Please enter your UPI Transaction / UTR Reference Number!');
+      return;
+    }
+    const user = getCurrentUser();
+    appState.orders.unshift({
+      id: 'ORD' + Date.now(),
+      userEmail: user.email,
+      username: user.username,
+      type: pendingOrder.type,
+      packName: pendingOrder.packName,
+      price: pendingOrder.price,
+      target: pendingOrder.target,
+      utr: utr,
+      status: 'PENDING',
+      deliveredCode: ''
+    });
+    saveState();
+    document.getElementById('utrInput').value = '';
+    closePaymentModal();
+    switchStoreTab('orders');
+    renderStore();
+    alert('Order Submitted! Admin will verify payment & send Diamonds / Redeem Code shortly.');
+  }
+
+  // --- DAILY QUESTS (SINGLE COMPLETION + 4:00 AM AUTO-RESET) ---
+  function renderQuests() {
+    const user = getCurrentUser();
+    document.getElementById('dailyQuestsList').innerHTML = appState.quests.map(q => {
+      const isDone = !!user.completedQuests[q.id];
+      return `
+        <div class="glass-card" style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <div style="font-weight:700; font-size:15px;">${q.title}</div>
+            <div style="font-size:12px; color:var(--gold); margin-top:3px;">Reward: ${q.rewardLabel}</div>
+          </div>
+          <button class="btn ${isDone ? 'btn-completed' : ''}" onclick="completeDailyQuest('${q.id}')">
+            ${isDone ? 'COMPLETED' : 'START'}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function completeDailyQuest(qid) {
+    const user = getCurrentUser();
+    checkDailyQuestReset(user);
+    if (user.completedQuests[qid]) return; // Prevent double claim
+
+    const quest = appState.quests.find(q => q.id === qid);
+    if (!quest) return;
+
+    window.open(quest.link, '_blank');
+    user.completedQuests[qid] = true;
+
+    // Grant single specific cosmetic reward
+    if (quest.rewardType === 'nameStyle' && !user.unlockedNames.includes(quest.rewardValue)) {
+      user.unlockedNames.push(quest.rewardValue);
+    } else if (quest.rewardType === 'frame' && !user.unlockedFrames.includes(quest.rewardValue)) {
+      user.unlockedFrames.push(quest.rewardValue);
+    } else if (quest.rewardType === 'avatar' && !user.unlockedAvatars.includes(quest.rewardValue)) {
+      user.unlockedAvatars.push(quest.rewardValue);
+    } else if (quest.rewardType === 'badge' && !user.unlockedBadges.includes(quest.rewardValue)) {
+      user.unlockedBadges.push(quest.rewardValue);
     }
 
-    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    saveState();
+    renderAll();
+    alert('Quest Completed! Unlocked: ' + quest.rewardLabel + '. Equip it in your Profile!');
+  }
 
-    init();
+  // --- PROFILE COSMETICS LOCKER ---
+  function renderProfileLocker() {
+    const user = getCurrentUser();
+    const profAv = document.getElementById('profAvatarPreview');
+    profAv.innerText = user.activeAvatar;
+    profAv.className = 'avatar-wrapper ' + user.activeFrame;
+
+    const profNm = document.getElementById('profNamePreview');
+    profNm.innerText = user.username;
+    profNm.className = user.activeName;
+    document.getElementById('profBadgePreview').innerText = user.activeBadge;
+
+    const nameLabels = {
+      'name-default': 'Standard White',
+      'name-gold': 'Golden Glow',
+      'name-neon-cyan': 'Neon Cyber',
+      'name-crimson-fire': 'Crimson Fire',
+      'name-sparkle': 'Rainbow Sparkle ✦'
+    };
+
+    document.getElementById('unlockedNamesGrid').innerHTML = user.unlockedNames.map(cls => `
+      <button class="tab-btn ${user.activeName===cls?'active':''}" onclick="equipCosmetic('activeName','${cls}')">
+        <span class="${cls}">${nameLabels[cls] || cls}</span>
+      </button>
+    `).join('');
+
+    document.getElementById('unlockedFramesGrid').innerHTML = user.unlockedFrames.map(frm => `
+      <button class="tab-btn ${user.activeFrame===frm?'active':''}" onclick="equipCosmetic('activeFrame','${frm}')">
+        ${frm.replace('frame-','').toUpperCase()}
+      </button>
+    `).join('');
+
+    document.getElementById('unlockedAvatarsGrid').innerHTML = [
+      ...user.unlockedAvatars.map(av => `<button class="tab-btn ${user.activeAvatar===av?'active':''}" onclick="equipCosmetic('activeAvatar','${av}')">${av}</button>`),
+      ...user.unlockedBadges.map(bg => `<button class="tab-btn ${user.activeBadge===bg?'active':''}" onclick="equipCosmetic('activeBadge','${bg}')">🏅 ${bg}</button>`)
+    ].join('');
+  }
+
+  function equipCosmetic(key, val) {
+    const user = getCurrentUser();
+    user[key] = val;
+    saveState();
+    renderAll();
+  }
+
+  // --- MODS, ID SELLING, SMP ZONES ---
+  function renderOtherZones() {
+    document.getElementById('modsList').innerHTML = appState.mods.map(m => `
+      <div class="glass-card" style="margin-bottom:12px;">
+        <span class="badge badge-gold">${m.tag}</span>
+        <h3 style="font-size:16px; margin:6px 0;">${m.title}</h3>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">${m.desc}</p>
+        <button class="btn" onclick="alert('Downloading Mod Pack...')">DOWNLOAD PACK</button>
+      </div>
+    `).join('');
+
+    document.getElementById('idSellList').innerHTML = appState.idMarket.map(item => `
+      <div class="glass-card" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="font-size:15px;">${item.title}</h3>
+          <strong style="color:var(--gold); font-size:17px;">${item.price}</strong>
+        </div>
+        <p style="font-size:12px; color:#00ff88; margin:6px 0 10px;">🛡️ ${item.seller}</p>
+        <button class="btn" onclick="alert('Contacting Admin Escrow to inspect & buy ID!')">BUY VIA ESCROW</button>
+      </div>
+    `).join('');
+
+    document.getElementById('smpList').innerHTML = appState.smpServers.map(s => `
+      <div class="glass-card" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between;">
+          <h3 style="font-size:16px; color:var(--accent);">${s.name}</h3>
+          <span style="font-size:11px; color:#00ff88; font-weight:700;">● ${s.status}</span>
+        </div>
+        <div style="background:rgba(0,0,0,0.45); padding:10px; border-radius:8px; margin:10px 0; font-family:monospace; font-size:13px;">
+          IP: <strong>${s.ip}</strong> | PORT: <strong>${s.port}</strong>
+        </div>
+        <button class="btn" onclick="navigator.clipboard?.writeText('${s.ip}'); alert('Server IP Copied: ${s.ip}')">COPY SERVER IP</button>
+      </div>
+    `).join('');
+  }
+
+  // --- ADMIN PANEL CONTROLS ---
+  function switchAdminTab(tabId, btn) {
+    document.querySelectorAll('.admin-sub').forEach(el => el.style.display = 'none');
+    document.getElementById(tabId).style.display = 'block';
+    btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function renderPrizeInputs() {
+    const count = parseInt(document.getElementById('tPrizeCount').value);
+    let html = '';
+    for (let i = 1; i <= count; i++) {
+      html += `<input type="text" id="tPrize_${i}" class="input-field" placeholder="Prize #${i} Details (e.g. ₹${400/i} + ${400/i} Pts)">`;
+    }
+    document.getElementById('dynamicPrizeFields').innerHTML = html;
+  }
+
+  function adminCreateTournament() {
+    const title = document.getElementById('tTitle').value.trim();
+    const game = document.getElementById('tGame').value;
+    const entry = parseInt(document.getElementById('tEntry').value) || 0;
+    const rules = document.getElementById('tRules').value.trim() || 'Standard Fair Play Rules Apply.';
+    const count = parseInt(document.getElementById('tPrizeCount').value);
+
+    if (!title) { alert('Enter tournament title!'); return; }
+    const prizes = [];
+    for (let i = 1; i <= count; i++) {
+      const val = document.getElementById('tPrize_' + i).value.trim();
+      if (val) prizes.push(val);
+    }
+
+    appState.tournaments.unshift({
+      id: 't' + Date.now(),
+      title, game, entry, rules,
+      prizes: prizes.length ? prizes : ['1st Prize: Glory & Points'],
+      players: []
+    });
+    saveState();
+    renderAll();
+    alert('Tournament Published!');
+  }
+
+  function populateTourneyPlayers() {
+    const tid = document.getElementById('winTourneySelect').value;
+    const t = appState.tournaments.find(x => x.id === tid);
+    const players = (t && t.players.length) ? t.players : appState.users.map(u => u.username);
+    document.getElementById('winUserSelect').innerHTML = players.map(p => `<option value="${p}">${p}</option>`).join('');
+  }
+
+  function adminAwardWinner() {
+    const uname = document.getElementById('winUserSelect').value;
+    const pts = parseInt(document.getElementById('winPointsAmount').value);
+    if (!uname || !pts || pts <= 0) { alert('Select valid winner and points!'); return; }
+
+    const user = appState.users.find(u => u.username === uname);
+    if (user) {
+      user.points += pts;
+      saveState();
+      renderAll();
+      alert(`Credited ${pts} Points (₹${pts}) to ${uname}!`);
+    }
+  }
+
+  function adminAddQuest() {
+    const title = document.getElementById('qTitle').value.trim();
+    const link = document.getElementById('qLink').value.trim() || 'https://youtube.com';
+    const rewardType = document.getElementById('qRewardType').value;
+    const rewardValue = document.getElementById('qRewardValue').value.trim();
+
+    if (!title || !rewardValue) { alert('Fill quest title and reward!'); return; }
+    appState.quests.push({
+      id: 'q' + Date.now(),
+      title, link, rewardType,
+      rewardValue: rewardType === 'nameStyle' ? 'name-sparkle' : (rewardType === 'frame' ? 'frame-royal' : rewardValue),
+      rewardLabel: '🎁 ' + rewardValue
+    });
+    saveState();
+    renderAll();
+    alert('New Daily Quest Added!');
+  }
+
+  function adminFulfillOrder(oid) {
+    const ord = appState.orders.find(o => o.id === oid);
+    if (!ord) return;
+    if (ord.type === 'REDEEM') {
+      const code = prompt('Enter Google Play Redeem Code to deliver to ' + ord.target + ':');
+      if (!code) return;
+      ord.deliveredCode = code.trim();
+    }
+    ord.status = 'DELIVERED';
+    saveState();
+    renderAll();
+    alert('Order marked DELIVERED!');
+  }
+
+  function adminDeleteUser(email) {
+    if (email === ADMIN_EMAIL) return;
+    if (!confirm('Delete user ' + email + '?')) return;
+    appState.users = appState.users.filter(u => u.email !== email);
+    saveState();
+    renderAll();
+  }
+
+  function saveQrSettings() {
+    appState.upiId = document.getElementById('adminUpiId').value.trim() || 'nexusarena@upi';
+    appState.qrUrl = document.getElementById('adminQrImage').value.trim();
+    saveState();
+    alert('Payment QR Settings Updated!');
+  }
+
+  function renderAdminPanel() {
+    renderPrizeInputs();
+    document.getElementById('winTourneySelect').innerHTML = appState.tournaments.map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+    populateTourneyPlayers();
+
+    // Orders List
+    document.getElementById('adminOrdersList').innerHTML = appState.orders.length === 0
+      ? '<p style="font-size:12px; color:var(--text-muted);">No orders yet.</p>'
+      : appState.orders.map(o => `
+        <div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.08);">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>${o.username} • ${o.packName}</strong>
+            <span style="color:${o.status==='DELIVERED'?'#00ff88':'#ffd700'}; font-size:12px;">${o.status}</span>
+          </div>
+          <div style="font-size:12px; color:#cbd5e1; margin:4px 0;">
+            Target: <b>${o.target}</b> | ₹${o.price} | UTR: ${o.utr}
+          </div>
+          ${o.status === 'PENDING' ? `<button class="btn" style="padding:5px 10px; font-size:11px;" onclick="adminFulfillOrder('${o.id}')">${o.type==='REDEEM'?'SEND REDEEM CODE':'MARK DIAMONDS SENT'}</button>` : ''}
+        </div>
+      `).join('');
+
+    // Users List (Strictly NO passwords displayed)
+    document.getElementById('adminUsersList').innerHTML = appState.users.map(u => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+        <div>
+          <strong style="font-size:14px;">${u.username}</strong>
+          <div style="font-size:11px; color:var(--text-muted);">${u.email} • 💎 ${u.points} Pts</div>
+        </div>
+        ${u.email !== ADMIN_EMAIL ? `<button class="btn btn-danger" style="padding:5px 9px; font-size:10px;" onclick="adminDeleteUser('${u.email}')">DELETE</button>` : '<span class="badge badge-gold">ADMIN</span>'}
+      </div>
+    `).join('');
+
+    document.getElementById('adminUpiId').value = appState.upiId;
+    document.getElementById('adminQrImage').value = appState.qrUrl;
+  }
+
+  function initApp() {
+    if (currentUserEmail && getCurrentUser()) {
+      document.getElementById('authScreen').classList.remove('open');
+      renderAll();
+    }
+  }
+
+  initApp();
 </script>
 </body>
 </html>
