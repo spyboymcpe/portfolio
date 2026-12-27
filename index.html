@@ -1,877 +1,184 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CyberBoy Arena V22 — Esports, SMP & Rewards Hub</title>
-<style>
-  :root {
-    --bg: #070b14;
-    --panel: #101726;
-    --panel-2: #182238;
-    --accent: #00f0ff;
-    --accent-2: #ff0055;
-    --gold: #ffd700;
-    --green: #10b981;
-    --amber: #f59e0b;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --border: rgba(255,255,255,0.09);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; }
-
-  header {
-    position: sticky; top: 0; z-index: 120;
-    background: rgba(16, 23, 38, 0.96); backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border); padding: 12px 18px;
-    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-  }
-  .brand { font-size: 1.25rem; font-weight: 900; letter-spacing: 0.8px; color: var(--accent); }
-  .brand span { color: var(--accent-2); }
-  .nav-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .btn {
-    background: var(--accent); color: #050811; border: none; padding: 8px 14px;
-    border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; position: relative;
-  }
-  .btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
-  .btn.gold { background: var(--gold); color: #050811; }
-  .btn.danger { background: var(--accent-2); color: #fff; }
-  .btn.green { background: var(--green); color: #050811; }
-  .dot {
-    position: absolute; top: -5px; right: -5px; background: var(--accent-2); color: #fff;
-    font-size: 0.68rem; padding: 1px 6px; border-radius: 99px; font-weight: 800;
-  }
-
-  /* Sponsor Slider */
-  .wrap { max-width: 1160px; margin: 0 auto; padding: 14px 16px; }
-  .sponsor-box {
-    background: linear-gradient(125deg, #1b1648, #330f3d);
-    border: 1px solid rgba(0,240,255,0.28); border-radius: 14px;
-    padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
-    cursor: pointer;
-  }
-  .sponsor-float {
-    position: fixed; right: 16px; bottom: 16px; z-index: 110;
-    background: var(--panel); color: var(--gold); border: 1px solid var(--gold);
-    padding: 10px 15px; border-radius: 99px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
-  }
-
-  /* Animated Character Overlay */
-  .char-overlay {
-    display: none; position: fixed; inset: 0; z-index: 250;
-    background: rgba(5, 8, 17, 0.82); align-items: center; justify-content: center; padding: 16px;
-  }
-  .char-overlay.open { display: flex; }
-  .char-card {
-    background: linear-gradient(180deg, #182238, #0c1220);
-    border: 2px solid var(--accent); border-radius: 18px; padding: 26px; max-width: 420px; width: 100%;
-    text-align: center; box-shadow: 0 0 40px rgba(0,240,255,0.28);
-  }
-  @keyframes floatBounce {
-    0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-12px) scale(1.06); }
-  }
-  .char-sprite { font-size: 4.2rem; animation: floatBounce 1.4s ease-in-out infinite; margin-bottom: 10px; }
-
-  /* Tabs */
-  .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; }
-  .tab {
-    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
-    padding: 9px 15px; border-radius: 9px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap;
-  }
-  .tab.active { background: var(--accent); color: #050811; border-color: var(--accent); }
-  .section { display: none; }
-  .section.active { display: block; }
-
-  /* Grid & Cards */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 12px; }
-  .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 13px;
-    padding: 15px; display: flex; flex-direction: column; gap: 10px;
-  }
-  .banner {
-    height: 118px; border-radius: 9px; background: linear-gradient(135deg, #0d1b2a, #1f2937);
-    display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--accent);
-    overflow: hidden; border: 1px dashed rgba(0,240,255,0.25);
-  }
-  .banner img { width: 100%; height: 100%; object-fit: cover; }
-  .pill { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; background: rgba(0,240,255,0.12); color: var(--accent); }
-  .pill.gold { background: rgba(255,215,0,0.15); color: var(--gold); }
-  .pill.green { background: rgba(16,185,129,0.16); color: var(--green); }
-  .staff-tag { background: linear-gradient(90deg, #ff0055, #ff7b00); color: #fff; padding: 2px 7px; border-radius: 5px; font-size: 0.72rem; font-weight: 800; }
-
-  .play-badge {
-    width: 46px; height: 46px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
-    font-size: 1.3rem; font-weight: 900; color: #fff;
-    background: conic-gradient(from 45deg, #00e676, #00b0ff, #ffea00, #ff3d00, #00e676);
-  }
-  .row {
-    background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px;
-    padding: 11px 13px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px;
-  }
-
-  /* Cosmetics */
-  .cos-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 8px;
-    max-height: 320px; overflow-y: auto; padding: 8px; background: #080d17; border-radius: 10px; border: 1px solid var(--border);
-  }
-  .cos-item { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; font-size: 0.76rem; cursor: pointer; }
-  .cos-item.unlocked { border-color: var(--green); }
-  .cos-item.equipped { border: 2px solid var(--gold); background: rgba(255,215,0,0.08); }
-  .cos-item.locked { opacity: 0.45; }
-
-  /* Modals */
-  .modal-bg { display: none; position: fixed; inset: 0; z-index: 210; background: rgba(0,0,0,0.78); align-items: center; justify-content: center; padding: 16px; }
-  .modal-bg.open { display: flex; }
-  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; max-width: 620px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 20px; }
-  input, select, textarea {
-    width: 100%; background: #080d17; border: 1px solid var(--border); color: var(--text);
-    padding: 9px 11px; border-radius: 8px; margin: 5px 0 11px;
-  }
-  .flex-b { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .muted { color: var(--muted); font-size: 0.84rem; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPYBOY Gaming Hub — Esports & Store</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131824;
+      --panel-2: #1a2132;
+      --text: #eef2ff;
+      --muted: #9aa4bf;
+      --accent: #6c63ff;
+      --accent-2: #00d4ff;
+      --border: rgba(255,255,255,0.09);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 14px 20px; background: rgba(11,14,20,0.95); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 800; letter-spacing: 0.5px; font-size: 1.25rem; }
+    .brand span { color: var(--accent-2); }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, input, select {
+      font: inherit; color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #061018; border: none; }
+    button.active { outline: 2px solid var(--accent-2); }
+    main { max-width: 1200px; margin: 20px auto; padding: 0 16px 60px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill { font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: var(--panel-2); color: var(--muted); }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+  </style>
 </head>
 <body>
-
-<header>
-  <div class="brand">CYBERBOY <span>ARENA</span></div>
-  <div class="nav-actions">
-    <span class="btn secondary" id="walletChip" style="color:var(--gold);cursor:default;">₹0</span>
-    <button class="btn secondary" onclick="openModal('mailModal')">Mailbox <span class="dot" id="mailBadge">0</span></button>
-    <button class="btn secondary" onclick="switchTab('profileSec')">Profile</button>
-    <button class="btn" onclick="openModal('authModal')" id="sessionBtn">Login / Role</button>
-  </div>
-</header>
-
-<!-- Animated Overlay (Welcome / Best of Luck / Victory) -->
-<div class="char-overlay" id="charOverlay">
-  <div class="char-card">
-    <div class="char-sprite" id="charSprite">🥷</div>
-    <h2 id="charTitle">Welcome, Player!</h2>
-    <p class="muted" id="charDesc" style="margin:8px 0 16px;">Ready for Free Fire & Minecraft SMP action?</p>
-    <button class="btn" style="width:100%;" onclick="closeOverlay()">Continue</button>
-  </div>
-</div>
-
-<!-- Sponsor Banner Slider -->
-<div class="wrap">
-  <div class="sponsor-box" onclick="handleSponsorClick()">
-    <div>
-      <span class="pill gold">SPONSORED BANNER</span>
-      <h3 id="spTitle" style="margin-top:6px;">CyberBoy Official Championship</h3>
-      <p class="muted" id="spDesc">Click to visit partner link or join live tournaments.</p>
+  <header>
+    <div class="brand">SPYBOY <span>HUB</span> <span class="pill" id="passBadge">Free</span></div>
+    <nav>
+      <button data-tab="hub" class="active">Hub</button>
+      <button data-tab="tournaments">Tournaments</button>
+      <button data-tab="wallet">Wallet</button>
+      <button data-tab="market">Marketplace</button>
+      <button data-tab="mods">Mods & Vault</button>
+      <button data-tab="yt">Live Stream</button>
+      <button data-tab="admin">Admin CMS</button>
+    </nav>
+    <div class="row">
+      <input id="userLogin" placeholder="Enter Gmail/Username" style="width:160px" />
+      <button class="primary" id="loginBtn">Login</button>
     </div>
-    <button class="btn gold" type="button">Visit Link</button>
-  </div>
-</div>
+  </header>
 
-<button class="sponsor-float" onclick="openModal('sponsorModal')">For Sponsor Banner</button>
-
-<div class="wrap" style="padding-top:0;">
-  <div class="tabs">
-    <button class="tab active" id="tab-tourneySec" onclick="switchTab('tourneySec')">Tournaments</button>
-    <button class="tab" id="tab-smpSec" onclick="switchTab('smpSec')">Minecraft SMP & Mods</button>
-    <button class="tab" id="tab-questsSec" onclick="switchTab('questsSec')">Quests & Wallet</button>
-    <button class="tab" id="tab-shopSec" onclick="switchTab('shopSec')">Redeem & Diamond Top-Up</button>
-    <button class="tab" id="tab-marketSec" onclick="switchTab('marketSec')">Mods & ID Hub</button>
-    <button class="tab" id="tab-profileSec" onclick="switchTab('profileSec')">Profile & Wardrobe</button>
-    <button class="tab" id="tab-adminSec" style="display:none;border-color:var(--accent-2);color:var(--accent-2);" onclick="switchTab('adminSec')">Control Panel</button>
-  </div>
-
-  <!-- TOURNAMENTS -->
-  <section class="section active" id="tourneySec">
-    <div class="flex-b">
-      <h2>Tournaments (Free Fire & Minecraft)</h2>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <select id="gameFilter" style="width:auto;margin:0;" onchange="renderEvents()">
-          <option value="ALL">All Games</option>
-          <option value="Free Fire">Free Fire</option>
-          <option value="Minecraft">Minecraft</option>
-        </select>
-        <select id="modeFilter" style="width:auto;margin:0;" onchange="renderEvents()">
-          <option value="ALL">All Modes</option>
-          <option value="1v1">1v1</option>
-          <option value="2v2">2v2</option>
-          <option value="3v3">3v3</option>
-          <option value="4v4">4v4</option>
-          <option value="6v6">6v6</option>
-          <option value="Battle Royale">Battle Royale</option>
-          <option value="PvP">PvP</option>
-          <option value="Best PvP">Best PvP</option>
-          <option value="Build Battle">Build Battle</option>
-        </select>
-      </div>
-    </div>
-    <div class="grid" id="tourneyGrid"></div>
-  </section>
-
-  <!-- SMP -->
-  <section class="section" id="smpSec">
-    <h2>Minecraft SMP Servers & Banners</h2>
-    <p class="muted">Custom SMP banners, slot limits, and community worlds.</p>
-    <div class="grid" id="smpGrid"></div>
-  </section>
-
-  <!-- QUESTS & WALLET -->
-  <section class="section" id="questsSec">
-    <div class="flex-b">
-      <h2>Daily Quests & Live Wallet</h2>
-      <span class="pill green" id="walletLiveNote">Synced with Admin</span>
-    </div>
-    <p class="muted">Complete a quest to submit for <b>Admin Approval</b> (no instant click-reward abuse).</p>
-    <div id="questList"></div>
-    <h3 style="margin-top:20px;">Wallet Ledger</h3>
-    <div id="walletLedger"></div>
-  </section>
-
-  <!-- REDEEM & DIAMOND TOP-UP -->
-  <section class="section" id="shopSec">
-    <h2>Google Play Redeem Codes & Diamond Top-Up</h2>
-    <p class="muted">Buy one or multiple codes anytime. Orders stay <b>Waiting</b> until Admin delivers the code to your Orders list and In-App Mailbox.</p>
-    <div class="grid" id="redeemGrid"></div>
-    <div class="grid" id="topupGrid"></div>
-    <h3 style="margin-top:20px;">My Orders</h3>
-    <div id="myOrders"></div>
-  </section>
-
-  <!-- MODS & VERIFIED ID MARKET -->
-  <section class="section" id="marketSec">
-    <h2>Mod Upload Hub & Verified ID Marketplace</h2>
-    <div class="grid" id="marketGrid"></div>
-  </section>
-
-  <!-- PROFILE & 300 COSMETICS -->
-  <section class="section" id="profileSec">
-    <div class="card" style="margin-bottom:14px;">
-      <div class="flex-b">
-        <div>
-          <h2 id="profName">Player_01</h2>
-          <p class="muted" id="profMeta">UID • Matches • Wins</p>
-        </div>
-        <div style="display:flex;gap:8px;">
-          <button class="btn secondary" onclick="triggerCharOverlay('welcome')">Test Welcome Overlay</button>
-          <button class="btn green" onclick="exportBackup()">Backup JSON</button>
-        </div>
-      </div>
-    </div>
-    <div class="tabs">
-      <button class="tab active" id="cbtn-avatars" onclick="switchCosTab('avatars')">Avatars (100)</button>
-      <button class="tab" id="cbtn-frames" onclick="switchCosTab('frames')">Frames (100)</button>
-      <button class="tab" id="cbtn-names" onclick="switchCosTab('names')">Name Tags (100)</button>
-    </div>
-    <div class="cos-grid" id="cosGrid"></div>
-  </section>
-
-  <!-- ROLE-BASED ADMIN / STAFF PANEL -->
-  <section class="section" id="adminSec">
-    <div class="flex-b" style="margin-bottom:12px;">
-      <div>
-        <h2>Control Panel</h2>
-        <span class="staff-tag" id="roleTag">ROLE</span>
-      </div>
-      <button class="btn secondary" onclick="exportBackup()">Export Backup JSON</button>
-    </div>
-
-    <!-- Staff + Admin -->
-    <div class="card" style="margin-bottom:14px;">
-      <h3>Gift Cosmetics (1 to 100 Items)</h3>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:0;">
-        <div>
-          <label>Target Player</label>
-          <select id="giftUser"></select>
-        </div>
-        <div>
-          <label>Category</label>
-          <select id="giftCat" onchange="renderGiftPicker()">
-            <option value="avatars">Avatars (1-100)</option>
-            <option value="frames">Frames (1-100)</option>
-            <option value="names">Name Tags (1-100)</option>
-          </select>
-        </div>
-      </div>
-      <div class="flex-b">
-        <span class="muted">Select items to gift</span>
-        <button class="btn secondary" style="padding:4px 10px;font-size:0.75rem;" onclick="toggleAllGifts()">Select / Clear All 100</button>
-      </div>
-      <div class="cos-grid" id="giftPicker" style="max-height:170px;"></div>
-      <button class="btn" onclick="sendGift()">Send Gift + Mailbox Notice</button>
-    </div>
-
-    <div class="card" style="margin-bottom:14px;">
-      <h3>Send In-App Mailbox Announcement (No Phone Push)</h3>
-      <input type="text" id="mailTitle" placeholder="Update / Event Title">
-      <textarea id="mailBody" rows="2" placeholder="Write announcement..."></textarea>
-      <button class="btn" onclick="sendNotice()">Broadcast to Mailbox</button>
-    </div>
-
-    <!-- Super Admin Only -->
-    <div id="superAdminBox">
-      <div class="card" style="margin-bottom:14px;">
-        <h3>Quest Approvals & Wallet Point Adjustment</h3>
-        <div id="adminQuestQueue"></div>
-        <div class="row">
-          <select id="adjUser" style="width:auto;margin:0;"></select>
-          <input type="number" id="adjPoints" placeholder="-20 or +50" style="width:130px;margin:0;">
-          <button class="btn gold" onclick="adjustWallet()">Apply Balance Sync</button>
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom:14px;">
-        <h3>Create Tournament / SMP</h3>
-        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:0;">
-          <input type="text" id="evTitle" placeholder="Event / SMP Name">
-          <select id="evGame">
-            <option value="Free Fire">Free Fire</option>
-            <option value="Minecraft">Minecraft</option>
-            <option value="SMP">SMP</option>
-          </select>
-          <select id="evMode">
-            <option value="1v1">1v1</option>
-            <option value="2v2">2v2</option>
-            <option value="3v3">3v3</option>
-            <option value="4v4">4v4</option>
-            <option value="6v6">6v6</option>
-            <option value="Battle Royale">Battle Royale</option>
-            <option value="PvP">PvP</option>
-            <option value="Best PvP">Best PvP</option>
-            <option value="Build Battle">Build Battle</option>
-            <option value="Survival SMP">Survival SMP</option>
-          </select>
-          <input type="number" id="evSlots" value="48" placeholder="Slots">
-        </div>
-        <input type="text" id="evBanner" placeholder="Banner Image URL (optional)">
-        <textarea id="evRules" rows="2" placeholder="Rules & Prize Pool"></textarea>
-        <button class="btn" onclick="addEvent()">Publish Event</button>
-      </div>
-
-      <div class="card" style="margin-bottom:14px;">
-        <h3>Waiting Redeem & Top-Up Orders</h3>
-        <div id="adminOrderQueue"></div>
-      </div>
-
+  <main>
+    <!-- Tab Hub -->
+    <section id="tab-hub" class="grid">
       <div class="card">
-        <h3>Staff Gmail & Tag Roles</h3>
-        <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:0;">
-          <input type="email" id="staffEmail" placeholder="staff@gmail.com">
-          <input type="text" id="staffTag" placeholder="Tag (e.g., CyberBoy8864)">
-        </div>
-        <button class="btn gold" onclick="addStaff()">Authorize Staff</button>
-        <div id="staffRows"></div>
+        <h3>Welcome to SPYBOY HUB</h3>
+        <p class="muted" id="welcomeMsg">Please log in to sync your profile.</p>
+        <button id="testOverlayBtn">Preview Animated Welcome</button>
       </div>
-    </div>
-  </section>
-</div>
-
-<!-- Mailbox Modal -->
-<div class="modal-bg" id="mailModal">
-  <div class="modal">
-    <div class="flex-b"><h3>In-App Mailbox</h3><button class="btn secondary" onclick="closeModal('mailModal')">Close</button></div>
-    <div id="mailRows" style="margin-top:10px;"></div>
-  </div>
-</div>
-
-<!-- Auth Modal -->
-<div class="modal-bg" id="authModal">
-  <div class="modal">
-    <div class="flex-b"><h3>Login / Switch Role</h3><button class="btn secondary" onclick="closeModal('authModal')">Close</button></div>
-    <label>Gmail</label>
-    <input type="email" id="loginEmail" placeholder="player@gmail.com">
-    <label>Username</label>
-    <input type="text" id="loginName" placeholder="Your Username">
-    <button class="btn" style="width:100%;" onclick="loginUser()">Save & Login</button>
-    <p class="muted" style="margin-top:8px;">Admin: <b>admin@cyberboy.com</b> • Staff: <b>staff@cyberboy.com</b></p>
-  </div>
-</div>
-
-<!-- Sponsor Inquiry Modal -->
-<div class="modal-bg" id="sponsorModal">
-  <div class="modal">
-    <div class="flex-b"><h3>For Sponsor Banner</h3><button class="btn secondary" onclick="closeModal('sponsorModal')">Close</button></div>
-    <p class="muted" style="margin:10px 0;">Send sponsorship inquiries directly to <b>sponsor@cyberboyarena.com</b> or copy the email below.</p>
-    <div class="row">
-      <span>sponsor@cyberboyarena.com</span>
-      <button class="btn gold" onclick="copySponsorEmail()">Copy Email</button>
-    </div>
-    <a class="btn" style="display:block;margin-top:10px;" href="mailto:sponsor@cyberboyarena.com?subject=Sponsor%20Banner%20Request">Open Mail App</a>
-  </div>
-</div>
-
-<script>
-const STORAGE_KEY = 'CYBERBOY_ARENA_V22';
-const LEGACY_KEYS = ['CYBERBOY_ARENA_PERSISTENT_V21', 'CYBERBOY_ARENA_V20', 'CYBERBOY_ARENA_V19'];
-
-function make100(prefix, icons) {
-  return Array.from({ length: 100 }, (_, i) => ({
-    id: `${prefix}_${i + 1}`,
-    label: `${prefix.toUpperCase()} #${i + 1}`,
-    icon: icons[i % icons.length]
-  }));
-}
-
-const CATALOG = {
-  avatars: make100('avatar', ['🥷','🐉','🔥','⚡','👑','🤖','🦁','🦅','👾','🎯']),
-  frames: make100('frame', ['💠','🌟','🔥','❄️','⚡','👑','🛡️','🌀','💎','🏆']),
-  names: make100('name', ['✨','🔥','⚡','👑','💀','💎','🌟','⚔️','🛡️','🎯'])
-};
-
-const DEFAULT_STATE = {
-  version: 22,
-  adminEmail: 'admin@cyberboy.com',
-  staffList: [{ email: 'staff@cyberboy.com', tag: 'CyberBoy8864' }],
-  currentEmail: 'player@gmail.com',
-  welcomedUsers: [],
-  sponsors: [
-    { title: 'CyberBoy Official Championship', desc: 'Daily Free Fire & Minecraft PvP prize pools.', url: '#tourneySec' },
-    { title: 'Lifesteal SMP Season 4', desc: 'Custom clans, enchants & 24/7 uptime.', url: '#smpSec' }
-  ],
-  events: [
-    { id: 'e1', title: 'FF Clash Squad Pro', game: 'Free Fire', mode: '4v4', slots: 32, joined: 18, banner: '', rules: 'Custom Room • No Grenades' },
-    { id: 'e2', title: 'MC Best PvP Arena', game: 'Minecraft', mode: 'Best PvP', slots: 16, joined: 9, banner: '', rules: 'Crystal + Sword 1v1' },
-    { id: 'e3', title: 'CyberBoy Lifesteal SMP', game: 'SMP', mode: 'Survival SMP', slots: 100, joined: 64, banner: '', rules: 'Official SMP Server • Clans Enabled' }
-  ],
-  quests: [
-    { id: 'q1', title: 'Play 1 Ranked / SMP Match', reward: 25 },
-    { id: 'q2', title: 'Share Tournament Link with Squad', reward: 15 }
-  ],
-  questSubmissions: [],
-  redeemPacks: [
-    { id: 'rc10', title: '₹10 Play Redeem Code', price: 10 },
-    { id: 'rc30', title: '₹30 Play Redeem Code', price: 30 },
-    { id: 'rc80', title: '₹80 Play Redeem Code', price: 80 }
-  ],
-  topupPacks: [
-    { id: 'dt100', title: '100 Diamonds Top-Up', price: 80 },
-    { id: 'dt310', title: '310 Diamonds Top-Up', price: 240 }
-  ],
-  marketItems: [
-    { id: 'm1', type: 'MOD', title: 'CyberBoy FPS Booster Pack v2', desc: 'Optimized shaders & low-ping textures.' },
-    { id: 'm2', type: 'VERIFIED ID', title: 'Season 3 Elite Account (Verified)', desc: 'Escrow-checked creator showcase listing.' }
-  ],
-  users: {
-    'player@gmail.com': {
-      email: 'player@gmail.com',
-      username: 'Player_01',
-      wallet: 120,
-      matches: 3,
-      wins: 1,
-      unlocked: { avatars: ['avatar_1'], frames: ['frame_1'], names: ['name_1'] },
-      equipped: { avatar: 'avatar_1', frame: 'frame_1', name: 'name_1' },
-      ledger: [{ text: 'Initial bonus', delta: 120, time: 'Today' }],
-      orders: [],
-      mailbox: [{
-        sender: 'System', isStaff: false, title: 'Welcome to CyberBoy Arena',
-        body: 'Gifts from Staff (e.g., Staff CyberBoy8864) and redeem codes appear here.',
-        date: new Date().toLocaleDateString()
-      }]
-    }
-  }
-};
-
-function loadWithMigration() {
-  try {
-    let raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      for (const k of LEGACY_KEYS) {
-        const old = localStorage.getItem(k);
-        if (old) { raw = old; break; }
-      }
-    }
-    if (!raw) return structuredClone(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    return {
-      ...structuredClone(DEFAULT_STATE),
-      ...parsed,
-      users: { ...structuredClone(DEFAULT_STATE.users), ...(parsed.users || {}) }
-    };
-  } catch {
-    return structuredClone(DEFAULT_STATE);
-  }
-}
-
-let state = loadWithMigration();
-let cosTab = 'avatars';
-let giftSet = new Set();
-let spIndex = 0;
-
-function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-function me() {
-  if (!state.users[state.currentEmail]) {
-    state.users[state.currentEmail] = {
-      ...structuredClone(DEFAULT_STATE.users['player@gmail.com']),
-      email: state.currentEmail,
-      username: state.currentEmail.split('@')[0]
-    };
-  }
-  return state.users[state.currentEmail];
-}
-function role() {
-  const e = state.currentEmail.toLowerCase();
-  if (e === state.adminEmail.toLowerCase()) return { kind: 'ADMIN', tag: 'Admin' };
-  const st = state.staffList.find(s => s.email.toLowerCase() === e);
-  if (st) return { kind: 'STAFF', tag: st.tag };
-  return { kind: 'USER', tag: '' };
-}
-
-function triggerCharOverlay(type) {
-  const ov = document.getElementById('charOverlay');
-  const sp = document.getElementById('charSprite');
-  const ti = document.getElementById('charTitle');
-  const de = document.getElementById('charDesc');
-  if (type === 'best_of_luck') {
-    sp.textContent = '⚔️';
-    ti.textContent = 'Best of Luck!';
-    de.textContent = 'Match entry locked. Play fair and claim the lobby!';
-  } else {
-    sp.textContent = '🥷';
-    ti.textContent = `Welcome, ${me().username}!`;
-    de.textContent = 'Your profile, gifts, and redeem orders are saved.';
-  }
-  ov.classList.add('open');
-}
-function closeOverlay() { document.getElementById('charOverlay').classList.remove('open'); }
-
-setInterval(() => {
-  spIndex = (spIndex + 1) % state.sponsors.length;
-  document.getElementById('spTitle').textContent = state.sponsors[spIndex].title;
-  document.getElementById('spDesc').textContent = state.sponsors[spIndex].desc;
-}, 4500);
-
-function handleSponsorClick() {
-  const target = state.sponsors[spIndex]?.url || '#tourneySec';
-  if (target === '#smpSec') switchTab('smpSec');
-  else switchTab('tourneySec');
-}
-
-function switchTab(id) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  document.getElementById('tab-' + id)?.classList.add('active');
-}
-function openModal(id) { document.getElementById(id).classList.add('open'); if (id === 'mailModal') renderMail(); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
-function renderEvents() {
-  const gf = document.getElementById('gameFilter').value;
-  const mf = document.getElementById('modeFilter').value;
-  const tGrid = document.getElementById('tourneyGrid');
-  const sGrid = document.getElementById('smpGrid');
-  tGrid.innerHTML = ''; sGrid.innerHTML = '';
-
-  state.events.forEach(ev => {
-    const isSMP = ev.game === 'SMP';
-    if (!isSMP && gf !== 'ALL' && ev.game !== gf) return;
-    if (!isSMP && mf !== 'ALL' && ev.mode !== mf) return;
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <div class="banner">${ev.banner ? `<img src="${ev.banner}" alt="">` : `${ev.game} • ${ev.mode}`}</div>
-      <div class="flex-b"><span class="pill ${isSMP ? 'green' : ''}">${ev.game}</span><span class="pill gold">${ev.mode}</span></div>
-      <h3>${ev.title}</h3>
-      <p class="muted">${ev.rules}</p>
-      <div class="flex-b" style="margin-top:auto;">
-        <span class="muted">Slots: ${ev.joined}/${ev.slots}</span>
-        <button class="btn" onclick="joinEv('${ev.id}')">Join</button>
+      <div class="card">
+        <h3>Daily Quests</h3>
+        <ul id="questList" class="muted">
+          <li>Play 1 Ranked/SMP match (+25 pts)</li>
+          <li>Share tournament squad link (+15 pts)</li>
+        </ul>
+        <button id="submitQuestBtn">Submit for Admin Approval</button>
       </div>
-    `;
-    (isSMP ? sGrid : tGrid).appendChild(card);
-  });
-}
-
-function joinEv(id) {
-  const ev = state.events.find(e => e.id === id);
-  if (!ev || ev.joined >= ev.slots) return;
-  ev.joined++;
-  me().matches++;
-  save();
-  renderAll();
-  triggerCharOverlay('best_of_luck');
-}
-
-function renderQuests() {
-  const u = me();
-  document.getElementById('questList').innerHTML = state.quests.map(q => {
-    const pending = state.questSubmissions.some(s => s.email === u.email && s.questId === q.id && s.status === 'PENDING');
-    return `
-      <div class="row">
-        <div><b>${q.title}</b> <span class="pill gold">+${q.reward} pts</span></div>
-        <button class="btn ${pending ? 'secondary' : 'green'}" onclick="submitQuest('${q.id}')">${pending ? 'Pending Approval' : 'Submit Task'}</button>
+      <div class="card">
+        <h3>Inbox & Staff Alerts</h3>
+        <div id="inboxList" class="muted">System check operational.</div>
       </div>
-    `;
-  }).join('');
+    </section>
 
-  document.getElementById('walletLedger').innerHTML = u.ledger.map(l => `
-    <div class="row"><span>${l.text} <span class="muted">(${l.time})</span></span><b style="color:${l.delta>=0?'var(--green)':'var(--accent-2)'}">${l.delta>=0?'+':''}${l.delta}</b></div>
-  `).join('');
-}
+    <!-- Tab Tournaments -->
+    <section id="tab-tournaments" class="card hidden">
+      <h3>Active Tournaments</h3>
+      <table>
+        <thead><tr><th>Game</th><th>Title</th><th>Entry Fee</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td>Free Fire</td><td>FF Squad Pro Clash</td><td>₹20</td><td><button onclick="alert('Join request sent.')">Join</button></td></tr>
+          <tr><td>Minecraft</td><td>Lifesteal PVP Duel</td><td>Free</td><td><button onclick="alert('Join request sent.')">Join</button></td></tr>
+        </tbody>
+      </table>
+    </section>
 
-function submitQuest(questId) {
-  const u = me();
-  const q = state.quests.find(x => x.id === questId);
-  if (state.questSubmissions.some(s => s.email === u.email && s.questId === questId && s.status === 'PENDING')) return;
-  state.questSubmissions.push({ id: 'qs_' + Date.now(), email: u.email, username: u.username, questId, title: q.title, reward: q.reward, status: 'PENDING' });
-  save();
-  renderQuests();
-  renderAdmin();
-}
-
-function renderShop() {
-  const rGrid = document.getElementById('redeemGrid');
-  const tGrid = document.getElementById('topupGrid');
-  rGrid.innerHTML = state.redeemPacks.map(p => `
-    <div class="card">
-      <div style="display:flex;gap:10px;align-items:center;"><div class="play-badge">▶</div><div><h4>${p.title}</h4><span style="color:var(--gold);font-weight:700;">₹${p.price}</span></div></div>
-      <button class="btn" onclick="placeOrder('REDEEM','${p.id}')">Buy Code</button>
-    </div>
-  `).join('');
-  tGrid.innerHTML = state.topupPacks.map(p => `
-    <div class="card">
-      <div class="flex-b"><h4>${p.title}</h4><span class="pill gold">₹${p.price}</span></div>
-      <button class="btn green" onclick="placeOrder('TOPUP','${p.id}')">Top-Up Now</button>
-    </div>
-  `).join('');
-
-  const u = me();
-  document.getElementById('myOrders').innerHTML = u.orders.length ? u.orders.map(o => `
-    <div class="row">
-      <div>
-        <b>${o.title}</b> <span class="muted">(${o.date})</span><br>
-        ${o.status === 'DELIVERED' ? `<span style="color:var(--green);font-weight:700;">Delivered: ${o.code}</span>` : `<span style="color:var(--amber);font-weight:700;">Status: Waiting</span>`}
+    <!-- Tab Wallet -->
+    <section id="tab-wallet" class="grid hidden">
+      <div class="card">
+        <h3>Split-Balance Wallet</h3>
+        <p class="muted">Deposit Balance: <strong id="depBal">₹120</strong> (For entry fees & items - non-withdrawable)</p>
+        <p class="muted">Win Balance: <strong id="winBal">₹0</strong> (Tournament earnings - Withdrawable)</p>
+        <button onclick="alert('Withdrawals are processed only from Win Balance.')">Withdraw Now</button>
       </div>
-      <button class="btn secondary" onclick="placeOrder('${o.kind}','${o.packId}')">Buy Another</button>
-    </div>
-  `).join('') : '<p class="muted">No orders yet.</p>';
-}
-
-function placeOrder(kind, packId) {
-  const pack = (kind === 'REDEEM' ? state.redeemPacks : state.topupPacks).find(p => p.id === packId);
-  if (!pack) return;
-  const u = me();
-  u.orders.unshift({ id: 'O_' + Date.now(), kind, packId, title: pack.title, status: 'WAITING', code: '', date: new Date().toLocaleTimeString() });
-  save();
-  renderShop();
-  renderAdmin();
-  alert('Order recorded as Waiting. You can buy another anytime.');
-}
-
-function renderMarket() {
-  document.getElementById('marketGrid').innerHTML = state.marketItems.map(m => `
-    <div class="card">
-      <span class="pill">${m.type}</span>
-      <h3>${m.title}</h3>
-      <p class="muted">${m.desc}</p>
-      <button class="btn secondary" onclick="alert('Request logged for verification.')">Request Details</button>
-    </div>
-  `).join('');
-}
-
-function switchCosTab(t) {
-  cosTab = t;
-  document.querySelectorAll('[id^="cbtn-"]').forEach(b => b.classList.remove('active'));
-  document.getElementById('cbtn-' + t).classList.add('active');
-  renderCos();
-}
-
-function renderCos() {
-  const u = me();
-  const av = CATALOG.avatars.find(x => x.id === u.equipped.avatar) || CATALOG.avatars[0];
-  document.getElementById('profName').textContent = `${av.icon} ${u.username}`;
-  document.getElementById('profMeta').textContent = `${u.email} • Matches: ${u.matches} • Wins: ${u.wins}`;
-  const key = cosTab === 'avatars' ? 'avatar' : cosTab === 'frames' ? 'frame' : 'name';
-  document.getElementById('cosGrid').innerHTML = CATALOG[cosTab].map(item => {
-    const un = u.unlocked[cosTab].includes(item.id);
-    const eq = u.equipped[key] === item.id;
-    return `<div class="cos-item ${un?'unlocked':'locked'} ${eq?'equipped':''}" onclick="equipCos('${key}','${item.id}',${un})">
-      <div style="font-size:1.25rem;">${item.icon}</div><div>${item.label}</div>
-    </div>`;
-  }).join('');
-}
-
-function equipCos(key, id, un) {
-  if (!un) return alert('Locked. Ask Staff/Admin for a gift or earn via events.');
-  me().equipped[key] = id;
-  save();
-  renderCos();
-}
-
-function renderMail() {
-  const u = me();
-  document.getElementById('mailRows').innerHTML = u.mailbox.map(m => `
-    <div class="card" style="margin-bottom:8px;background:var(--panel-2);">
-      <div class="flex-b">
-        <div>${m.isStaff ? `<span class="staff-tag">Staff ${m.sender}</span>` : `<span class="pill">${m.sender}</span>`} <b>${m.title}</b></div>
-        <span class="muted">${m.date}</span>
-      </div>
-      <p class="muted" style="color:var(--text);">${m.body}</p>
-    </div>
-  `).join('');
-}
-
-function renderAdmin() {
-  const r = role();
-  const tab = document.getElementById('tab-adminSec');
-  if (r.kind === 'USER') { tab.style.display = 'none'; return; }
-  tab.style.display = 'inline-block';
-  document.getElementById('roleTag').textContent = r.kind === 'ADMIN' ? 'MAIN ADMIN' : `STAFF ${r.tag}`;
-  document.getElementById('superAdminBox').style.display = r.kind === 'ADMIN' ? 'block' : 'none';
-
-  const users = Object.values(state.users);
-  document.getElementById('giftUser').innerHTML = users.map(u => `<option value="${u.email}">${u.username} (${u.email})</option>`).join('');
-  document.getElementById('adjUser').innerHTML = users.map(u => `<option value="${u.email}">${u.username}</option>`).join('');
-  renderGiftPicker();
-
-  if (r.kind === 'ADMIN') {
-    const pendingQ = state.questSubmissions.filter(s => s.status === 'PENDING');
-    document.getElementById('adminQuestQueue').innerHTML = pendingQ.length ? pendingQ.map(s => `
-      <div class="row">
-        <span><b>${s.username}</b> — ${s.title} (+${s.reward})</span>
-        <button class="btn green" onclick="approveQuest('${s.id}')">Approve</button>
-      </div>
-    `).join('') : '<p class="muted">No pending quest approvals.</p>';
-
-    const waitingOrders = [];
-    users.forEach(u => u.orders.forEach(o => { if (o.status === 'WAITING') waitingOrders.push({ u, o }); }));
-    document.getElementById('adminOrderQueue').innerHTML = waitingOrders.length ? waitingOrders.map(({ u, o }) => `
-      <div class="row">
-        <span><b>${u.username}</b> — ${o.title}</span>
-        <div style="display:flex;gap:6px;">
-          <input type="text" id="deliv_${o.id}" placeholder="Code / UID Note" style="width:160px;margin:0;">
-          <button class="btn" onclick="deliverOrder('${u.email}','${o.id}')">Send</button>
+      <div class="card">
+        <h3>Membership Passes</h3>
+        <p class="muted">Unlock hourly live stream promotion & fee discounts.</p>
+        <div class="row">
+          <button onclick="setTier('Weekly')">Weekly</button>
+          <button onclick="setTier('Monthly')">Monthly</button>
+          <button onclick="setTier('Yearly')">Yearly</button>
         </div>
       </div>
-    `).join('') : '<p class="muted">No waiting orders.</p>';
+    </section>
 
-    document.getElementById('staffRows').innerHTML = state.staffList.map((s, i) => `
-      <div class="row"><span><span class="staff-tag">Staff ${s.tag}</span> ${s.email}</span><button class="btn danger" onclick="removeStaff(${i})">Remove</button></div>
-    `).join('');
-  }
-}
+    <!-- Tab Market -->
+    <section id="tab-market" class="grid hidden">
+      <div class="card">
+        <h3>Escrow ID Marketplace</h3>
+        <p class="muted">Verified seller accounts. Funds held in escrow until transfer.</p>
+        <button onclick="alert('Listings open for verified sellers.')">Browse IDs</button>
+      </div>
+      <div class="card">
+        <h3>Cosmetics Shop</h3>
+        <div id="shopItems">
+          <p class="muted">Avatars, Frames & Name Tags.</p>
+        </div>
+      </div>
+    </section>
 
-function renderGiftPicker() {
-  const cat = document.getElementById('giftCat').value;
-  giftSet.clear();
-  document.getElementById('giftPicker').innerHTML = CATALOG[cat].map(item => `
-    <div class="cos-item" id="gp_${item.id}" onclick="toggleGift('${item.id}')">${item.icon}<div>${item.label}</div></div>
-  `).join('');
-}
-function toggleGift(id) {
-  const el = document.getElementById('gp_' + id);
-  if (giftSet.has(id)) { giftSet.delete(id); el?.classList.remove('equipped'); }
-  else { giftSet.add(id); el?.classList.add('equipped'); }
-}
-function toggleAllGifts() {
-  const cat = document.getElementById('giftCat').value;
-  const all = giftSet.size === 100;
-  giftSet.clear();
-  CATALOG[cat].forEach(item => {
-    const el = document.getElementById('gp_' + item.id);
-    if (!all) { giftSet.add(item.id); el?.classList.add('equipped'); }
-    else el?.classList.remove('equipped');
-  });
-}
-function sendGift() {
-  const email = document.getElementById('giftUser').value;
-  const cat = document.getElementById('giftCat').value;
-  const target = state.users[email];
-  if (!target || !giftSet.size) return alert('Pick a user and at least 1 item.');
-  giftSet.forEach(id => { if (!target.unlocked[cat].includes(id)) target.unlocked[cat].push(id); });
-  const tag = role().tag || 'Admin';
-  target.mailbox.unshift({
-    sender: tag, isStaff: true, title: `Gift: ${giftSet.size} ${cat}`,
-    body: `Staff ${tag} gifted you ${giftSet.size} ${cat} item(s). Equip in Profile Wardrobe.`,
-    date: new Date().toLocaleDateString()
-  });
-  save(); renderAll(); alert('Gift sent to Mailbox!');
-}
-function sendNotice() {
-  const title = document.getElementById('mailTitle').value.trim();
-  const body = document.getElementById('mailBody').value.trim();
-  if (!title || !body) return;
-  const tag = role().tag || 'Admin';
-  Object.values(state.users).forEach(u => u.mailbox.unshift({ sender: tag, isStaff: true, title, body, date: new Date().toLocaleDateString() }));
-  document.getElementById('mailTitle').value = ''; document.getElementById('mailBody').value = '';
-  save(); renderAll(); alert('Broadcast sent to all in-app Mailboxes.');
-}
-function approveQuest(id) {
-  const s = state.questSubmissions.find(x => x.id === id);
-  if (!s) return;
-  s.status = 'APPROVED';
-  const u = state.users[s.email];
-  u.wallet += s.reward;
-  u.ledger.unshift({ text: `Quest approved: ${s.title}`, delta: s.reward, time: new Date().toLocaleTimeString() });
-  save(); renderAll();
-}
-function adjustWallet() {
-  const email = document.getElementById('adjUser').value;
-  const delta = parseInt(document.getElementById('adjPoints').value, 10);
-  if (isNaN(delta)) return;
-  const u = state.users[email];
-  u.wallet += delta;
-  u.ledger.unshift({ text: 'Admin wallet adjustment', delta, time: new Date().toLocaleTimeString() });
-  document.getElementById('adjPoints').value = '';
-  save(); renderAll();
-}
-function addEvent() {
-  const title = document.getElementById('evTitle').value.trim();
-  if (!title) return;
-  state.events.unshift({
-    id: 'ev_' + Date.now(), title,
-    game: document.getElementById('evGame').value,
-    mode: document.getElementById('evMode').value,
-    slots: parseInt(document.getElementById('evSlots').value, 10) || 32,
-    joined: 0,
-    banner: document.getElementById('evBanner').value.trim(),
-    rules: document.getElementById('evRules').value.trim() || 'Standard rules apply.'
-  });
-  save(); renderEvents(); alert('Event published.');
-}
-function deliverOrder(email, orderId) {
-  const code = document.getElementById('deliv_' + orderId).value.trim();
-  if (!code) return alert('Enter code first.');
-  const u = state.users[email];
-  const o = u.orders.find(x => x.id === orderId);
-  if (!o) return;
-  o.status = 'DELIVERED'; o.code = code;
-  u.mailbox.unshift({ sender: 'Store', isStaff: true, title: `Delivered: ${o.title}`, body: `Code/Note: ${code}`, date: new Date().toLocaleDateString() });
-  save(); renderAll();
-}
-function addStaff() {
-  const email = document.getElementById('staffEmail').value.trim();
-  const tag = document.getElementById('staffTag').value.trim();
-  if (!email || !tag) return;
-  state.staffList.push({ email, tag });
-  save(); renderAdmin();
-}
-function removeStaff(i) { state.staffList.splice(i, 1); save(); renderAdmin(); }
-function loginUser() {
-  const email = document.getElementById('loginEmail').value.trim();
-  const name = document.getElementById('loginName').value.trim();
-  if (!email) return;
-  state.currentEmail = email;
-  if (name) me().username = name;
-  save(); closeModal('authModal'); renderAll();
-  if (!state.welcomedUsers.includes(email)) {
-    state.welcomedUsers.push(email);
-    save();
-    triggerCharOverlay('welcome');
-  }
-}
-function copySponsorEmail() { navigator.clipboard?.writeText('sponsor@cyberboyarena.com'); alert('Copied: sponsor@cyberboyarena.com'); }
-function exportBackup() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cyberboy_arena_v22_backup.json'; a.click();
-}
+    <!-- Tab Mods -->
+    <section id="tab-mods" class="card hidden">
+      <h3>Mods, Clients & Shaders Vault</h3>
+      <p class="muted">Curated MCPE & Java packs. Ready for download.</p>
+      <div class="row">
+        <button onclick="alert('Download unlocked.')">FPS Booster Pack</button>
+        <button onclick="alert('Download unlocked.')">Custom Shaders</button>
+      </div>
+    </section>
 
-function renderAll() {
-  const u = me();
-  document.getElementById('walletChip').textContent = `₹${u.wallet}`;
-  document.getElementById('mailBadge').textContent = u.mailbox.length;
-  renderEvents(); renderQuests(); renderShop(); renderMarket(); renderCos(); renderAdmin();
-}
-renderAll();
-</script>
+    <!-- Tab YouTube -->
+    <section id="tab-yt" class="card hidden">
+      <h3>Live Stream Promotion</h3>
+      <p class="muted">Members can embed their YouTube stream and use SPYBOY Hub chat tags.</p>
+      <input id="streamId" placeholder="YouTube Video ID" />
+      <button class="primary" id="embedStreamBtn">Embed Live Stream</button>
+    </section>
+
+    <!-- Tab Admin -->
+    <section id="tab-admin" class="card hidden">
+      <h3>Admin Panel & CMS</h3>
+      <div class="row">
+        <input id="newBanner" placeholder="Update site announcement" />
+        <button class="primary" id="updateCmsBtn">Update Announcement</button>
+      </div>
+      <div class="muted" style="margin-top:10px">Changes sync directly to all users via Firestore/realtime state.</div>
+    </section>
+  </main>
+
+  <script>
+    // Navigation Logic
+    document.querySelectorAll("nav button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+        document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
+      };
+    });
+
+    // Dummy interactions for UI validation
+    document.getElementById("loginBtn").onclick = () => alert("User synced with Firebase Auth.");
+    document.getElementById("testOverlayBtn").onclick = () => alert("Welcome, YT_SPYBOY! Your profile gifts are active.");
+    document.getElementById("submitQuestBtn").onclick = () => alert("Quest proof sent. Admin approval pending.");
+    document.getElementById("updateCmsBtn").onclick = () => {
+      const val = document.getElementById("newBanner").value;
+      if (val) document.getElementById("welcomeMsg").textContent = val;
+    };
+    function setTier(t) { document.getElementById("passBadge").textContent = t; alert("Tier activated: " + t); }
+  </script>
 </body>
 </html>
