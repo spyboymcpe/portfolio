@@ -13,6 +13,11 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.auth.uid == uid;
       allow update: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
       allow delete: if isAdmin();
+
+      match /mail/{mid} {
+        allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+        allow write: if isAdmin();
+      }
     }
 
     match /tournaments/{tid} {
@@ -27,7 +32,8 @@ service cloud.firestore {
       }
 
       match /private/{docId} {
-        allow read: if isAdmin() || (isSignedIn() && get(/databases/$(database)/documents/tournaments/$(tid)).data.owner == request.auth.uid)
+        allow read: if isAdmin()
+                    || (isSignedIn() && get(/databases/$(database)/documents/tournaments/$(tid)).data.owner == request.auth.uid)
                     || (isSignedIn() && exists(/databases/$(database)/documents/tournaments/$(tid)/players/$(request.auth.uid)));
         allow write: if isAdmin() || (isSignedIn() && get(/databases/$(database)/documents/tournaments/$(tid)).data.owner == request.auth.uid);
       }
@@ -53,6 +59,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /communityListings/{id} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.authorUid == request.auth.uid;
+      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+    }
+
     match /vault/{id} {
       allow read: if isAdmin() || (isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vip != null
                   && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vip != "");
@@ -66,18 +78,6 @@ service cloud.firestore {
     }
 
     match /disputes/{id} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if isAdmin();
-    }
-
-    match /redeems/{id} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if isAdmin();
-    }
-
-    match /walletTx/{id} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if isAdmin();
