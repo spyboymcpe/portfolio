@@ -1,7 +1,14 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const app = initializeApp({ apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw", authDomain: "tournament-37ae2.firebaseapp.com", projectId: "tournament-37ae2", appId: "1:330551232132:web:5ba611aa159b4f7352a4d1" });
+
+const app = initializeApp({
+  apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw",
+  authDomain: "tournament-37ae2.firebaseapp.com",
+  projectId: "tournament-37ae2",
+  appId: "1:330551232132:web:5ba611aa159b4f7352a4d1"
+});
+
 export const auth = A.getAuth(app), db = F.getFirestore(app);
 export { A, F };
 export const $ = id => document.getElementById(id);
@@ -12,15 +19,22 @@ export const input = (placeholder, type = "text") => el("input", null, { placeho
 export const fail = e => alert("Error: " + (e.code || e.message));
 export const login = () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(fail);
 export const link = (text, url) => /^https:\/\//.test(url || "") ? el("a", text, { href: url, target: "_blank", rel: "noopener" }) : null;
+
 export function tabs(names) {
   names.forEach(([id, label], i) => {
     $(id).hidden = i > 0;
-    const b = btn(label, () => { names.forEach(([x]) => $(x).hidden = x !== id); [...$("nav").children].forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-selected", c === b); }); document.querySelector("dialog.mod[open]")?.close(); scrollTo({ top: 0 }); });
+    const b = btn(label, () => {
+      names.forEach(([x]) => $(x).hidden = x !== id);
+      [...$("nav").children].forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-selected", c === b); });
+      document.querySelector("dialog.mod[open]")?.close();
+      scrollTo({ top: 0 });
+    });
     b.setAttribute("role", "tab"); b.setAttribute("aria-selected", !i);
     if (!i) b.className = "on";
     $("nav").append(b);
   });
 }
+
 const css = el("style", `
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
 body{margin:auto;max-width:560px;padding:16px;background:radial-gradient(circle at top,#3b1d7a,#0b0820 60%) fixed;color:#f4f2ff;font-family:'Chakra Petch',sans-serif}
@@ -91,14 +105,17 @@ input,textarea,select{background:#0b0820;color:#fff;border:1px solid #ffffff2b}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `);
 document.head.append(css);
+
 export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av " + (u.frame || ""), alt: "" }) : el("span", "👤");
 export const badge = text => text ? el("span", text, { className: "tag" }) : null;
+
 export async function shrink(file, max) {
   const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
   const c = el("canvas", null, { width: img.width * k, height: img.height * k });
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.7);
 }
+
 export function buildCosmeticsCatalog(total = 3050) {
   const styles = ["gold", "rainbow", "fx-1", "fx-2", "fx-3", "fx-4"];
   const frames = ["neon", "fire", "frame-1", "frame-2", "frame-3", "frame-4"];
@@ -117,77 +134,7 @@ export function buildCosmeticsCatalog(total = 3050) {
 }
 
 export const DEFAULT_MODS = [
-  // MCPE & Minecraft Mods (25 Items),
-    {
-    "id": "anime-legends-v2",
-    "name": "Anime Legends Ultimate Combat",
-    "category": "Anime",
-    "version": "v2.5.0",
-    "author": "AnimeCraftTeam",
-    "downloads": "420K",
-    "size": "45MB",
-    "description": "Adds 50+ custom anime abilities, custom animations, transformation auras, and iconic swords from popular series.",
-    "features": [
-      "Custom chakra and energy bars",
-      "Over 50 unique weapon models",
-      "Special transformation mechanics",
-      "Boss raids with anime villains"
-    ],
-    "compatibility": "Bedrock 1.21+",
-    "tags": ["Anime", "Combat", "Magic", "Custom UI"],
-    "downloadUrl": "https://example.com/downloads/anime-legends-v2.mcaddon",
-    "screenshots": [
-      "https://example.com/images/anime1.jpg",
-      "https://example.com/images/anime2.jpg"
-    ]
-  },
-  {
-    "id": "shadow-festival-realm",
-    "name": "Shadow Festival & Dark Magic",
-    "category": "Shadow/Magic",
-    "version": "v1.8.2",
-    "author": "ShadowStudio",
-    "downloads": "285K",
-    "size": "32MB",
-    "description": "Transforms the night into a mysterious shadow festival with dark rituals, cursed artifacts, shadow armor sets, and spectral mobs.",
-    "features": [
-      "Dynamic shadow stealth system",
-      "Festival event spawns every 5 nights",
-      "Custom shadow boss encounters",
-      "Curse crafting table and rituals"
-    ],
-    "compatibility": "Bedrock 1.20+",
-    "tags": ["Shadow", "Magic", "Halloween", "Bosses"],
-    "downloadUrl": "https://example.com/downloads/shadow-festival-v1.mcaddon",
-    "screenshots": [
-      "https://example.com/images/shadow1.jpg",
-      "https://example.com/images/shadow2.jpg"
-    ]
-  },
-  {
-    "id": "stand-on-the-letter-bedrock",
-    "name": "Stand On The Letter ! (Minigame)",
-    "category": "Minigame",
-    "version": "v1.1.0",
-    "author": "BebuPlayz",
-    "downloads": "64.5K",
-    "size": "15MB",
-    "description": "A ticking countdown where you must stand on a block matching the randomly chosen letter before the ground disappears! Features smart letter selection and full terrain restoration.",
-    "features": [
-      "Auto letter selection based on nearby blocks",
-      "41x41 block area destruction & restoration",
-      "Customizable round intervals (/sotl settings)",
-      "Multiplayer & server compatible"
-    ],
-    "compatibility": "Bedrock 1.26+",
-    "tags": ["Minigame", "Multiplayer", "Parkour", "Challenge"],
-    "downloadUrl": "https://example.com/downloads/stand-on-the-letter.mcaddon",
-    "screenshots": [
-      "https://example.com/images/sotl1.jpg",
-      "https://example.com/images/sotl2.jpg"
-    ]
-  }
-
+  // MCPE & Minecraft Mods (25 Items)
   { id: "mod-01", name: "OptiFine HD", game: "Minecraft", category: "Mods", subcategory: "Performance", version: "1.21", status: "Active", featured: true, downloadUrl: "https://optifine.net/downloads", developer: "sp614x" },
   { id: "mod-02", name: "Sodium", game: "Minecraft", category: "Mods", subcategory: "Performance", version: "1.21", status: "Active", featured: true, downloadUrl: "https://modrinth.com/mod/sodium", developer: "JellySquid" },
   { id: "mod-03", name: "Iris Shaders", game: "Minecraft", category: "Mods", subcategory: "Graphics", version: "1.21", status: "Active", featured: true, downloadUrl: "https://modrinth.com/mod/iris", developer: "Coderbot" },
