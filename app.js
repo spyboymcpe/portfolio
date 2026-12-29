@@ -1,14 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-const app = initializeApp({
-  apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw",
-  authDomain: "tournament-37ae2.firebaseapp.com",
-  projectId: "tournament-37ae2",
-  appId: "1:330551232132:web:5ba611aa159b4f7352a4d1"
-});
-
+const app = initializeApp({ apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw", authDomain: "tournament-37ae2.firebaseapp.com", projectId: "tournament-37ae2", appId: "1:330551232132:web:5ba611aa159b4f7352a4d1" });
 export const auth = A.getAuth(app), db = F.getFirestore(app);
 export { A, F };
 export const $ = id => document.getElementById(id);
@@ -19,22 +12,15 @@ export const input = (placeholder, type = "text") => el("input", null, { placeho
 export const fail = e => alert("Error: " + (e.code || e.message));
 export const login = () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(fail);
 export const link = (text, url) => /^https:\/\//.test(url || "") ? el("a", text, { href: url, target: "_blank", rel: "noopener" }) : null;
-
 export function tabs(names) {
   names.forEach(([id, label], i) => {
     $(id).hidden = i > 0;
-    const b = btn(label, () => {
-      names.forEach(([x]) => $(x).hidden = x !== id);
-      [...$("nav").children].forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-selected", c === b); });
-      document.querySelector("dialog.mod[open]")?.close();
-      scrollTo({ top: 0 });
-    });
+    const b = btn(label, () => { names.forEach(([x]) => $(x).hidden = x !== id); [...$("nav").children].forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-selected", c === b); }); document.querySelector("dialog.mod[open]")?.close(); scrollTo({ top: 0 }); });
     b.setAttribute("role", "tab"); b.setAttribute("aria-selected", !i);
     if (!i) b.className = "on";
     $("nav").append(b);
   });
 }
-
 const css = el("style", `
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
 body{margin:auto;max-width:560px;padding:16px;background:radial-gradient(circle at top,#3b1d7a,#0b0820 60%) fixed;color:#f4f2ff;font-family:'Chakra Petch',sans-serif}
@@ -105,17 +91,14 @@ input,textarea,select{background:#0b0820;color:#fff;border:1px solid #ffffff2b}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `);
 document.head.append(css);
-
 export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av " + (u.frame || ""), alt: "" }) : el("span", "👤");
 export const badge = text => text ? el("span", text, { className: "tag" }) : null;
-
 export async function shrink(file, max) {
   const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
   const c = el("canvas", null, { width: img.width * k, height: img.height * k });
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.7);
 }
-
 export function buildCosmeticsCatalog(total = 3050) {
   const styles = ["gold", "rainbow", "fx-1", "fx-2", "fx-3", "fx-4"];
   const frames = ["neon", "fire", "frame-1", "frame-2", "frame-3", "frame-4"];
