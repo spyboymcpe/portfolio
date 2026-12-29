@@ -1,10 +1,12 @@
-import { db, F, $, el, add, btn, input, fail, shrink, seedDefaultMods, DEFAULT_MODS } from "./app.js?v=11";
+import { db, F, $, el, add, btn, input, fail, shrink, seedDefaultMods, DEFAULT_MODS } from "./app.js?v=12";
 const col = n => F.collection(db, n);
 const card = (...k) => add(el("div", null, { className: "card" }), ...k);
-const notice = input("সবার জন্য notice");
-const f = ["Pack / Mod নাম", "Category (Mod / Skin / Shader)", "Version", "Description", "Direct Download Link (https://)"].map(p => input(p));
+const notice = input("Notice for everyone");
+const f = ["Pack / Mod name", "Category (Mod / Skin / Shader)", "Version", "Description", "Direct Download Link (https://)"].map(p => input(p));
 const modBanner = el("input", null, { type: "file", accept: "image/*" });
 const vip = el("input", null, { type: "checkbox" });
+const more = ["Author", "Screenshot links (https://, comma separated)", "Key features (separate with ;)"].map(p => input(p));
+more.forEach(i => i.maxLength = 2000);
 const lists = ["notices", "packs", "vault", "guilds", "disputes", "walletTx"];
 
 const vBrand = input("Brand (যেমন: Google Play)");
@@ -12,13 +14,13 @@ const vTitle = input("Voucher Title (যেমন: Google Play ₹30)");
 const vPrice = input("Selling Price (₹)", "number");
 
 const mailUid = input("Receiver UID");
-const mailSub = input("Mail Subject (যেমন: আপনার ID অর্ডার কনফার্ম হয়েছে)");
+const mailSub = input("Mail subject (e.g. Your ID order is confirmed)");
 const mailBody = input("Mail Message / ID Details");
 
-const guildName = input("নতুন Clan / Guild-এর নাম");
-const guildTag = input("Clan Tag (2-5 অক্ষর)");
-const shopId = input("Item ID (যেমন: cyber)");
-const shopName = input("Item নাম");
+const guildName = input("New clan / guild name");
+const guildTag = input("Clan tag (2-5 characters)");
+const shopId = input("Item ID (e.g. cyber)");
+const shopName = input("Item name");
 const shopSlot = input("Slot (fx / frame)");
 const shopPrice = input("Price (points)", "number");
 
@@ -40,19 +42,19 @@ $("x").append(
     }).then(() => { vBrand.value = vTitle.value = vPrice.value = ""; alert("ভাউচার স্টোরে যোগ হয়েছে!"); }, fail);
   }), el("div", null, { id: "x-vpacks" })),
 
-  card(el("h3", "✉️ ইউজার মেইলবক্সে বার্তা পাঠান"), mailUid, mailSub, mailBody, btn("মেইল পাঠান", () => {
+  card(el("h3", "✉️ Send a message to a user mailbox"), mailUid, mailSub, mailBody, btn("Send mail", () => {
     const uid = mailUid.value.trim();
-    if (!uid || !mailBody.value.trim()) return alert("UID এবং মেসেজ দিন");
+    if (!uid || !mailBody.value.trim()) return alert("Enter the UID and message");
     F.addDoc(F.collection(db, "users", uid, "mail"), {
       subject: mailSub.value.trim() || "SpyBoy Admin",
       body: mailBody.value.trim(),
       createdAt: F.serverTimestamp()
-    }).then(() => { mailUid.value = mailSub.value = mailBody.value = ""; alert("মেইল পাঠানো হয়েছে!"); }, fail);
+    }).then(() => { mailUid.value = mailSub.value = mailBody.value = ""; alert("Mail sent!"); }, fail);
   })),
 
   card(el("h3", "🆔 ID Selling / Escrow Control (4.5% Fee)"), el("div", null, { id: "x-idmarket" })),
 
-  card(el("h3", "📢 Notice"), notice, btn("পাঠান", () => {
+  card(el("h3", "📢 Notice"), notice, btn("Send", () => {
     if (!notice.value.trim()) return;
     F.addDoc(col("notices"), { text: notice.value.trim(), createdAt: F.serverTimestamp() }).then(() => notice.value = "", fail);
   })),
@@ -84,32 +86,33 @@ $("x").append(
     } catch (e) { fail(e); }
   })),
 
-  card(el("h3", "🧩 Mod / Skin / Vault Pack (Banner + Direct Link)"), ...f, el("p", "Banner Photo:"), modBanner, add(el("label", "VIP Vault-এ রাখুন "), vip), btn("Add Mod/Pack", async () => {
+  card(el("h3", "🧩 Mod / Skin / Vault Pack (Banner + Direct Link)"), ...f, el("p", "Banner Photo:"), modBanner, ...more, add(el("label", "Add to VIP Vault "), vip), btn("Add Mod/Pack", async () => {
     const [name, cat, ver, desc, url] = f.map(i => i.value.trim());
-    if (!name || !url) return alert("নাম এবং Direct Download Link দিন");
+    if (!name || !url) return alert("Enter a name and direct download link");
     try {
       const photo = modBanner.files[0] ? await shrink(modBanner.files[0], 700) : "";
-      await F.addDoc(col(vip.checked ? "vault" : "packs"), { name, cat, ver, desc, url, photo });
+      await F.addDoc(col(vip.checked ? "vault" : "packs"), { name, cat, ver, desc, url, photo, author: more[0].value.trim(), screenshots: more[1].value.split(",").map(s => s.trim()).filter(Boolean), features: more[2].value.split(";").map(s => s.trim()).filter(Boolean), createdAt: F.serverTimestamp() });
+      more.forEach(i => i.value = "");
       f.forEach(i => i.value = "");
       modBanner.value = "";
-      alert("যোগ হয়েছে!");
+      alert("Added!");
     } catch (e) { fail(e); }
   }), btn(`⚡ Seed ${DEFAULT_MODS.length} Default Mods & Packs`, async () => {
-    if (!confirm(`${DEFAULT_MODS.length}টি ডিফল্ট Mods, Shaders, Skins, Texture Packs, Clients ও Worlds ডাটাবেসে যোগ করবেন?`)) return;
+    if (!confirm(`Add ${DEFAULT_MODS.length} default Mods, Shaders, Skins, Texture Packs, Clients and Worlds to the database?`)) return;
     try {
       await seedDefaultMods(db, DEFAULT_MODS);
-      alert("সব ১০০টি ডিফল্ট মড ও প্যাক ডাটাবেসে সেভ হয়েছে!");
+      alert("All 100 default mods and packs saved to the database!");
     } catch (e) { fail(e); }
   })),
 
-  card(el("h3", "🛡️ Clan / Guild Control"), guildName, guildTag, btn("Clan যোগ করুন", () => {
+  card(el("h3", "🛡️ Clan / Guild Control"), guildName, guildTag, btn("Add clan", () => {
     const tag = guildTag.value.trim().toUpperCase();
     const name = guildName.value.trim();
     if (!tag || !name) return;
     F.setDoc(F.doc(db, "guilds", tag), { name, owner: "admin" }).then(() => guildName.value = guildTag.value = "", fail);
   })),
 
-  card(el("h3", "✨ Shop Item Control"), shopId, shopName, shopSlot, shopPrice, btn("Shop item যোগ করুন", () => {
+  card(el("h3", "✨ Shop Item Control"), shopId, shopName, shopSlot, shopPrice, btn("Add shop item", () => {
     const id = shopId.value.trim().toLowerCase();
     const name = shopName.value.trim();
     const slot = shopSlot.value.trim() === "frame" ? "frame" : "fx";

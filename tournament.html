@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Tournaments</title></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Tournaments</title></head>
 <body>
 <header><img src="logo.jpg" alt="SpyBoy logo" onerror="this.outerHTML='<b>SB</b>'"><div><h1>SpyBoy Tournaments</h1>FF + MCPE | Tournaments, SMP & Store</div></header>
 <div id="ads" style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:12px;border-radius:16px"></div>
 <div id="notices"></div>
 <div id="mail-bar" class="card" style="cursor:pointer">📭 Inbox</div>
-<div id="mailbox" class="card"><h3>📥 ইনবক্স / মেইলবক্স</h3><div id="messages"></div><button id="close-mail">বন্ধ করুন</button></div>
+<div id="mailbox" class="card"><h3>📥 Inbox / Mailbox</h3><div id="messages"></div><button id="close-mail">Close</button></div>
 <div id="player"></div>
 <div id="me" class="card"></div>
 <div id="nav"></div>
@@ -15,9 +15,9 @@
 <div id="sponsor"></div>
 <div id="creator"></div><div id="style"></div><div id="mods"></div><div id="clans"></div><div id="help"></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=11";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=12";
 tabs([["matches","🎮 Arena"],["leaders","🏆 Leaders"],["wallet","💰 Wallet"],["sponsor","🤝 Sponsor"],["creator","🎬 Creator"],["style","🎁 Store & Shop"],["mods","🧩 Mods"],["clans","🛡️ Clans"],["help","⚖️ Dispute"]]);
-import("./extras.js?v=11");
+import("./extras.js?v=12");
 
 const col = (...p) => F.collection(db, ...p);
 const ref = (...p) => F.doc(db, ...p);
@@ -47,7 +47,7 @@ function inbox() {
 
 const hubBar = () => add(el("div", null, { className: "cat-grid" }),
   ...[
-    ["ALL", "🌐 সব ক্যাটাগরি"],
+    ["ALL", "🌐 All Categories"],
     ["FF", "🔥 Free Fire"],
     ["MC", "⛏️ Minecraft Match"],
     ["SMP", "🌍 Minecraft SMP"],
@@ -56,6 +56,7 @@ const hubBar = () => add(el("div", null, { className: "cat-grid" }),
   ].map(([k, lbl]) => {
     const b = btn(lbl, () => { activeHub = k; subFilter = "All"; render(); });
     b.className = "cat-btn" + (activeHub === k ? " active" : "");
+    b.setAttribute("aria-pressed", activeHub === k);
     return b;
   })
 );
@@ -75,27 +76,27 @@ const ytId = url => (url || "").match(/(?:youtu\.be\/|[?&]v=|\/live\/|\/shorts\/
 function play(id) {
   $("player").replaceChildren(
     el("iframe", null, { src: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1`, allow: "autoplay; encrypted-media; fullscreen", allowFullscreen: true, style: "width:100%;aspect-ratio:16/9;border:0;margin-top:12px" }),
-    btn("✕ Live बंद करो", () => $("player").replaceChildren())
+    btn("✕ Close live", () => $("player").replaceChildren())
   );
   scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function authForm() {
-  const tag = input("Gamertag (सिर्फ़ Register के लिए)"), email = input("Email", "email"), pass = input("नया password (कम से कम 6 अक्षर)", "password"), role = pickRole();
+  const tag = input("Gamertag (for Register only)"), email = input("Email", "email"), pass = input("New password (at least 6 characters)", "password"), role = pickRole();
   tag.maxLength = 20;
   return [
     el("h3", "Login / Register"), tag, email, pass,
-    el("p", "अपने Gmail का password मत डालो, इस website के लिए नया बनाओ।"), role,
+    el("p", "Do not use your Gmail password. Create a new one for this site."), role,
     btn("Register", async () => {
       const name = tag.value.trim();
-      if (name.length < 3) return alert("Gamertag कम से कम 3 अक्षर का लिखो");
+      if (name.length < 3) return alert("Gamertag must be at least 3 characters");
       try {
         const c = await A.createUserWithEmailAndPassword(auth, email.value.trim(), pass.value);
         await F.setDoc(ref("users", c.user.uid), { tag: name, points: 0, winBalance: 0, depositBalance: 0, cashBalance: 0, role: role.value });
       } catch (e) { fail(e); }
     }),
     btn("Login", () => A.signInWithEmailAndPassword(auth, email.value.trim(), pass.value).catch(fail)),
-    btn("Password भूल गए?", () => A.sendPasswordResetEmail(auth, email.value.trim()).then(() => alert("Reset link email पर भेज दी"), fail))
+    btn("Forgot password?", () => A.sendPasswordResetEmail(auth, email.value.trim()).then(() => alert("Reset link sent to your email"), fail))
   ];
 }
 
@@ -103,16 +104,16 @@ function studio() {
   const key = me?.role === "creator" ? user.uid : "";
   if (key === studioKey) return;
   studioKey = key;
-  if (!key) return $("creator").replaceChildren(card(el("p", "Login करके Profile edit में Creator चुनो, तब यहाँ match बना सकोगे।")));
-  const f = ["Title", "Game (Free Fire / Minecraft / SMP)", "Date और time", "Slots", "Entry Fee (₹)", "YouTube live / video link", "Description"].map(p => input(p));
+  if (!key) return $("creator").replaceChildren(card(el("p", "Log in and choose Creator in Profile edit to create matches here.")));
+  const f = ["Title", "Game (Free Fire / Minecraft / SMP)", "Date and time", "Slots", "Entry Fee (₹)", "YouTube live / video link", "Description"].map(p => input(p));
   const file = el("input", null, { type: "file", accept: "image/*" });
-  $("creator").replaceChildren(card(el("h2", "🎬 अपना tournament जोड़ो"), ...f, el("p", "Thumbnail"), file, btn("Approval के लिए भेजो", async () => {
+  $("creator").replaceChildren(card(el("h2", "🎬 Add your tournament"), ...f, el("p", "Thumbnail"), file, btn("Send for approval", async () => {
     const [name, game, date, max, fee, url, details] = f.map(i => i.value.trim());
-    if (!name) return alert("Title लिखो");
+    if (!name) return alert("Enter a title");
     try {
       await F.addDoc(col("tournaments"), { name, game, date, details, max: Number(max) || 0, entryFee: Number(fee) || 0, link: url, photo: file.files[0] ? await shrink(file.files[0], 800) : "", sponsor: me.tag, prize: 0, cashPrize: 0, winner: "", open: true, owner: user.uid, approved: false, createdAt: F.serverTimestamp() });
       [...f, file].forEach(i => i.value = "");
-      alert("भेज दिया, admin approve करेगा");
+      alert("Sent. An admin will approve it.");
     } catch (e) { fail(e); }
   })), el("div", null, { id: "own" }));
 }
@@ -120,12 +121,12 @@ function studio() {
 function ownMatches() {
   if (!$("own")) return;
   $("own").replaceChildren(...matches.filter(t => t.owner === user?.uid).map(t => {
-    const info = el("textarea", null, { rows: 3, placeholder: "Room ID / password या server IP / port" }), r = ref("tournaments", t.id, "private", "room");
+    const info = el("textarea", null, { rows: 3, placeholder: "Room ID / password or server IP / port" }), r = ref("tournaments", t.id, "private", "room");
     F.getDoc(r).then(s => info.value = s.data()?.info || "").catch(fail);
-    return card(el("h3", t.name), el("p", t.approved ? "✅ Live है" : "⏳ Approval बाकी"), info,
-      btn("Room details भेजो", () => F.setDoc(r, { info: info.value.trim() }).then(() => alert("Save हो गया"), fail)),
+    return card(el("h3", t.name), el("p", t.approved ? "✅ Live" : "⏳ Awaiting approval"), info,
+      btn("Send room details", () => F.setDoc(r, { info: info.value.trim() }).then(() => alert("Saved"), fail)),
       btn("Delete", async () => {
-        if (!confirm("Delete करें?")) return;
+        if (!confirm("Delete this?")) return;
         try {
           const ps = await F.getDocs(col("tournaments", t.id, "players"));
           await Promise.all(ps.docs.map(p => F.deleteDoc(p.ref)));
@@ -159,31 +160,31 @@ async function spendCash(uid, amount, note) {
   await F.addDoc(col("walletTx"), { uid, type: "spend", points: 0, cash: -amount, note, status: "completed", createdAt: F.serverTimestamp() }).catch(() => {});
 }
 
-const bell = btn("🔔 Match notification चालू करो", async () => {
-  if (!("Notification" in window)) return alert("इस browser में notification नहीं चलती");
-  if (await Notification.requestPermission() === "granted") { await navigator.serviceWorker.register("sw.js"); alert("चालू हो गई"); }
+const bell = btn("🔔 Turn on match notifications", async () => {
+  if (!("Notification" in window)) return alert("Notifications are not supported in this browser");
+  if (await Notification.requestPermission() === "granted") { await navigator.serviceWorker.register("sw.js"); alert("Notifications on"); }
 });
 
 function profile() {
   const box = $("me"); box.replaceChildren();
   if (!user) return add(box, ...authForm(), bell);
   if (!me) {
-    const tag = input("अपना gamertag लिखो"), role = pickRole(); tag.maxLength = 20;
-    return add(box, tag, role, btn("Profile बनाओ", () => {
+    const tag = input("Enter your gamertag"), role = pickRole(); tag.maxLength = 20;
+    return add(box, tag, role, btn("Create profile", () => {
       const name = tag.value.trim();
-      if (name.length < 3) return alert("Gamertag कम से कम 3 अक्षर का लिखो");
+      if (name.length < 3) return alert("Gamertag must be at least 3 characters");
       F.setDoc(ref("users", user.uid), { tag: name, points: 0, winBalance: 0, depositBalance: 0, cashBalance: 0, role: role.value }).catch(fail);
     }));
   }
-  const file = el("input", null, { type: "file", accept: "image/*" }), bio = input("Bio (phone number या address मत लिखो)");
+  const file = el("input", null, { type: "file", accept: "image/*" }), bio = input("Bio (no phone number or address)");
   bio.maxLength = 150; bio.value = me.bio || "";
   const role = pickRole(); role.value = me.role || "player";
-  const edit = add(el("details"), el("summary", "✏️ Profile edit करो"), el("p", "Profile photo या avatar"), file, bio, role, btn("Save", async () => {
+  const edit = add(el("details"), el("summary", "✏️ Edit profile"), el("p", "Profile photo or avatar"), file, bio, role, btn("Save", async () => {
     try {
       const d = { bio: bio.value.trim(), role: role.value };
       if (file.files[0]) d.photo = await shrink(file.files[0], 200);
       await F.updateDoc(ref("users", user.uid), d);
-      alert("Save हो गया");
+      alert("Saved");
     } catch (e) { fail(e); }
   }));
   add(box, add(el("div", null, { className: "row" }), face(me), el("span", me.tag, { className: me.fx || "" }), badge(me.badge), badge(me.vip), el("b", `🏆 ₹${getWin(me)} | 💳 ₹${getDep(me)} | ⭐ ${me.points || 0}`)),
@@ -275,10 +276,10 @@ function render() {
   });
 
   $("matches").replaceChildren(hubBar(), ...smpSpotlight, chips(), ...shown.map(t => {
-    const count = el("h3"), list = el("div"), status = el("p"), roomText = el("div"), room = add(el("div", null, { className: "room", hidden: true }), roomText, btn("📋 Copy", () => navigator.clipboard.writeText(roomText.textContent.replace("🔑 ", "")).then(() => alert("Copy हो गया"))));
+    const count = el("h3"), list = el("div"), status = el("p"), roomText = el("div"), room = add(el("div", null, { className: "room", hidden: true }), roomText, btn("📋 Copy", () => navigator.clipboard.writeText(roomText.textContent.replace("🔑 ", "")).then(() => alert("Copied"))));
     const fee = Number(t.entryFee) || 0;
     const join = btn(fee > 0 ? `⚔️ Join (₹${fee})` : "⚔️ Join match", async () => {
-      if (!me) return alert("पहले login करके profile बनाओ");
+      if (!me) return alert("Log in and create a profile first");
       try {
         if (fee > 0) {
           if (!confirm(`এই ম্যাচে এন্ট্রি ফি ₹${fee} (আগে Win Balance থেকে কাটা হবে)। জয়েন করবেন?`)) return;
@@ -291,23 +292,23 @@ function render() {
     const box = card(t.photo && el("img", null, { src: t.photo, alt: t.name }), el("h2", t.name),
       el("p", `🎮 ${t.game}  📅 ${t.date}  ${fee > 0 ? "| 🎟️ Entry: ₹" + fee : "| 🆓 Free Entry"}`),
       el("p", `🏆 Prize: ${t.prize || 0} points ${t.cashPrize ? "+ ₹" + t.cashPrize + " Win Cash" : ""}`),
-      t.sponsor && el("p", "🤝 Sponsored by " + t.sponsor), el("p", t.details), ytId(t.link) ? btn("▶ Live यहीं देखो", () => play(ytId(t.link))) : link("▶ Video / Live", t.link),
+      t.sponsor && el("p", "🤝 Sponsored by " + t.sponsor), el("p", t.details), ytId(t.link) ? btn("▶ Watch live here", () => play(ytId(t.link))) : link("▶ Video / Live", t.link),
       t.winner && el("h3", "👑 Winner: " + t.winner), status, join, room, count, list);
     let stopRoom;
     stops.push(() => stopRoom?.());
     stops.push(F.onSnapshot(col("tournaments", t.id, "players"), { includeMetadataChanges: true }, s => {
       const my = s.docs.find(d => d.id === user?.uid), full = t.max && s.size >= t.max;
       join.hidden = !!my || !t.open || full;
-      status.textContent = my ? "✅ तुम join हो" : !t.open ? "Registration बंद है" : full ? "Slots भर गए" : "";
+      status.textContent = my ? "✅ You have joined" : !t.open ? "Registration closed" : full ? "Slots full" : "";
       room.hidden = !my;
       count.textContent = `Joined: ${s.size}${t.max ? " / " + t.max : ""}`;
       list.replaceChildren(...[...s.docs].sort((a, b) => (a.data().joinedAt?.seconds || 9e12) - (b.data().joinedAt?.seconds || 9e12)).map((d, i) => row(`${i + 1}. ${d.data().tag}`, "")));
       if (my && !my.metadata.hasPendingWrites && !stopRoom) stopRoom = F.onSnapshot(ref("tournaments", t.id, "private", "room"),
-        r => roomText.textContent = "🔑 " + (r.data()?.info || "Room details जल्दी आएँगे"), () => room.hidden = true);
+        r => roomText.textContent = "🔑 " + (r.data()?.info || "Room details coming soon"), () => room.hidden = true);
     }, fail));
     return box;
   }));
-  if (!shown.length) $("matches").append(el("p", "শীঘ্রই নতুন match আসবে।"));
+  if (!shown.length) $("matches").append(el("p", "New matches coming soon."));
 }
 
 function wallet() {
@@ -378,7 +379,7 @@ F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), async 
   const fresh = !first && s.docChanges().find(c => c.type === "added" && c.doc.data().approved !== false);
   first = false;
   if (fresh && window.Notification?.permission === "granted")
-    (await navigator.serviceWorker.register("sw.js")).showNotification("नया match 🎮", { body: fresh.doc.data().name });
+    (await navigator.serviceWorker.register("sw.js")).showNotification("New match 🎮", { body: fresh.doc.data().name });
 }, fail);
 
 F.onSnapshot(F.query(col("idMarket"), F.orderBy("createdAt", "desc")), s => {
@@ -387,7 +388,7 @@ F.onSnapshot(F.query(col("idMarket"), F.orderBy("createdAt", "desc")), s => {
 }, () => {});
 
 F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc"), F.limit(20)), s =>
-  $("leaders").replaceChildren(card(el("h2", "🏆 Leaderboard"), ...(s.empty ? [el("p", "अभी कोई player नहीं है।")] : s.docs.map((d, i) => {
+  $("leaders").replaceChildren(card(el("h2", "🏆 Leaderboard"), ...(s.empty ? [el("p", "No players yet.")] : s.docs.map((d, i) => {
     const p = d.data();
     return add(el("div", null, { className: "row" }), el("b", ["🥇","🥈","🥉"][i] || "#" + (i + 1)), face(p),
       add(el("span", p.tag, { className: p.fx || "" }), p.bio && el("div", p.bio)), badge(p.badge), badge(p.vip), badge(!i && p.points > 0 ? "🔥 Top points" : ""), el("b", "⭐ " + (p.points || 0)));

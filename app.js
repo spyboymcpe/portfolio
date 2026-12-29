@@ -15,7 +15,8 @@ export const link = (text, url) => /^https:\/\//.test(url || "") ? el("a", text,
 export function tabs(names) {
   names.forEach(([id, label], i) => {
     $(id).hidden = i > 0;
-    const b = btn(label, () => { names.forEach(([x]) => $(x).hidden = x !== id); [...$("nav").children].forEach(c => c.classList.toggle("on", c === b)); });
+    const b = btn(label, () => { names.forEach(([x]) => $(x).hidden = x !== id); [...$("nav").children].forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-selected", c === b); }); document.querySelector("dialog.mod[open]")?.close(); scrollTo({ top: 0 }); });
+    b.setAttribute("role", "tab"); b.setAttribute("aria-selected", !i);
     if (!i) b.className = "on";
     $("nav").append(b);
   });

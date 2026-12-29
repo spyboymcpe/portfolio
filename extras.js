@@ -1,4 +1,4 @@
-import { auth, db, F, A, $, el, add, btn, input, fail, link, shrink, buildCosmeticsCatalog, DEFAULT_MODS } from "./app.js?v=11";
+import { auth, db, F, A, $, el, add, btn, input, fail, link, shrink, buildCosmeticsCatalog, DEFAULT_MODS } from "./app.js?v=12";
 const NORMALIZED_DEFAULT_MODS = DEFAULT_MODS.map(m => ({
   id: m.id,
   name: m.name,
@@ -21,7 +21,7 @@ const BASE_ITEMS = {
 const COSMETICS = buildCosmeticsCatalog(3050);
 let user = null, me = null, users = [], guilds = [], packs = [], vault = [], tickets = [], shopDocs = [], voucherPacks = [], myVouchers = [], txList = [], offs = [], tried = {}, shopPage = 0, shopQuery = "", shopTier = "ALL", shopTimer, modQ = "", modCat = "All";
 const mine = data => F.updateDoc(ref("users", user.uid), data).catch(fail);
-const need = () => card(el("p", "আগে Arena পেজে login করে profile বানান।"));
+const need = () => card(el("p", "Log in on the Arena page and create a profile first."));
 
 function logTx(type, points, cash, note) {
   if (!user) return;
@@ -30,7 +30,7 @@ function logTx(type, points, cash, note) {
 
 async function buyVoucherWithWinFirst(pack) {
   const price = Number(pack.price) || 0;
-  if (!user || !me) return alert("আগে login করুন");
+  if (!user || !me) return alert("Log in first");
   try {
     await F.runTransaction(db, async tx => {
       const uRef = ref("users", user.uid);
@@ -132,7 +132,7 @@ function style() {
       el("div", "🎮", { className: "ring " + (look.frame || "") }),
       el("p", `⭐ ${me.points || 0} points  |  🏆 ₹${winBal} Win  |  💳 ₹${depBal} Deposit  |  👑 ${me.vip || "Free Member"}`)
     ),
-    card(el("h3", "Banner ও match stats"), file, ...stats.map(([k, i]) => add(el("label", k), i)), btn("Save", async () => {
+    card(el("h3", "Banner and match stats"), file, ...stats.map(([k, i]) => add(el("label", k), i)), btn("Save", async () => {
       const d = Object.fromEntries(stats.map(([k, i]) => [k, Number(i.value) || 0]));
       if (file.files[0]) d.banner = await shrink(file.files[0], 600);
       mine(d);
@@ -162,33 +162,96 @@ function style() {
   );
 }
 
+document.head.append(el("style", `.mc{cursor:pointer}.mc img,.mc .ph{width:100%}.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+dialog.mod{width:min(94vw,640px);max-height:90vh;padding:16px;border:1px solid #00f0ff88;border-radius:16px;background:#0f0b24;color:#f4f2ff}dialog.mod::backdrop{background:#000c}
+.stage{width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:10px}.stage.zoom{object-fit:cover;aspect-ratio:4/3}
+.thumbs{display:flex;gap:6px;overflow-x:auto}.thumbs img{width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;cursor:pointer;border:2px solid transparent}.thumbs img.on{border-color:#00f0ff}`));
+let modSort = "Popular";
+const ICONS = { Mods: "🧩", Shaders: "✨", Skins: "🧑", "Texture Packs": "🎨", Clients: "🖥️", Worlds: "🌍" };
+const okImg = u => /^(https:\/\/|data:image\/)/.test(u || "");
+const full = p => ({ ...(DEFAULT_MODS.find(m => m.id === p.id) || {}), ...p });
+const listOf = v => Array.isArray(v) ? v.filter(Boolean) : [];
+function meta(p) {
+  return add(el("div", null, { className: "meta" }), el("span", `${ICONS[p.cat] || "📦"} ${p.cat || "Pack"}`, { className: "tag" }),
+    p.ver && el("span", "v" + p.ver, { className: "tag" }), el("span", p.compatibility || p.game || "All editions", { className: "tag" }));
+}
+const summary = p => p.desc || [p.subcat || p.subcategory, p.game].filter(Boolean).join(" for ") || "No description yet.";
+function rich(text) {
+  const box = el("div");
+  let list = null;
+  for (const line of String(text).split("\n").map(s => s.trim()).filter(Boolean)) {
+    if (/^[-•*] /.test(line)) { if (!list) box.append(list = el("ul")); list.append(el("li", line.slice(2))); }
+    else { list = null; box.append(el("p", line)); }
+  }
+  return box;
+}
+function openMod(p) {
+  const d = el("dialog", null, { className: "mod" });
+  const shots = [...new Set([...listOf(p.screenshots), p.photo].filter(okImg))];
+  let at = 0;
+  const stage = shots.length ? el("img", null, { className: "stage", alt: p.name + " screenshot", title: "Tap to zoom" }) : el("div", "🖼️ No screenshots yet", { className: "ph" });
+  const thumbs = el("div", null, { className: "thumbs" });
+  const show = i => { at = (i + shots.length) % shots.length; stage.src = shots[at]; [...thumbs.children].forEach((c, n) => c.classList.toggle("on", n === at)); };
+  if (shots.length) {
+    stage.onclick = () => stage.classList.toggle("zoom");
+    thumbs.append(...shots.map((src, i) => el("img", null, { src, alt: "Screenshot " + (i + 1), onclick: () => show(i) })));
+    show(0);
+  }
+  const features = listOf(p.features);
+  d.append(btn("✕ Close", () => d.close()), el("h2", p.name), meta(p),
+    el("p", `By ${p.author || p.developer || "Unknown author"}${p.downloads ? " | ⬇️ " + p.downloads + " downloads" : ""}`), stage);
+  if (shots.length > 1) d.append(add(el("div"), btn("‹ Prev", () => show(at - 1)), btn("Next ›", () => show(at + 1))), thumbs);
+  add(d, el("h3", "Description"), rich(summary(p)), el("h3", "Key features"),
+    features.length ? add(el("ul"), ...features.map(f => el("li", f))) : el("p", "No feature list provided."),
+    p.changelog && el("h3", "Changelog"), p.changelog && rich(p.changelog),
+    el("h3", "Installation"), rich(p.install || "- Download the file from the official link\n- Check that your game version matches\n- Back up your worlds before installing"),
+    link("⬇️ Download", p.url || p.downloadUrl), link("🔁 Mirror", p.mirrorUrl),
+    (p.url || p.downloadUrl) && btn("🔗 Copy link", () => navigator.clipboard.writeText(p.url || p.downloadUrl).then(() => alert("Link copied"), fail)));
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+}
 function mods() {
   const packIds = new Set(packs.map(p => p.id));
-  const allPacks = [...packs, ...NORMALIZED_DEFAULT_MODS.filter(m => !packIds.has(m.id))];
-  const item = p => card(
-    p.photo ? el("img", null, { src: p.photo, alt: p.name }) : el("div", "🧩", { className: "ph" }),
-    el("span", p.cat || "Mod / Pack", { className: "tag" }), p.ver && el("span", " v" + p.ver),
-    el("h3", p.name), p.desc && el("p", p.desc), link("⬇️ Direct Download", p.url));
+  const allPacks = [...packs, ...NORMALIZED_DEFAULT_MODS.filter(m => !packIds.has(m.id))].map(full);
+  const item = p => {
+    const dl = link("⬇️ Download", p.url || p.downloadUrl);
+    if (dl) dl.onclick = e => e.stopPropagation();
+    const c = card(okImg(p.photo) ? el("img", null, { src: p.photo, alt: p.name, loading: "lazy" }) : el("div", ICONS[p.cat] || "📦", { className: "ph" }),
+      el("h3", p.name), el("p", summary(p)), meta(p),
+      el("p", `By ${p.author || p.developer || "Unknown"}${p.downloads ? " | ⬇️ " + p.downloads : ""}`), dl);
+    c.classList.add("mc"); c.tabIndex = 0;
+    c.onclick = () => openMod(p);
+    c.onkeydown = e => { if (e.key === "Enter" && e.target === c) openMod(p); };
+    return c;
+  };
   const grid = el("div", null, { className: "grid" });
+  const by = {
+    Popular: (a, b) => (b.downloads || 0) - (a.downloads || 0) || !!b.featured - !!a.featured,
+    Latest: (a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0),
+    Name: (a, b) => String(a.name).localeCompare(String(b.name))
+  };
   const draw = () => {
-    const found = allPacks.filter(p => (modCat === "All" || p.cat === modCat) && `${p.name} ${p.cat} ${p.subcat || ""} ${p.ver} ${p.desc}`.toLowerCase().includes(modQ));
+    const found = allPacks.filter(p => (modCat === "All" || p.cat === modCat) && `${p.name} ${p.cat} ${p.subcat || ""} ${p.ver} ${p.desc} ${p.author || p.developer || ""}`.toLowerCase().includes(modQ)).sort(by[modSort]);
     grid.replaceChildren(...(found.length ? found.map(item) : [el("p", "Nothing found.")]));
   };
   const q = input("Search mods, shaders, skins, textures, clients, worlds...");
   q.value = modQ; q.oninput = () => { modQ = q.value.toLowerCase(); draw(); };
+  const sort = add(el("select"), ...Object.keys(by).map(k => el("option", "Sort: " + k, { value: k })));
+  sort.value = modSort; sort.onchange = () => { modSort = sort.value; draw(); };
   const cats = add(el("div"), ...["All", ...new Set(allPacks.map(p => p.cat).filter(Boolean))].map(c =>
     Object.assign(btn(c, () => { modCat = c; mods(); }), { className: modCat === c ? "on" : "" })));
   draw();
-  $("mods").replaceChildren(el("h2", "🧩 Mods, Shaders, Skins & Worlds"), q, cats, grid, el("h2", "👑 VIP Vault"),
-    ...(me?.vip ? (vault.length ? vault.map(item) : [card(el("p", "VIP Vault-এ এখনো কোনো প্যাক নেই।"))]) : [card(el("p", "🔒 শুধু VIP member-দের জন্য।"))]));
+  $("mods").replaceChildren(el("h2", "🧩 Mods, Shaders, Skins & Worlds"), q, sort, cats, grid, el("h2", "👑 VIP Vault"),
+    ...(me?.vip ? (vault.length ? vault.map(item) : [card(el("p", "No packs in the VIP Vault yet."))]) : [card(el("p", "🔒 VIP members only."))]));
 }
 
 function clans() {
-  const name = input("Clan-এর নাম"), tag = input("Clan tag (2-5 অক্ষর)");
+  const name = input("Clan name"), tag = input("Clan tag (2-5 characters)");
   const points = g => users.filter(u => u.clan === g.id).reduce((s, u) => s + (u.points || 0), 0);
-  $("clans").replaceChildren(card(el("h3", "নতুন clan"), name, tag, btn("Create", async () => {
+  $("clans").replaceChildren(card(el("h3", "New clan"), name, tag, btn("Create", async () => {
     const id = tag.value.trim().toUpperCase();
-    if (!me) return alert("আগে login করুন");
+    if (!me) return alert("Log in first");
     try { await F.setDoc(ref("guilds", id), { name: name.value.trim(), owner: user.uid }); await mine({ clan: id }); } catch (e) { fail(e); }
   })), ...[...guilds].sort((a, b) => points(b) - points(a)).map((g, i) => card(el("h3", `#${i + 1} [${g.id}] ${g.name}`),
     el("p", `${users.filter(u => u.clan === g.id).length} members, ⭐ ${points(g)}`), me && me.clan !== g.id && btn("Join", () => mine({ clan: g.id })))));
@@ -196,10 +259,10 @@ function clans() {
 
 function help() {
   if (!me) return $("help").replaceChildren(need());
-  const match = input("Match-এর নাম বা ID"), proof = input("প্রমাণের link (https://)"), text = input("কী হয়েছে লিখুন");
-  $("help").replaceChildren(card(el("h3", "⚖️ Dispute ticket"), match, proof, text, btn("পাঠান", () => {
-    if (!match.value || !text.value) return alert("Match আর বিবরণ দিন");
-    F.addDoc(col("disputes"), { uid: user.uid, tag: me.tag, match: match.value, proof: proof.value, text: text.value, status: "open" }).then(() => alert("পাঠানো হয়েছে"), fail);
+  const match = input("Match name or ID"), proof = input("Proof link (https://)"), text = input("Describe what happened");
+  $("help").replaceChildren(card(el("h3", "⚖️ Dispute ticket"), match, proof, text, btn("Send", () => {
+    if (!match.value || !text.value) return alert("Enter the match and details");
+    F.addDoc(col("disputes"), { uid: user.uid, tag: me.tag, match: match.value, proof: proof.value, text: text.value, status: "open" }).then(() => alert("Sent"), fail);
   })), ...tickets.map(t => card(el("span", t.status, { className: "tag" }), el("p", `${t.match}: ${t.text}`))));
 }
 

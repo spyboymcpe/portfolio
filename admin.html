@@ -1,24 +1,24 @@
 <!DOCTYPE html>
-<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Admin</title></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Admin</title></head>
 <body>
 <header><b>SB</b><h1>Admin panel</h1></header>
 <div id="start"></div>
 <div id="panel" hidden><div id="nav"></div>
 <div id="m"><div id="form" class="card"></div><div id="list"></div></div><div id="p"></div><div id="r"></div><div id="s"></div><div id="x"></div><div id="b"><div id="bform" class="card"></div><div id="blist"></div></div></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link, shrink } from "./app.js?v=11";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link, shrink } from "./app.js?v=12";
 tabs([["m","🎮 Matches"],["p","👥 Players"],["r","💰 Withdraw & Redeem"],["s","🤝 Sponsors"],["b","📢 Banners"],["x","➕ Store & Extras"]]);
 const col = (...p) => F.collection(db, ...p), ref = (...p) => F.doc(db, ...p);
 const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
 const line = (text, ...kids) => add(el("div", null, { className: "row" }), el("span", text), ...kids);
 const give = (uid, n) => F.updateDoc(ref("users", uid), { points: F.increment(n) }).catch(fail);
 
-const names = { mode: "Mode (1v1, 2v2, 4v4, SMP)", name: "Match का नाम", game: "Game (Free Fire / Minecraft / SMP)", date: "Date और time", max: "Slots", entryFee: "Entry Fee (₹)", prize: "Winner prize (points)", cashPrize: "Winner Win Cash (₹)", sponsor: "Sponsor का नाम", link: "Video / live link (https://)", details: "Rules" };
+const names = { mode: "Mode (1v1, 2v2, 4v4, SMP)", name: "Match name", game: "Game (Free Fire / Minecraft / SMP)", date: "Date and time", max: "Slots", entryFee: "Entry Fee (₹)", prize: "Winner prize (points)", cashPrize: "Winner Win Cash (₹)", sponsor: "Sponsor का नाम", link: "Video / live link (https://)", details: "Rules" };
 const f = Object.fromEntries(Object.entries(names).map(([k, v]) => [k, input(v, ["max","entryFee","prize","cashPrize"].includes(k) ? "number" : "text")]));
 const file = el("input", null, { type: "file", accept: "image/*" });
-add($("form"), el("h2", "नया match"), ...Object.values(f), el("p", "📷 Match photo"), file, btn("➕ Match add करो", async () => {
+add($("form"), el("h2", "New match"), ...Object.values(f), el("p", "📷 Match photo"), file, btn("➕ Add match", async () => {
   const d = Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value.trim()]));
-  if (!d.name) return alert("Match का नाम लिखो");
+  if (!d.name) return alert("Enter a match name");
   try {
     const photo = file.files[0] ? await shrink(file.files[0], 800) : "";
     await F.addDoc(col("tournaments"), { ...d, max: Number(d.max) || 0, entryFee: Number(d.entryFee) || 0, prize: Number(d.prize) || 0, cashPrize: Number(d.cashPrize) || 0, photo, open: true, winner: "", createdAt: F.serverTimestamp() });
@@ -39,7 +39,7 @@ add($("bform"), el("h2", "नया banner"), el("p", "चौड़ी photo च
 
 function vipPick(d) {
   const s = el("select");
-  ["", "Bronze VIP", "Silver VIP", "Gold VIP"].forEach(v => s.append(el("option", v || "VIP নেই", { value: v })));
+  ["", "Bronze VIP", "Silver VIP", "Gold VIP"].forEach(v => s.append(el("option", v || "No VIP", { value: v })));
   s.value = d.data().vip || "";
   s.onchange = () => F.updateDoc(d.ref, { vip: s.value }).catch(fail);
   return s;
@@ -53,13 +53,13 @@ function start() {
   F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), s => {
     stops.forEach(x => x()); stops = [];
     $("list").replaceChildren(...s.docs.map(d => {
-      const t = d.data(), list = el("div"), room = el("textarea", null, { rows: 3, placeholder: "Room ID / password या server IP / port" });
+      const t = d.data(), list = el("div"), room = el("textarea", null, { rows: 3, placeholder: "Room ID / password or server IP / port" });
       const roomRef = ref("tournaments", d.id, "private", "room");
       F.getDoc(roomRef).then(r => room.value = r.data()?.info || "").catch(fail);
       stops.push(F.onSnapshot(col("tournaments", d.id, "players"), ps => list.replaceChildren(el("h3", "Joined: " + ps.size),
         ...[...ps.docs].sort((x, y) => (x.data().joinedAt?.seconds || 9e12) - (y.data().joinedAt?.seconds || 9e12)).map(p => line(p.data().tag,
           !t.winner && btn("👑 Winner", () => {
-            if (!confirm(p.data().tag + " को winner बनाएँ?")) return;
+            if (!confirm(p.data().tag + " - make this player the winner?")) return;
             const winCash = Number(t.cashPrize) || 0;
             const b = F.writeBatch(db);
             b.update(d.ref, { winner: p.data().tag });
@@ -70,13 +70,13 @@ function start() {
             });
             b.commit().catch(fail);
           }),
-          btn("✕", () => confirm("हटाएँ?") && F.deleteDoc(p.ref).catch(fail))))), fail));
-      return card(el("h2", t.name), el("p", t.winner ? "👑 " + t.winner : ""), t.photo && el("img", null, { src: t.photo, alt: "" }), link("Link देखो", t.link), t.details && el("p", t.details),
-        t.approved === false && btn("✅ Approve करो", () => F.updateDoc(d.ref, { approved: true }).catch(fail)), room,
-        btn("Room details भेजो", () => F.setDoc(roomRef, { info: room.value.trim() }).then(() => alert("Save हो गया"), fail)),
-        btn(t.open ? "Registration बंद करो" : "Registration खोलो", () => F.updateDoc(d.ref, { open: !t.open }).catch(fail)),
+          btn("✕", () => confirm("Remove this player?") && F.deleteDoc(p.ref).catch(fail))))), fail));
+      return card(el("h2", t.name), el("p", t.winner ? "👑 " + t.winner : ""), t.photo && el("img", null, { src: t.photo, alt: "" }), link("View link", t.link), t.details && el("p", t.details),
+        t.approved === false && btn("✅ Approve", () => F.updateDoc(d.ref, { approved: true }).catch(fail)), room,
+        btn("Send room details", () => F.setDoc(roomRef, { info: room.value.trim() }).then(() => alert("Saved"), fail)),
+        btn(t.open ? "Close registration" : "Open registration", () => F.updateDoc(d.ref, { open: !t.open }).catch(fail)),
         btn("Delete match", async () => {
-          if (!confirm("Delete करें?")) return;
+          if (!confirm("Delete this?")) return;
           const ps = await F.getDocs(col("tournaments", d.id, "players"));
           await Promise.all([...ps.docs.map(p => F.deleteDoc(p.ref)), F.deleteDoc(roomRef), F.deleteDoc(d.ref)]).catch(fail);
         }), list);
@@ -87,13 +87,13 @@ function start() {
     ...s.docs.map(d => {
       const u = d.data();
       const pick = el("select");
-      ["", "🎬 Creator", "🎮 Player", "🏆 Winner", "👑 Legend", "⚡ Pro"].forEach(v => pick.append(el("option", v || "Tag नहीं", { value: v })));
+      ["", "🎬 Creator", "🎮 Player", "🏆 Winner", "👑 Legend", "⚡ Pro"].forEach(v => pick.append(el("option", v || "No tag", { value: v })));
       pick.value = u.badge || "";
       pick.onchange = () => F.updateDoc(d.ref, { badge: pick.value }).catch(fail);
       const win = Number(u.winBalance ?? u.cashBalance ?? 0);
       const dep = Number(u.depositBalance ?? 0);
       return add(line(`${u.tag}  ⭐ ${u.points || 0}  🏆 ₹${win}  💳 ₹${dep}  [${d.id}]`, pick, vipPick(d),
-        btn("✕ User", () => confirm("User delete করবেন?") && F.deleteDoc(d.ref).catch(fail)),
+        btn("✕ User", () => confirm("Delete this user?") && F.deleteDoc(d.ref).catch(fail)),
         btn("± Points", () => {
           const n = Math.trunc(Number(prompt("कितने points? काटने के लिए -10 लिखो")));
           if (n) give(d.id, n);
@@ -154,7 +154,7 @@ A.onAuthStateChanged(auth, u => {
   const ok = u?.email === "ytspyboy@gmail.com";
   $("panel").hidden = !ok;
   $("start").replaceChildren(...(ok ? [] : [btn("Admin Google login", login)]));
-  if (ok && !started) { started = true; start(); import("./admin-extras.js?v=11"); }
+  if (ok && !started) { started = true; start(); import("./admin-extras.js?v=12"); }
 });
 </script>
 </body></html>
