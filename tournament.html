@@ -19,10 +19,21 @@ import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, 
 tabs([["matches","🎮 Arena"],["leaders","🏆 Leaders"],["wallet","💰 Wallet"],["sponsor","🤝 Sponsor"],["creator","🎬 Creator"],["style","🎁 Store & Shop"],["mods","🧩 Mods"],["clans","🛡️ Clans"],["help","⚖️ Dispute"]]);
 import("./extras.js?v=10");
 
+const col = (...p) => F.collection(db, ...p);
+const ref = (...p) => F.doc(db, ...p);
+const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
+const row = (a, b) => add(el("div", null, { className: "row" }), el("span", a), el("b", b));
+
+let user = null, me = null, matches = [], idListings = [], stops = [], mine = [], withdrawMine = [], first = true;
+let mail = [], readIds = new Set();
+let activeHub = "ALL"; // ALL, FF, MC, SMP, COMMUNITY, IDSELL
+let subFilter = "All";
+let studioKey;
+
 $("mail-bar").onclick = () => $("mailbox").classList.add("open");
 $("close-mail").onclick = () => $("mailbox").classList.remove("open");
-let mail = [], readIds = new Set();
 try { readIds = new Set(JSON.parse(localStorage.getItem("sb_read") || "[]")); } catch {}
+
 function inbox() {
   const unread = mail.filter(m => !readIds.has(m.id)).length;
   $("mail-bar").textContent = !user ? "✉️ Inbox: log in to see messages" : unread ? `📬 ${unread} unread message(s)` : "📭 Inbox";
@@ -33,9 +44,6 @@ function inbox() {
     return c;
   }) : [el("p", "No messages yet.")]));
 }
-
-let activeHub = "ALL"; // ALL, FF, MC, SMP, IDSELL
-let subFilter = "All";
 
 const hubBar = () => add(el("div", null, { className: "cat-grid" }),
   ...[
@@ -52,20 +60,32 @@ const hubBar = () => add(el("div", null, { className: "cat-grid" }),
   })
 );
 
-const SUBS = { ALL: ["All","1v1","2v2","4v4","Solo","Squad"], FF: ["All","Solo","Duo","Squad","4v4"], MC: ["All","1v1","2v2","4v4"], SMP: ["All","Survival","Economy","PvP","Lifesteal"], COMMUNITY: ["All","Free Fire","Minecraft","SMP"] };
+const SUBS = {
+  ALL: ["All", "1v1", "2v2", "4v4", "Solo", "Squad"],
+  FF: ["All", "Solo", "Duo", "Squad", "4v4"],
+  MC: ["All", "1v1", "2v2", "4v4"],
+  SMP: ["All", "Survival", "Economy", "PvP", "Lifesteal"],
+  COMMUNITY: ["All", "Free Fire", "Minecraft", "SMP"]
+};
 const chips = () => add(el("div"), ...(SUBS[activeHub] || SUBS.ALL).map(k => Object.assign(btn(k, () => { subFilter = k; render(); }), { className: subFilter === k ? "on" : "" })));
 
-let studioKey;
 const pickRole = () => add(el("select"), el("option", "🎮 Player", { value: "player" }), el("option", "🎬 Creator", { value: "creator" }));
 const ytId = url => (url || "").match(/(?:youtu\.be\/|[?&]v=|\/live\/|\/shorts\/)([\w-]{11})/)?.[1];
+
 function play(id) {
-  $("player").replaceChildren(el("iframe", null, { src: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1`, allow: "autoplay; encrypted-media; fullscreen", allowFullscreen: true, style: "width:100%;aspect-ratio:16/9;border:0;margin-top:12px" }), btn("✕ Live बंद करो", () => $("player").replaceChildren()));
+  $("player").replaceChildren(
+    el("iframe", null, { src: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1`, allow: "autoplay; encrypted-media; fullscreen", allowFullscreen: true, style: "width:100%;aspect-ratio:16/9;border:0;margin-top:12px" }),
+    btn("✕ Live बंद करो", () => $("player").replaceChildren())
+  );
   scrollTo({ top: 0, behavior: "smooth" });
 }
+
 function authForm() {
   const tag = input("Gamertag (सिर्फ़ Register के लिए)"), email = input("Email", "email"), pass = input("नया password (कम से कम 6 अक्षर)", "password"), role = pickRole();
   tag.maxLength = 20;
-  return [el("h3", "Login / Register"), tag, email, pass, el("p", "अपने Gmail का password मत डालो, इस website के लिए नया बनाओ।"), role,
+  return [
+    el("h3", "Login / Register"), tag, email, pass,
+    el("p", "अपने Gmail का password मत डालो, इस website के लिए नया बनाओ।"), role,
     btn("Register", async () => {
       const name = tag.value.trim();
       if (name.length < 3) return alert("Gamertag कम से कम 3 अक्षर का लिखो");
@@ -75,8 +95,10 @@ function authForm() {
       } catch (e) { fail(e); }
     }),
     btn("Login", () => A.signInWithEmailAndPassword(auth, email.value.trim(), pass.value).catch(fail)),
-    btn("Password भूल गए?", () => A.sendPasswordResetEmail(auth, email.value.trim()).then(() => alert("Reset link email पर भेज दी"), fail))];
+    btn("Password भूल गए?", () => A.sendPasswordResetEmail(auth, email.value.trim()).then(() => alert("Reset link email पर भेज दी"), fail))
+  ];
 }
+
 function studio() {
   const key = me?.role === "creator" ? user.uid : "";
   if (key === studioKey) return;
@@ -94,6 +116,7 @@ function studio() {
     } catch (e) { fail(e); }
   })), el("div", null, { id: "own" }));
 }
+
 function ownMatches() {
   if (!$("own")) return;
   $("own").replaceChildren(...matches.filter(t => t.owner === user?.uid).map(t => {
@@ -112,14 +135,9 @@ function ownMatches() {
       }));
   }));
 }
-let user = null, me = null, matches = [], idListings = [], stops = [], mine = [], withdrawMine = [], first = true;
-const col = (...p) => F.collection(db, ...p), ref = (...p) => F.doc(db, ...p);
-const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
-const row = (a, b) => add(el("div", null, { className: "row" }), el("span", a), el("b", b));
 
 const getWin = u => Number(u?.winBalance ?? u?.cashBalance ?? 0);
 const getDep = u => Number(u?.depositBalance ?? 0);
-const getTotalCash = u => getWin(u) + getDep(u);
 
 async function spendCash(uid, amount, note) {
   await F.runTransaction(db, async tx => {
@@ -130,13 +148,13 @@ async function spendCash(uid, amount, note) {
     let dep = Number(d.depositBalance ?? 0);
     if (win + dep < amount) throw new Error("পর্যাপ্ত টাকা (Win + Deposit Balance) নেই!");
     if (win >= amount) {
-      win -= amount;
+      win = Math.round((win - amount) * 100) / 100;
     } else {
       const rem = amount - win;
       win = 0;
-      dep -= rem;
+      dep = Math.round((dep - rem) * 100) / 100;
     }
-    tx.update(uRef, { winBalance: win, depositBalance: dep, cashBalance: win + dep });
+    tx.update(uRef, { winBalance: win, depositBalance: dep, cashBalance: Math.round((win + dep) * 100) / 100 });
   });
   await F.addDoc(col("walletTx"), { uid, type: "spend", points: 0, cash: -amount, note, status: "completed", createdAt: F.serverTimestamp() }).catch(() => {});
 }
@@ -181,7 +199,7 @@ function renderIdMarket() {
 
   const postCard = card(
     el("h3", "🆔 নতুন গেমিং ID বিক্রি করুন (Escrow Protected)"),
-    el("p", "প্ল্যাটফর্ম এসক্রো ফি: সফল বিক্রিতে মাত্র ৩% চার্জ প্রযোজ্য।"),
+    el("p", "প্ল্যাটফর্ম এসক্রো ফি: সফল বিক্রিতে মাত্র ৪.৫% চার্জ প্রযোজ্য।"),
     title, game, price, details, el("p", "ID স্ক্রিনশট:"), photo,
     btn("লিস্টিং পোস্ট করুন", async () => {
       if (!me) return alert("আগে লগইন করুন");
@@ -232,7 +250,6 @@ function render() {
   stops.forEach(s => s()); stops = [];
   ownMatches();
 
-  // Featured SMP Spotlight Banner (non-intrusive highlight card)
   const smpList = matches.filter(t => t.approved !== false && `${t.game} ${t.mode || ""}`.toLowerCase().includes("smp"));
   const live = smpList.filter(s => s.open);
   const smpSpotlight = activeHub === "SMP" ? [] : [add(el("div", null, { className: "card spotlight" }), badge("🌍 Featured SMP"),
@@ -299,16 +316,13 @@ function wallet() {
   const winBal = getWin(me);
   const depBal = getDep(me);
 
-  // Money Withdraw from Win Balance
   const wAmt = input("উইথড্র টাকা (₹) — শুধু Win Balance থেকে", "number");
   const wUpi = input("আপনার UPI ID (যেমন: name@upi)");
-
-  // Points Redeem
   const points = input("कितने points redeem करने हैं", "number"), upi = input("अपनी UPI ID");
 
   $("wallet").replaceChildren(
     card(
-      el("h2", `💰 মোট ব্যালেন্স: ₹ ${winBal + depBal}`),
+      el("h2", `💰 মোট ব্যালেন্স: ₹ ${Math.round((winBal + depBal) * 100) / 100}`),
       row("🏆 Win Balance (Withdraw / Store যোগ্য)", `₹ ${winBal}`),
       row("💳 Deposit Balance (Match / Store যোগ্য)", `₹ ${depBal}`),
       row("⭐ Tournament Points", `${me.points || 0} pts`),
@@ -326,7 +340,8 @@ function wallet() {
             const curWin = Number(snap.data().winBalance ?? snap.data().cashBalance ?? 0);
             const curDep = Number(snap.data().depositBalance ?? 0);
             if (curWin < amt) throw new Error("Win Balance কম আছে");
-            tx.update(uRef, { winBalance: curWin - amt, cashBalance: (curWin - amt) + curDep });
+            const nextWin = Math.round((curWin - amt) * 100) / 100;
+            tx.update(uRef, { winBalance: nextWin, cashBalance: Math.round((nextWin + curDep) * 100) / 100 });
           });
           await F.addDoc(col("withdrawals"), { uid: user.uid, tag: me.tag, amount: amt, upi: wUpi.value.trim(), status: "pending", createdAt: F.serverTimestamp() });
           await F.addDoc(col("walletTx"), { uid: user.uid, type: "withdraw_request", points: 0, cash: -amt, note: "UPI: " + wUpi.value.trim(), status: "pending", createdAt: F.serverTimestamp() });
@@ -388,6 +403,7 @@ F.onSnapshot(col("banners"), s => {
   }).filter(Boolean);
   $("ads").replaceChildren(...(ads.length ? ads : [el("div", "📢 Sponsor banner space", { className: "ad-empty" })]));
 }, fail);
+
 setInterval(() => {
   const box = $("ads"), n = box.children.length, w = box.clientWidth;
   if (n > 1 && w) box.scrollTo({ left: ((Math.round(box.scrollLeft / w) + 1) % n) * w, behavior: "smooth" });

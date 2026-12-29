@@ -6,20 +6,12 @@
 <div id="panel" hidden><div id="nav"></div>
 <div id="m"><div id="form" class="card"></div><div id="list"></div></div><div id="p"></div><div id="r"></div><div id="s"></div><div id="x"></div><div id="b"><div id="bform" class="card"></div><div id="blist"></div></div></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link } from "./app.js?v=10";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link, shrink } from "./app.js?v=10";
 tabs([["m","🎮 Matches"],["p","👥 Players"],["r","💰 Withdraw & Redeem"],["s","🤝 Sponsors"],["b","📢 Banners"],["x","➕ Store & Extras"]]);
 const col = (...p) => F.collection(db, ...p), ref = (...p) => F.doc(db, ...p);
 const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
 const line = (text, ...kids) => add(el("div", null, { className: "row" }), el("span", text), ...kids);
 const give = (uid, n) => F.updateDoc(ref("users", uid), { points: F.increment(n) }).catch(fail);
-
-async function shrink(file) {
-  if (!file) return "";
-  const img = await createImageBitmap(file), k = Math.min(1, 800 / Math.max(img.width, img.height));
-  const c = el("canvas", null, { width: img.width * k, height: img.height * k });
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.7);
-}
 
 const names = { mode: "Mode (1v1, 2v2, 4v4, SMP)", name: "Match का नाम", game: "Game (Free Fire / Minecraft / SMP)", date: "Date और time", max: "Slots", entryFee: "Entry Fee (₹)", prize: "Winner prize (points)", cashPrize: "Winner Win Cash (₹)", sponsor: "Sponsor का नाम", link: "Video / live link (https://)", details: "Rules" };
 const f = Object.fromEntries(Object.entries(names).map(([k, v]) => [k, input(v, ["max","entryFee","prize","cashPrize"].includes(k) ? "number" : "text")]));
@@ -28,7 +20,8 @@ add($("form"), el("h2", "नया match"), ...Object.values(f), el("p", "📷 M
   const d = Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value.trim()]));
   if (!d.name) return alert("Match का नाम लिखो");
   try {
-    await F.addDoc(col("tournaments"), { ...d, max: Number(d.max) || 0, entryFee: Number(d.entryFee) || 0, prize: Number(d.prize) || 0, cashPrize: Number(d.cashPrize) || 0, photo: await shrink(file.files[0]), open: true, winner: "", createdAt: F.serverTimestamp() });
+    const photo = file.files[0] ? await shrink(file.files[0], 800) : "";
+    await F.addDoc(col("tournaments"), { ...d, max: Number(d.max) || 0, entryFee: Number(d.entryFee) || 0, prize: Number(d.prize) || 0, cashPrize: Number(d.cashPrize) || 0, photo, open: true, winner: "", createdAt: F.serverTimestamp() });
     [...Object.values(f), file].forEach(i => i.value = "");
   } catch (e) { fail(e); }
 }));
@@ -38,7 +31,8 @@ add($("bform"), el("h2", "नया banner"), el("p", "चौड़ी photo च
   const url = burl.value.trim();
   if (!bfile.files[0] || !url.startsWith("https://")) return alert("Photo चुनो और https:// वाला link डालो");
   try {
-    await F.addDoc(col("banners"), { url, photo: await shrink(bfile.files[0]) });
+    const photo = await shrink(bfile.files[0], 800);
+    await F.addDoc(col("banners"), { url, photo });
     bfile.value = burl.value = "";
   } catch (e) { fail(e); }
 }));
@@ -50,10 +44,12 @@ function vipPick(d) {
   s.onchange = () => F.updateDoc(d.ref, { vip: s.value }).catch(fail);
   return s;
 }
+
 let stops = [];
 function start() {
   F.onSnapshot(col("banners"), s => $("blist").replaceChildren(...s.docs.map(d =>
     card(el("img", null, { src: d.data().photo, alt: "" }), el("p", d.data().url), btn("Delete", () => F.deleteDoc(d.ref).catch(fail))))), fail);
+
   F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), s => {
     stops.forEach(x => x()); stops = [];
     $("list").replaceChildren(...s.docs.map(d => {
@@ -104,7 +100,6 @@ function start() {
         })), face(u));
     }))), fail);
 
-  // Combined Withdrawals + Points Redeems + Voucher Code Delivery in Redeem tab
   let wDocs = [], rDocs = [], vDocs = [];
   const renderFin = () => {
     $("r").replaceChildren(
@@ -124,9 +119,9 @@ function start() {
             const uRef = ref("users", q.uid);
             const uSnap = await tx.get(uRef);
             const ud = uSnap.data() || {};
-            const newWin = Number(ud.winBalance ?? 0) + Number(q.amount);
+            const newWin = Math.round((Number(ud.winBalance ?? 0) + Number(q.amount)) * 100) / 100;
             const curDep = Number(ud.depositBalance ?? 0);
-            tx.update(uRef, { winBalance: newWin, cashBalance: newWin + curDep });
+            tx.update(uRef, { winBalance: newWin, cashBalance: Math.round((newWin + curDep) * 100) / 100 });
             tx.update(d.ref, { status: "rejected" });
           }).catch(fail)));
       }) : [el("p", "কোনো উইথড্র রিকোয়েস্ট নেই।")])),

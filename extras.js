@@ -29,13 +29,13 @@ async function buyVoucherWithWinFirst(pack) {
       let dep = Number(d.depositBalance ?? 0);
       if (win + dep < price) throw new Error("পর্যাপ্ত ব্যালেন্স (Win + Deposit) নেই!");
       if (win >= price) {
-        win -= price;
+        win = Math.round((win - price) * 100) / 100;
       } else {
         const rem = price - win;
         win = 0;
-        dep -= rem;
+        dep = Math.round((dep - rem) * 100) / 100;
       }
-      tx.update(uRef, { winBalance: win, depositBalance: dep, cashBalance: win + dep });
+      tx.update(uRef, { winBalance: win, depositBalance: dep, cashBalance: Math.round((win + dep) * 100) / 100 });
     });
     await F.addDoc(col("voucherOrders"), {
       uid: user.uid,
@@ -150,6 +150,7 @@ function style() {
     )
   );
 }
+
 function mods() {
   const item = p => card(
     p.photo ? el("img", null, { src: p.photo, alt: p.name }) : el("div", "🧩", { className: "ph" }),
@@ -166,8 +167,9 @@ function mods() {
     Object.assign(btn(c, () => { modCat = c; mods(); }), { className: modCat === c ? "on" : "" })));
   draw();
   $("mods").replaceChildren(el("h2", "🧩 Mods, Skins ও Shaders"), q, cats, grid, el("h2", "👑 VIP Vault"),
-    ...(me?.vip ? vault.map(item) : [card(el("p", "🔒 শুধু VIP member-দের জন্য।"))]));
+    ...(me?.vip ? (vault.length ? vault.map(item) : [card(el("p", "VIP Vault-এ এখনো কোনো প্যাক নেই।"))]) : [card(el("p", "🔒 শুধু VIP member-দের জন্য।"))]));
 }
+
 function clans() {
   const name = input("Clan-এর নাম"), tag = input("Clan tag (2-5 অক্ষর)");
   const points = g => users.filter(u => u.clan === g.id).reduce((s, u) => s + (u.points || 0), 0);
@@ -178,6 +180,7 @@ function clans() {
   })), ...[...guilds].sort((a, b) => points(b) - points(a)).map((g, i) => card(el("h3", `#${i + 1} [${g.id}] ${g.name}`),
     el("p", `${users.filter(u => u.clan === g.id).length} members, ⭐ ${points(g)}`), me && me.clan !== g.id && btn("Join", () => mine({ clan: g.id })))));
 }
+
 function help() {
   if (!me) return $("help").replaceChildren(need());
   const match = input("Match-এর নাম বা ID"), proof = input("প্রমাণের link (https://)"), text = input("কী হয়েছে লিখুন");
@@ -186,6 +189,7 @@ function help() {
     F.addDoc(col("disputes"), { uid: user.uid, tag: me.tag, match: match.value, proof: proof.value, text: text.value, status: "open" }).then(() => alert("পাঠানো হয়েছে"), fail);
   })), ...tickets.map(t => card(el("span", t.status, { className: "tag" }), el("p", `${t.match}: ${t.text}`))));
 }
+
 function moneyLedger() {
   if (!$("wallet-ledger")) return;
   if (!me) return $("wallet-ledger").replaceChildren();
@@ -200,8 +204,8 @@ function moneyLedger() {
     btn("Add Deposit Money", () => {
       const cash = Number(amt.value);
       if (!cash || cash < 1) return alert("সঠিক টাকা লিখুন");
-      const newDep = depBal + cash;
-      mine({ depositBalance: newDep, cashBalance: winBal + newDep });
+      const newDep = Math.round((depBal + cash) * 100) / 100;
+      mine({ depositBalance: newDep, cashBalance: Math.round((winBal + newDep) * 100) / 100 });
       logTx("deposit", 0, cash, refCode.value.trim() || "Manual Deposit");
       amt.value = refCode.value = "";
     }),
@@ -209,24 +213,40 @@ function moneyLedger() {
     ...txList.map(t => add(el("div", null, { className: "row" }), el("span", `${t.type} — ${t.note || ""}`), el("b", `⭐ ${t.points || 0} | ₹ ${t.cash || 0}`)))
   ));
 }
+
 const all = () => { style(); mods(); clans(); help(); moneyLedger(); };
-const list = (q, set) => F.onSnapshot(q, s => { set(s.docs.map(d => ({ id: d.id, ...d.data() }))); all(); }, () => {});
+const list = (q, set, onErr = () => {}) => F.onSnapshot(q, s => { set(s.docs.map(d => ({ id: d.id, ...d.data() }))); all(); }, onErr);
+
 list(col("users"), v => users = v);
 list(col("guilds"), v => guilds = v);
 list(col("packs"), v => packs = v);
 list(col("shopItems"), v => shopDocs = v);
 list(col("voucherPacks"), v => voucherPacks = v);
-F.onSnapshot(col("notices"), s => $("notices").replaceChildren(...s.docs.map(d => card(el("b", "📢 " + d.data().text)))));
+F.onSnapshot(col("notices"), s => $("notices").replaceChildren(...s.docs.map(d => card(el("b", "📢 " + d.data().text)))), () => {});
+
+let unsubVault = null;
 A.onAuthStateChanged(auth, u => {
-  offs.forEach(x => x()); offs = []; me = null; vault = []; tickets = []; myVouchers = []; txList = []; user = u && !u.isAnonymous ? u : null;
+  offs.forEach(x => x()); offs = [];
+  unsubVault?.(); unsubVault = null;
+  me = null; vault = []; tickets = []; myVouchers = []; txList = [];
+  user = u && !u.isAnonymous ? u : null;
   all();
   if (!user) return;
-  let vip;
+
   offs.push(F.onSnapshot(ref("users", user.uid), d => {
     me = d.data() || null;
-    if (me?.vip && !vip) offs.push(vip = list(col("vault"), v => vault = v));
+    if (me?.vip) {
+      if (!unsubVault) {
+        unsubVault = list(col("vault"), v => vault = v, () => { vault = []; all(); });
+      }
+    } else if (unsubVault) {
+      unsubVault();
+      unsubVault = null;
+      vault = [];
+    }
     all();
   }, fail));
+
   offs.push(list(F.query(col("disputes"), F.where("uid", "==", user.uid)), v => tickets = v));
   offs.push(list(F.query(col("voucherOrders"), F.where("uid", "==", user.uid)), v => myVouchers = v));
   offs.push(list(F.query(col("walletTx"), F.where("uid", "==", user.uid)), v => txList = v));

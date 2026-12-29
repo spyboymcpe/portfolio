@@ -28,6 +28,8 @@ const giftWin = input("Gift Win Balance (₹)", "number");
 const giftDep = input("Gift Deposit Balance (₹)", "number");
 const giftNote = input("Gift Note / Reason");
 
+const ESCROW_FEE_RATE = 0.045; // 4.5% platform escrow fee
+
 $("x").append(
   card(el("h3", "🎟️ Voucher / Redeem Code Store Item যোগ করুন"), vBrand, vTitle, vPrice, btn("Voucher প্যাকেজ যোগ করুন", () => {
     if (!vTitle.value.trim() || !Number(vPrice.value)) return alert("সঠিক নাম ও দাম দিন");
@@ -48,7 +50,7 @@ $("x").append(
     }).then(() => { mailUid.value = mailSub.value = mailBody.value = ""; alert("মেইল পাঠানো হয়েছে!"); }, fail);
   })),
 
-  card(el("h3", "🆔 ID Selling / Escrow Control"), el("div", null, { id: "x-idmarket" })),
+  card(el("h3", "🆔 ID Selling / Escrow Control (4.5% Fee)"), el("div", null, { id: "x-idmarket" })),
 
   card(el("h3", "📢 Notice"), notice, btn("পাঠান", () => {
     if (!notice.value.trim()) return;
@@ -120,14 +122,26 @@ F.onSnapshot(col("voucherPacks"), s => $("x-vpacks").replaceChildren(...s.docs.m
 
 F.onSnapshot(col("idMarket"), s => $("x-idmarket").replaceChildren(...s.docs.map(d => {
   const x = d.data();
+  const price = Number(x.price) || 0;
+  const fee = Math.round(price * ESCROW_FEE_RATE * 100) / 100;
+  const sellerGet = Math.round((price - fee) * 100) / 100;
   return card(
-    el("p", `${x.title} (₹${x.price}) | Seller: ${x.sellerTag} | Status: ${x.status}${x.buyerTag ? " | Buyer: " + x.buyerTag : ""}`),
-    x.status === "escrow_pending" && btn("✅ Release Payment to Seller (3% Fee)", () => {
-      const sellerGet = Math.floor(Number(x.price) * 0.97);
+    el("p", `${x.title} (₹${price}) | Seller: ${x.sellerTag} | Status: ${x.status}${x.buyerTag ? " | Buyer: " + x.buyerTag : ""}`),
+    x.status === "escrow_pending" && btn(`✅ Release ₹${sellerGet} to Seller (4.5% Fee: ₹${fee})`, () => {
+      if (!confirm(`সেলারকে ₹${sellerGet} রিলিজ করবেন? (৪.৫% এসক্রো ফি: ₹${fee})`)) return;
       const b = F.writeBatch(db);
-      b.update(d.ref, { status: "sold" });
+      b.update(d.ref, { status: "sold", escrowFee: fee, sellerPayout: sellerGet });
       b.update(F.doc(db, "users", x.sellerUid), { winBalance: F.increment(sellerGet), cashBalance: F.increment(sellerGet) });
-      b.commit().then(() => alert(`সেলারকে ₹${sellerGet} পাঠানো হয়েছে (৩% এসক্রো ফি রাখা হয়েছে)`), fail);
+      b.set(F.doc(col("walletTx")), {
+        uid: x.sellerUid,
+        type: "id_sale_payout",
+        points: 0,
+        cash: sellerGet,
+        note: `ID Sold: ${x.title} (4.5% Escrow Fee ₹${fee})`,
+        status: "completed",
+        createdAt: F.serverTimestamp()
+      });
+      b.commit().then(() => alert(`সেলারকে ₹${sellerGet} পাঠানো হয়েছে (৪.৫% এসক্রো ফি ₹${fee} রাখা হয়েছে)`), fail);
     }),
     btn(x.boosted ? "Unboost" : "⚡ Boost Ad", () => F.updateDoc(d.ref, { boosted: !x.boosted }).catch(fail)),
     btn("Delete", () => confirm("Delete listing?") && F.deleteDoc(d.ref).catch(fail))
