@@ -158,3 +158,60 @@ export function buildCosmeticsCatalog(total = 3050) {
   }
   return items;
 }
+const DEFAULT_MODS = [
+  { id: "mod-01", name: "OptiFine HD", game: "Minecraft", category: "Performance", version: "1.21", status: "Active", featured: true, downloadUrl: "https://optifine.net/downloads" },
+  { id: "mod-02", name: "Sodium", game: "Minecraft", category: "Performance", version: "1.21", status: "Active", featured: true, downloadUrl: "https://modrinth.com/mod/sodium" },
+  { id: "mod-03", name: "Iris Shaders", game: "Minecraft", category: "Graphics", version: "1.21", status: "Active", featured: true, downloadUrl: "https://modrinth.com/mod/iris" },
+  { id: "mod-04", name: "Just Enough Items (JEI)", game: "Minecraft", category: "Utility", version: "1.21", status: "Active", featured: false, downloadUrl: "https://www.curseforge.com/minecraft/mc-mods/jei" },
+  { id: "mod-05", name: "JourneyMap", game: "Minecraft", category: "Map", version: "1.21", status: "Active", featured: false, downloadUrl: "https://journeymap.info/Download" },
+  { id: "mod-06", name: "Biomes O' Plenty", game: "Minecraft", category: "Worldgen", version: "1.21", status: "Active", featured: false, downloadUrl: "https://www.curseforge.com/minecraft/mc-mods/biomes-oplenty" },
+  { id: "mod-07", name: "Create", game: "Minecraft", category: "Tech", version: "1.20.1", status: "Active", featured: true, downloadUrl: "https://www.curseforge.com/minecraft/mc-mods/create" },
+  { id: "mod-08", name: "Applied Energistics 2", game: "Minecraft", category: "Tech", version: "1.20.1", status: "Active", featured: false, downloadUrl: "https://appliedenergistics.org/" },
+  { id: "mod-09", name: "Twilight Forest", game: "Minecraft", category: "Adventure", version: "1.20.1", status: "Active", featured: false, downloadUrl: "https://www.curseforge.com/minecraft/mc-mods/the-twilight-forest" },
+  { id: "mod-10", name: "Iron's Spells 'n Spellbooks", game: "Minecraft", category: "Magic", version: "1.20.1", status: "Active", featured: false, downloadUrl: "https://www.curseforge.com/minecraft/mc-mods/irons-spells-n-spellbooks" },
+  { id: "mod-11", name: "Litematica", game: "Minecraft", category: "Building", version: "1.21", status: "Active", featured: false, downloadUrl: "https://www.curseforge.com/minecraft/mc-mods/litematica" },
+  { id: "mod-12", name: "Mouse Tweaks", game: "Minecraft", category: "QoL", version: "1.21", status: "Active", featured: false, downloadUrl: "https://www.curseforge.com/minecraft/mc-mods/mouse-tweaks" },
+  { id: "mod-13", name: "Gloo Wall Pro HUD", game: "Free Fire", category: "HUD", version: "v20", status: "Active", featured: true, downloadUrl: "#" },
+  { id: "mod-14", name: "Bermuda Tactical Radar", game: "Free Fire", category: "Map", version: "v20", status: "Active", featured: false, downloadUrl: "#" },
+  { id: "mod-15", name: "Burst Bot AI Pack", game: "Free Fire", category: "Gameplay", version: "v20", status: "Active", featured: false, downloadUrl: "#" },
+  { id: "mod-16", name: "Parachute Drop Assist", game: "Free Fire", category: "Gameplay", version: "v20", status: "Active", featured: false, downloadUrl: "#" },
+  { id: "mod-17", name: "Low-End FPS Booster", game: "Free Fire", category: "Performance", version: "v20", status: "Active", featured: true, downloadUrl: "#" },
+  { id: "mod-18", name: "SkyUI", game: "Skyrim", category: "UI", version: "SE/AE", status: "Active", featured: false, downloadUrl: "https://www.nexusmods.com/skyrimspecialedition/mods/12604" },
+  { id: "mod-19", name: "Unofficial Patch", game: "Skyrim", category: "Fix", version: "SE/AE", status: "Active", featured: false, downloadUrl: "https://www.nexusmods.com/skyrimspecialedition/mods/266" },
+  { id: "mod-20", name: "CBBE", game: "Skyrim", category: "Visuals", version: "SE/AE", status: "Active", featured: false, downloadUrl: "https://www.nexusmods.com/skyrimspecialedition/mods/198" },
+  { id: "mod-21", name: "Better Vehicles", game: "GTA V", category: "Vehicles", version: "v1.68", status: "Active", featured: false, downloadUrl: "https://www.gta5-mods.com/" },
+  { id: "mod-22", name: "Realism Dispatch", game: "GTA V", category: "Gameplay", version: "v1.68", status: "Active", featured: false, downloadUrl: "https://www.gta5-mods.com/" },
+  { id: "mod-23", name: "SMAPI Core", game: "Stardew Valley", category: "Framework", version: "1.6", status: "Active", featured: false, downloadUrl: "https://smapi.io/" },
+  { id: "mod-24", name: "Lookup Anything", game: "Stardew Valley", category: "Utility", version: "1.6", status: "Active", featured: false, downloadUrl: "https://www.nexusmods.com/stardewvalley/mods/541" },
+  { id: "mod-25", name: "Expanded Farm", game: "Stardew Valley", category: "Worldgen", version: "1.6", status: "Active", featured: false, downloadUrl: "https://www.nexusmods.com/stardewvalley/mods/3753" }
+];
+
+async function seedDefaultMods(db, mods = DEFAULT_MODS) {
+  const { collection, doc, setDoc, serverTimestamp } = await import(
+    "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"
+  );
+  const colRef = collection(db, "mods");
+
+  for (const mod of mods) {
+    await setDoc(
+      doc(colRef, mod.id),
+      { ...mod, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+  }
+}
+
+function renderModsList(container, mods = DEFAULT_MODS) {
+  if (!container) return;
+  container.innerHTML = mods
+    .map(
+      (m) => `
+      <div class="mod-card" data-id="${m.id}">
+        <strong>${m.name}</strong>
+        <span>${m.game} • ${m.category} • ${m.version}</span>
+        <a href="${m.downloadUrl}" target="_blank" rel="noopener noreferrer" class="btn-download">Download</a>
+      </div>
+    `
+    )
+    .join("");
+}
