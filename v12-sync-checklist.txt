@@ -1,0 +1,7 @@
+Cache-busting & Release Sync (?v=12)
+========================================
+1. tournament.html  -> import ./app.js?v=12 and ./extras.js?v=12
+2. admin.html       -> import ./app.js?v=12 and ./admin-extras.js?v=12
+3. extras.js        -> import ./app.js?v=12
+4. admin-extras.js  -> import ./app.js?v=12
+5. app.js           -> Remove duplicate CSS overrides (body, header, .card) & keep dark-cyber theme.
