@@ -1,12 +1,15 @@
-# SpyBoy Gaming Hub — v12 Ready Patch Bundle
+# Combined Master Update Package (Security + Reliability + Premium UI)
 
-এই জিপ ফাইলটিতে আপনার `spyboy-hub-fixed.zip` (`?v=11`)-এর ওপর ভিত্তি করে তৈরি `v12` আপডেট ফাইলগুলো রয়েছে:
+Upload this folder directly to your GitHub repository. Everything is combined so a single upload deploys all updates together.
 
-1. `firestore.rules` — হার্ডেনড সিকিউরিটি রুলস (ইউজার যেন নিজের ব্যালেন্স/পয়েন্ট না বদলাতে পারে এবং `idMarket` লিস্টিং সুরক্ষিত থাকে)।
-2. `extras-v12-patch.js` — মড কার্ডে ক্যাটাগরি ব্যাজ, ভার্সন, ডাইরেক্ট ডাউনলোড বাটন এবং শপ পারচেজে `arrayUnion()` হেল্পার।
-3. `v12-sync-checklist.txt` — `tournament.html`, `admin.html`, `extras.js`, `admin-extras.js`-এ `?v=12` ইম্পোর্ট সিঙ্ক ও CSS ক্লিনআপ গাইড।
+## Included Files
+1. `app_master_bundle.js` — Single combined file containing **Security**, **Reliability**, and all **10 Premium UI** modules (`CoreLayer` + `PremiumUI`). Include `<script src="app_master_bundle.js"></script>` in your `index.html`.
+2. `core_security_reliability.js` — Standalone Security & Reliability module (SSRF check, generic login errors, retry/timeout fetch, SHA-256 audit log builder, device session info, multi-region locale).
+3. `ui_layer.js` — Standalone Premium UI module (Ctrl+K Command Palette, Onboarding Tour, Hide Advanced Options, Autosave/Restore Drafts, Multi-step Forms, Search Filters, Deep Links, Tooltips, Bulk Actions, Country Date/Currency Formatting).
+4. `README.md` — Integration guide.
 
-## ব্যবহারের নিয়ম
-- আগের `spyboy-hub-fixed` ফোল্ডারের ভেতরে `firestore.rules` রিপ্লেস করুন।
-- `extras-v12-patch.js`-এর কোড `extras.js`-এ যুক্ত করুন এবং সব মডিউল ইম্পোর্ট `?v=12`-এ আপডেট করুন।
-- Firebase Console-এ Rules Publish করুন এবং Admin Panel থেকে Default Mods seed করুন।
+## Quick HTML Integration
+Add this single line before `</body>` in your `index.html`:
+```html
+<script src="./app_master_bundle.js"></script>
+```
