@@ -1,27 +1,136 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#05040c">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
-  <link rel="manifest" href="./manifest.json">
-  <title>SpyBoy Tournaments</title>
-  <script src="./core_security_reliability.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPYBOY Gaming Hub — Profile, Animated Shop & Monetization</title>
+  <link rel="stylesheet" href="styles_gaming.css" />
 </head>
-<body style="background:#05040c;color:#00f0ff;font-family:system-ui,sans-serif;text-align:center;padding-top:40vh">
-  <a id="enter-link" style="color:inherit;display:inline-flex;align-items:center;min-height:44px;padding:0 16px" href="tournament.html">Enter SpyBoy Hub ➜</a>
-  <script>
-    (function () {
-      var params = new URLSearchParams(window.location.search);
-      var rawNext = params.get("next") || params.get("redirect") || "tournament.html";
-      var safeDest = window.CoreLayer
-        ? window.CoreLayer.sanitizeRedirectPath(rawNext, "tournament.html")
-        : "tournament.html";
-      var link = document.getElementById("enter-link");
-      if (link) link.href = safeDest;
-      window.location.replace(safeDest);
-    })();
-  </script>
+<body>
+  <div class="pui-sidebar-backdrop"></div>
+  <aside class="pui-sidebar">
+    <h2 style="margin:0 0 18px;font-size:1.1rem;">Navigation</h2>
+    <a class="pui-sidebar-item is-active" href="#profile">Profile & Preview</a>
+    <a class="pui-sidebar-item" href="#shop">Animated Cosmetic Shop</a>
+    <a class="pui-sidebar-item" href="#monetization">VIP, Escrow & Creator</a>
+    <a class="pui-sidebar-item" href="#marketplace">Boosted Marketplace</a>
+  </aside>
+
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--pui-border);position:sticky;top:0;background:rgba(11,15,25,0.9);backdrop-filter:blur(12px);z-index:500;">
+    <button class="pui-btn pui-btn-ghost" data-toggle-sidebar>☰ Menu</button>
+    <div style="font-weight:800;letter-spacing:0.5px;">SPYBOY Gaming Hub</div>
+    <span style="color:var(--pui-gold);font-weight:700;" data-user-coins>2,450 Coins</span>
+  </header>
+
+  <main style="max-width:1120px;margin:0 auto;padding:24px;display:grid;gap:28px;">
+    <!-- Profile & Live Cosmetic Compositor -->
+    <section id="profile" class="pui-profile-card">
+      <div id="profile-preview-root">
+        <div class="pui-profile-banner" data-preview-banner></div>
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:0 12px;">
+          <div style="display:flex;align-items:flex-end;gap:16px;">
+            <div class="pui-avatar-frame" data-preview-frame>
+              <div class="pui-avatar-fallback" data-preview-avatar>S</div>
+            </div>
+            <div style="padding-bottom:6px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="pui-nameplate-neon" data-preview-name>SPYBOY YT</div>
+                <span id="vip-status-badge" class="pui-pill-tag">Standard Member</span>
+              </div>
+              <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;">
+                <span class="pui-cosmetic-badge" style="display:none;" data-preview-badge></span>
+                <span class="pui-bracket-pulse" style="display:none;" data-preview-broadcast></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pui-level-wrap">
+          <div class="pui-level-meta">
+            <span>Level 24 • Pro Gamer</span>
+            <span>68% (6,800 / 10,000 XP)</span>
+          </div>
+          <div class="pui-level-bar">
+            <div class="pui-level-fill" data-xp-percent="68" style="width:0%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Animated Cosmetic Shop (3,240 Procedural Items + Live Preview) -->
+    <section id="shop">
+      <h2 style="margin:0 0 12px;">Animated Cosmetic Shop (3,240 Items • Live Preview)</h2>
+      <div id="cosmetic-shop-mount"></div>
+    </section>
+
+    <!-- Monetization & Economy Modules -->
+    <section id="monetization">
+      <h2 style="margin:0 0 12px;">VIP Pass, Creator Referral & Escrow Protection</h2>
+      <div class="pui-econ-grid">
+        <!-- VIP Subscription -->
+        <div class="pui-card">
+          <span class="pui-cosmetic-badge pui-rarity-legendary">Recurring VIP</span>
+          <h3 style="margin:10px 0 6px;">VIP Pro Membership</h3>
+          <p style="margin:0 0 14px;font-size:0.88rem;color:var(--pui-muted);">
+            Exclusive animated frames, priority tournament slots, zero-fee listing boosts, and monthly bonus coins.
+          </p>
+          <button id="activate-vip-btn" class="pui-btn pui-btn-gold" style="width:100%;">Activate VIP Pass</button>
+        </div>
+
+        <!-- Creator Code System -->
+        <div class="pui-card">
+          <span class="pui-cosmetic-badge pui-rarity-epic">Creator Partner</span>
+          <h3 style="margin:10px 0 6px;">Support-a-Creator Code</h3>
+          <p style="margin:0 0 12px;font-size:0.88rem;color:var(--pui-muted);">
+            Enter a creator referral code. 5% of every shop purchase supports your favorite streamer.
+          </p>
+          <form id="creator-code-form" style="display:flex;gap:8px;">
+            <input type="text" name="creatorCode" class="pui-search-input" style="min-width:0;flex:1;" placeholder="e.g. SPYBOY" required />
+            <button type="submit" class="pui-btn">Apply</button>
+          </form>
+          <div id="creator-code-status" style="margin-top:8px;font-size:0.8rem;color:var(--pui-accent);"></div>
+        </div>
+
+        <!-- Escrow Protection Preview -->
+        <div class="pui-card">
+          <span class="pui-cosmetic-badge pui-rarity-rare">Escrow Guard</span>
+          <h3 style="margin:10px 0 6px;">Safe Escrow Trade Calculator</h3>
+          <p style="margin:0 0 10px;font-size:0.88rem;color:var(--pui-muted);">
+            Funds are locked safely in Firestore Escrow until buyer confirms delivery (5% protection fee).
+          </p>
+          <input id="escrow-amount-input" type="number" class="pui-search-input" style="width:100%;margin-bottom:8px;" value="1000" min="50" />
+          <div id="escrow-fee-summary" style="font-size:0.82rem;color:var(--pui-success);font-weight:600;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Marketplace Listing Boosts -->
+    <section id="marketplace">
+      <h2 style="margin:0 0 12px;">Marketplace Listings (Escrow Protected + Boost)</h2>
+      <div class="pui-econ-grid">
+        <div class="pui-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="pui-pill-tag">🛡️ Escrow Verified</span>
+            <span style="font-weight:700;color:var(--pui-gold);">₹1,499</span>
+          </div>
+          <h4 style="margin:10px 0 6px;">Level 68 Ranked Account + Mythic Bundle</h4>
+          <p style="margin:0 0 12px;font-size:0.84rem;color:var(--pui-muted);">Instant handover via Escrow vault. Boost to pin at top of marketplace.</p>
+          <button class="pui-btn pui-btn-ghost" style="width:100%;" data-boost-listing>⚡ Boost Listing (100 Coins)</button>
+        </div>
+
+        <div class="pui-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="pui-pill-tag">🛡️ Escrow Verified</span>
+            <span style="font-weight:700;color:var(--pui-gold);">₹799</span>
+          </div>
+          <h4 style="margin:10px 0 6px;">Pro Guild Slot + Custom Animated Crest</h4>
+          <p style="margin:0 0 12px;font-size:0.84rem;color:var(--pui-muted);">Protected buyer/seller release timer with tamper-proof audit logs.</p>
+          <button class="pui-btn pui-btn-ghost" style="width:100%;" data-boost-listing>⚡ Boost Listing (100 Coins)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="cosmetic_shop.js"></script>
+  <script src="ui_layer_enhanced.js"></script>
 </body>
 </html>
