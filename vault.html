@@ -3,14 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';" />
   <title>VIP Asset Vault — SPYBOY HUB</title>
-  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="core_security_reliability.js"></script>
+  <script src="ui_layer.js"></script>
+  <script src="hub_shared.js"></script>
 </head>
 <body>
   <div id="nav-mount"></div>
   <div class="container">
     <div class="section-title">
-      <span>🔐 VIP & Creator Asset Vault</span>
+      <span>🔐 VIP &amp; Creator Asset Vault</span>
       <span class="badge badge-gold">Wallet-Gated Exclusive Files</span>
     </div>
     <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:16px;">
@@ -19,30 +23,61 @@
     <div id="vault-grid" class="grid-2"></div>
   </div>
 
-  <script src="assets/app.js"></script>
   <script>
     renderNavbar('vault');
     const state = getHubState();
-    document.getElementById('vault-grid').innerHTML = state.vaultItems.map(v => `
-      <div class="card" style="border-color:rgba(245,158,11,0.4);">
-        <div class="card-body">
-          <span class="badge badge-gold">${v.rarity}</span>
-          <h3 style="margin:8px 0 4px;">${v.title}</h3>
-          <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:12px;">${v.desc}</p>
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="color:var(--accent);font-size:1.05rem;">₹${v.price}</strong>
-            <button onclick="unlockVault(${v.price}, '${v.title}')" class="btn btn-accent btn-sm">Unlock Vault File</button>
-          </div>
-        </div>
-      </div>
-    `).join('');
+    const limiter = new window.CoreLayer.RateLimiter();
+    const grid = document.getElementById('vault-grid');
+    grid.replaceChildren();
+
+    (state.vaultItems || []).forEach(v => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.borderColor = 'rgba(245,158,11,0.4)';
+
+      const body = document.createElement('div');
+      body.className = 'card-body';
+
+      const badge = document.createElement('span');
+      badge.className = 'badge badge-gold';
+      badge.textContent = v.rarity;
+
+      const title = document.createElement('h3');
+      title.style.margin = '8px 0 4px';
+      title.textContent = v.title;
+
+      const desc = document.createElement('p');
+      desc.style.cssText = 'font-size:0.83rem;color:var(--text-muted);margin-bottom:12px;';
+      desc.textContent = v.desc;
+
+      const foot = document.createElement('div');
+      foot.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+      const price = document.createElement('strong');
+      price.style.cssText = 'color:var(--accent);font-size:1.05rem;';
+      price.textContent = '₹' + v.price;
+
+      const unlockBtn = document.createElement('button');
+      unlockBtn.type = 'button';
+      unlockBtn.className = 'btn btn-accent btn-sm';
+      unlockBtn.textContent = 'Unlock Vault File';
+      unlockBtn.onclick = () => unlockVault(v.price, v.title);
+
+      foot.append(price, unlockBtn);
+      body.append(badge, title, desc, foot);
+      card.appendChild(body);
+      grid.appendChild(card);
+    });
 
     function unlockVault(price, title) {
-      if (!state.user) return alert("Please Sign In first!");
-      if (state.user.deposit < price) return alert("Insufficient Deposit Balance!");
-      state.user.deposit -= price;
+      const gate = limiter.allow('vault-unlock', 3, 5000);
+      if (!gate.ok) return window.PremiumUI?.toast?.(`Please wait ${gate.retryAfterSec}s.`, 'error');
+      if (!state.user) return window.PremiumUI?.toast?.('Please Sign In first!', 'error');
+      const fee = Math.max(0, Number(price) || 0);
+      const dep = Number(state.user.deposit || 0);
+      if (dep < fee) return window.PremiumUI?.toast?.('Insufficient Deposit Balance!', 'error');
+      state.user.deposit = Math.round((dep - fee) * 100) / 100;
       saveHubState(state);
-      alert(`Unlocked ${title}! Direct download started.`);
+      window.PremiumUI?.toast?.(`Unlocked ${title}! Direct download started.`, 'success');
     }
   </script>
 </body>

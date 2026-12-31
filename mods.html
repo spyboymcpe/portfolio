@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';" />
   <title>Mods & Shaders Repository — SPYBOY HUB</title>
-  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="core_security_reliability.js"></script>
+  <script src="ui_layer.js"></script>
+  <script src="hub_shared.js"></script>
 </head>
 <body>
   <div id="nav-mount"></div>
@@ -19,24 +23,63 @@
     <div id="mods-grid" class="grid-2"></div>
   </div>
 
-  <script src="assets/app.js"></script>
   <script>
     renderNavbar('mods');
     const state = getHubState();
-    document.getElementById('mods-grid').innerHTML = state.mods.map(m => `
-      <div class="card">
-        <div class="card-img">${m.type.toUpperCase()} • v${m.version}</div>
-        <div class="card-body">
-          <div style="display:flex;justify-content:space-between;">
-            <span class="badge badge-blue">${m.type}</span>
-            <span style="font-size:0.78rem;color:var(--text-muted);">⬇ ${m.downloads} Downloads</span>
-          </div>
-          <h3 style="margin:8px 0 4px;">${m.title}</h3>
-          <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:12px;">${m.desc}</p>
-          <a href="${m.link}" onclick="alert('Downloading ${m.title}...')" class="btn btn-success btn-block">Download Pack (${m.price === 0 ? 'FREE' : '₹'+m.price})</a>
-        </div>
-      </div>
-    `).join('');
+    const grid = document.getElementById('mods-grid');
+    grid.replaceChildren();
+
+    (state.mods || []).forEach(m => {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const img = document.createElement('div');
+      img.className = 'card-img';
+      img.textContent = `${String(m.type || 'MOD').toUpperCase()} • v${m.version || '1.0'}`;
+
+      const body = document.createElement('div');
+      body.className = 'card-body';
+
+      const top = document.createElement('div');
+      top.style.cssText = 'display:flex;justify-content:space-between;';
+      const badge = document.createElement('span');
+      badge.className = 'badge badge-blue';
+      badge.textContent = m.type;
+      const dlCount = document.createElement('span');
+      dlCount.style.cssText = 'font-size:0.78rem;color:var(--text-muted);';
+      dlCount.textContent = `⬇ ${m.downloads} Downloads`;
+      top.append(badge, dlCount);
+
+      const title = document.createElement('h3');
+      title.style.margin = '8px 0 4px';
+      title.textContent = m.title;
+
+      const desc = document.createElement('p');
+      desc.style.cssText = 'font-size:0.83rem;color:var(--text-muted);margin-bottom:12px;';
+      desc.textContent = m.desc;
+
+      const safeUrl = window.CoreLayer.isSafeHttpsUrl(m.link) ? m.link : '#';
+      const linkEl = document.createElement('a');
+      linkEl.href = safeUrl;
+      if (safeUrl !== '#') {
+        linkEl.target = '_blank';
+        linkEl.rel = 'noopener noreferrer';
+      }
+      linkEl.className = 'btn btn-success btn-block';
+      linkEl.textContent = `Download Pack (${m.price === 0 ? 'FREE' : '₹' + m.price})`;
+      linkEl.onclick = (e) => {
+        if (safeUrl === '#') {
+          e.preventDefault();
+          window.PremiumUI?.toast?.('Download link unavailable.', 'error');
+        } else {
+          window.PremiumUI?.toast?.(`Opening verified download for ${m.title}...`, 'success');
+        }
+      };
+
+      body.append(top, title, desc, linkEl);
+      card.append(img, body);
+      grid.appendChild(card);
+    });
   </script>
 </body>
 </html>

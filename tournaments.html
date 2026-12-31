@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:;" />
   <title>Tournaments Hub — SPYBOY HUB</title>
-  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="core_security_reliability.js"></script>
+  <script src="ui_layer.js"></script>
+  <script src="hub_shared.js"></script>
 </head>
 <body>
   <div id="nav-mount"></div>
@@ -14,57 +18,113 @@
       <span class="badge badge-blue">FACEIT Architecture</span>
     </div>
 
-    <!-- Category Filter Bar -->
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" id="cat-filters">
-      <button class="btn btn-primary btn-sm" onclick="filterTours('ALL', this)">All Categories</button>
-      <button class="btn btn-outline btn-sm" onclick="filterTours('1v1 Duel', this)">1v1 Duel</button>
-      <button class="btn btn-outline btn-sm" onclick="filterTours('2v2 Arena', this)">2v2 Arena</button>
-      <button class="btn btn-outline btn-sm" onclick="filterTours('Battle Royale', this)">4v4 / Battle Royale</button>
-      <button class="btn btn-outline btn-sm" onclick="filterTours('SMP Wars', this)">SMP Guild Wars</button>
+      <button type="button" class="btn btn-primary btn-sm" data-cat="ALL">All Categories</button>
+      <button type="button" class="btn btn-outline btn-sm" data-cat="1v1 Duel">1v1 Duel</button>
+      <button type="button" class="btn btn-outline btn-sm" data-cat="2v2 Arena">2v2 Arena</button>
+      <button type="button" class="btn btn-outline btn-sm" data-cat="Battle Royale">4v4 / Battle Royale</button>
+      <button type="button" class="btn btn-outline btn-sm" data-cat="SMP Wars">SMP Guild Wars</button>
     </div>
 
     <div id="tour-grid" class="grid-2"></div>
   </div>
 
-  <script src="assets/app.js"></script>
   <script>
     renderNavbar('tournaments');
     const state = getHubState();
+    const limiter = new window.CoreLayer.RateLimiter();
 
-    function filterTours(cat, btn) {
+    document.querySelectorAll('#cat-filters button').forEach(btn => {
+      btn.addEventListener('click', () => filterTours(btn.getAttribute('data-cat'), btn));
+    });
+
+    function filterTours(cat, activeBtn) {
       document.querySelectorAll('#cat-filters button').forEach(b => b.className = 'btn btn-outline btn-sm');
-      if (btn) btn.className = 'btn btn-primary btn-sm';
-      const list = cat === 'ALL' ? state.tournaments : state.tournaments.filter(t => t.category === cat);
-      document.getElementById('tour-grid').innerHTML = list.map(t => `
-        <div class="card">
-          ${t.img
-            ? `<img src="${t.img}" class="card-img" alt="${t.title}" />`
-            : `<div class="card-img">${t.game.toUpperCase()} • ${t.mode}</div>`
-          }
-          <div class="card-body">
-            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-              <span class="badge badge-purple">${t.category}</span>
-              <span class="badge badge-gold">Prize: ₹${t.prize}</span>
-            </div>
-            <h3 style="margin-bottom:4px;">${t.title}</h3>
-            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">${t.rules}</p>
-            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:10px;">
-              <span style="font-weight:700;color:#60a5fa;">Entry: ${t.entry === 0 ? 'FREE' : '₹' + t.entry}</span>
-              <div style="display:flex;gap:6px;">
-                <a href="${t.link}" onclick="joinTour(${t.id}, ${t.entry}, '${t.title}')" class="btn btn-primary btn-sm">Join Match</a>
-              </div>
-            </div>
-          </div>
-        </div>
-      `).join('');
+      if (activeBtn) activeBtn.className = 'btn btn-primary btn-sm';
+      const list = cat === 'ALL' ? (state.tournaments || []) : (state.tournaments || []).filter(t => t.category === cat);
+      const grid = document.getElementById('tour-grid');
+      grid.replaceChildren();
+
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'No tournaments found in this category.';
+        grid.appendChild(empty);
+        return;
+      }
+
+      list.forEach(t => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        if (t.img && window.CoreLayer.isSafeHttpsUrl(t.img)) {
+          const img = document.createElement('img');
+          img.src = t.img;
+          img.className = 'card-img';
+          img.alt = t.title;
+          img.loading = 'lazy';
+          card.appendChild(img);
+        } else {
+          const ph = document.createElement('div');
+          ph.className = 'card-img';
+          ph.textContent = `${String(t.game || 'MATCH').toUpperCase()} • ${t.mode || ''}`;
+          card.appendChild(ph);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'card-body';
+
+        const head = document.createElement('div');
+        head.style.cssText = 'display:flex;justify-content:space-between;margin-bottom:6px;gap:6px;';
+        const catBadge = document.createElement('span');
+        catBadge.className = 'badge badge-purple';
+        catBadge.textContent = t.category;
+        const prizeBadge = document.createElement('span');
+        prizeBadge.className = 'badge badge-gold';
+        prizeBadge.textContent = `Prize: ₹${t.prize}`;
+        head.append(catBadge, prizeBadge);
+
+        const title = document.createElement('h3');
+        title.style.marginBottom = '4px';
+        title.textContent = t.title;
+
+        const rules = document.createElement('p');
+        rules.style.cssText = 'font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;';
+        rules.textContent = t.rules;
+
+        const foot = document.createElement('div');
+        foot.style.cssText = 'display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:10px;gap:8px;';
+        const entryEl = document.createElement('span');
+        entryEl.style.cssText = 'font-weight:700;color:#60a5fa;';
+        entryEl.textContent = `Entry: ${t.entry === 0 ? 'FREE' : '₹' + t.entry}`;
+
+        const joinBtn = document.createElement('button');
+        joinBtn.type = 'button';
+        joinBtn.className = 'btn btn-primary btn-sm';
+        joinBtn.textContent = 'Join Match';
+        joinBtn.onclick = () => joinTour(t.id, t.entry, t.title, t.link);
+
+        foot.append(entryEl, joinBtn);
+        body.append(head, title, rules, foot);
+        card.appendChild(body);
+        grid.appendChild(card);
+      });
     }
 
-    function joinTour(id, entry, title) {
-      if (!state.user) return alert("Please Sign In on the Hub page first!");
-      if (state.user.deposit < entry) return alert("Insufficient Deposit Balance! Add funds in Wallet.");
-      state.user.deposit -= entry;
+    function joinTour(id, entry, title, targetLink) {
+      const gate = limiter.allow('join-' + id, 2, 5000);
+      if (!gate.ok) return window.PremiumUI?.toast?.(`Please wait ${gate.retryAfterSec}s.`, 'error');
+      if (!state.user) return window.PremiumUI?.toast?.('Please Sign In on the Hub page first!', 'error');
+      const fee = Math.max(0, Number(entry) || 0);
+      const dep = Number(state.user.deposit || 0);
+      if (dep < fee) return window.PremiumUI?.toast?.('Insufficient Deposit Balance! Add funds in Wallet.', 'error');
+      state.user.deposit = Math.round((dep - fee) * 100) / 100;
       saveHubState(state);
-      alert(`Successfully registered for ${title}! ₹${entry} deducted from Deposit Balance.`);
+      window.PremiumUI?.toast?.(`Registered for ${title}! ₹${fee} deducted.`, 'success');
+      if (targetLink) {
+        const safe = window.CoreLayer.sanitizeRedirectPath(targetLink, 'tournament.html');
+        setTimeout(() => { window.location.href = safe; }, 650);
+      }
     }
 
     filterTours('ALL');

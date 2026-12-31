@@ -1,3 +1,27 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#05040c"><meta http-equiv="refresh" content="0; url=tournament.html"><title>SpyBoy Tournaments</title></head>
-<body style="background:#05040c;color:#00f0ff;font-family:sans-serif;text-align:center;padding-top:40vh"><a style="color:inherit" href="tournament.html">Enter SpyBoy Hub ➜</a></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05040c">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+  <link rel="manifest" href="./manifest.json">
+  <title>SpyBoy Tournaments</title>
+  <script src="./core_security_reliability.js"></script>
+</head>
+<body style="background:#05040c;color:#00f0ff;font-family:system-ui,sans-serif;text-align:center;padding-top:40vh">
+  <a id="enter-link" style="color:inherit;display:inline-flex;align-items:center;min-height:44px;padding:0 16px" href="tournament.html">Enter SpyBoy Hub ➜</a>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var rawNext = params.get("next") || params.get("redirect") || "tournament.html";
+      var safeDest = window.CoreLayer
+        ? window.CoreLayer.sanitizeRedirectPath(rawNext, "tournament.html")
+        : "tournament.html";
+      var link = document.getElementById("enter-link");
+      if (link) link.href = safeDest;
+      window.location.replace(safeDest);
+    })();
+  </script>
+</body>
+</html>

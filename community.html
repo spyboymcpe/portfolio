@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';" />
   <title>Guilds, Leaderboard & Disputes — SPYBOY HUB</title>
-  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="core_security_reliability.js"></script>
+  <script src="ui_layer.js"></script>
+  <script src="hub_shared.js"></script>
 </head>
 <body>
   <div id="nav-mount"></div>
@@ -16,56 +20,109 @@
     <div class="card">
       <div class="card-body">
         <div class="grid-2">
-          <input type="text" id="disp-match" placeholder="Match ID / Tournament Name" />
-          <input type="text" id="disp-reason" placeholder="Describe issue or attach clip URL" />
+          <input type="text" id="disp-match" maxlength="100" placeholder="Match ID / Tournament Name" />
+          <input type="text" id="disp-reason" maxlength="300" placeholder="Describe issue or attach https:// clip URL" />
         </div>
-        <button onclick="submitDispute()" class="btn btn-danger btn-sm">Raise Official Dispute</button>
+        <button type="button" id="submit-dispute-btn" class="btn btn-danger btn-sm">Raise Official Dispute</button>
         <div id="disp-list" style="margin-top:16px;"></div>
       </div>
     </div>
   </div>
 
-  <script src="assets/app.js"></script>
   <script>
     renderNavbar('community');
     const state = getHubState();
+    const limiter = new window.CoreLayer.RateLimiter();
 
-    document.getElementById('guild-list').innerHTML = state.guilds.map((g, i) => `
-      <div class="card">
-        <div class="card-body">
-          <div style="display:flex;justify-content:space-between;">
-            <span class="badge badge-gold">RANK #${i+1}</span>
-            <span class="badge badge-blue">[${g.tag}]</span>
-          </div>
-          <h3 style="margin:8px 0 4px;">${g.name}</h3>
-          <p style="font-size:0.82rem;color:var(--text-muted);">Leader: ${g.leader} • Members: ${g.members}</p>
-          <div style="margin-top:10px;font-weight:700;color:#34d399;">${g.points} Clan Points</div>
-        </div>
-      </div>
-    `).join('');
+    function renderGuilds() {
+      const mount = document.getElementById('guild-list');
+      mount.replaceChildren();
+      (state.guilds || []).forEach((g, i) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const body = document.createElement('div');
+        body.className = 'card-body';
+
+        const top = document.createElement('div');
+        top.style.cssText = 'display:flex;justify-content:space-between;';
+        const rank = document.createElement('span');
+        rank.className = 'badge badge-gold';
+        rank.textContent = `RANK #${i + 1}`;
+        const tag = document.createElement('span');
+        tag.className = 'badge badge-blue';
+        tag.textContent = `[${g.tag}]`;
+        top.append(rank, tag);
+
+        const title = document.createElement('h3');
+        title.style.margin = '8px 0 4px';
+        title.textContent = g.name;
+
+        const meta = document.createElement('p');
+        meta.style.cssText = 'font-size:0.82rem;color:var(--text-muted);';
+        meta.textContent = `Leader: ${g.leader} • Members: ${g.members}`;
+
+        const pts = document.createElement('div');
+        pts.style.cssText = 'margin-top:10px;font-weight:700;color:#34d399;';
+        pts.textContent = `${g.points} Clan Points`;
+
+        body.append(top, title, meta, pts);
+        card.appendChild(body);
+        mount.appendChild(card);
+      });
+    }
 
     function renderDisputes() {
-      document.getElementById('disp-list').innerHTML = state.disputes.map(d => `
-        <div style="padding:10px;background:var(--bg-dark);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;">
-          <div style="display:flex;justify-content:space-between;">
-            <strong>${d.match} (by ${d.user})</strong>
-            <span class="badge badge-gold">${d.status}</span>
-          </div>
-          <p style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">${d.reason}</p>
-        </div>
-      `).join('');
+      const mount = document.getElementById('disp-list');
+      mount.replaceChildren();
+      const list = state.disputes || [];
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'No active dispute tickets.';
+        mount.appendChild(empty);
+        return;
+      }
+      list.forEach(d => {
+        const row = document.createElement('div');
+        row.style.cssText = 'padding:12px;background:var(--bg-dark);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;';
+
+        const head = document.createElement('div');
+        head.style.cssText = 'display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;';
+        const strong = document.createElement('strong');
+        strong.textContent = `${d.match} (by ${d.user})`;
+        const status = document.createElement('span');
+        status.className = 'badge badge-gold';
+        status.textContent = d.status;
+        head.append(strong, status);
+
+        const reason = document.createElement('p');
+        reason.style.cssText = 'font-size:0.82rem;color:var(--text-muted);margin-top:4px;';
+        reason.textContent = d.reason;
+
+        row.append(head, reason);
+        mount.appendChild(row);
+      });
     }
 
-    function submitDispute() {
-      if (!state.user) return alert("Please Sign In first!");
-      const m = document.getElementById('disp-match').value.trim();
-      const r = document.getElementById('disp-reason').value.trim();
-      if (!m || !r) return alert("Fill all fields!");
-      state.disputes.unshift({ id: Date.now(), match: m, user: state.user.username, reason: r, status: "Open Ticket" });
+    document.getElementById('submit-dispute-btn').addEventListener('click', () => {
+      const gate = limiter.allow('dispute', 2, 10000);
+      if (!gate.ok) return window.PremiumUI?.toast?.(`Please wait ${gate.retryAfterSec}s before submitting again.`, 'error');
+      if (!state.user) return window.PremiumUI?.toast?.('Please Sign In first!', 'error');
+      const mEl = document.getElementById('disp-match');
+      const rEl = document.getElementById('disp-reason');
+      const m = mEl.value.trim();
+      const r = rEl.value.trim();
+      if (!m || !r) return window.PremiumUI?.toast?.('Fill all fields!', 'error');
+      state.disputes = state.disputes || [];
+      state.disputes.unshift({ id: Date.now(), match: m, user: state.user.username, reason: r, status: 'Open Ticket' });
       saveHubState(state);
+      mEl.value = '';
+      rEl.value = '';
+      window.PremiumUI?.toast?.('Dispute ticket submitted.', 'success');
       renderDisputes();
-    }
+    });
 
+    renderGuilds();
     renderDisputes();
   </script>
 </body>
