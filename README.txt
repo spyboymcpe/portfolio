@@ -1,15 +1,32 @@
-Update Guide (v20 Profile & Firestore Fix):
+SpyBoy v20 Production Update Package (English)
+==============================================
 
+Included Files:
 1. styles_gaming.css
-   - Replace your existing styles_gaming.css file with this updated version.
-   - Keeps the profile collapsed into a compact 42x42px circular avatar icon (.pui-avatar-trigger) across all pages.
-   - Opens the full profile modal only when the user clicks the avatar icon.
-   - Stacks notifications cleanly with zero overlap.
+   - Replaces the persistent oversized profile block with a compact 42x42px circular avatar icon (44x44px accessible tap area).
+   - Opens the full profile modal only when the avatar icon is clicked.
+   - Stacks toast notifications cleanly (max 2 visible) without overlapping content.
 
-2. profile_ui.js
-   - Include <script src="profile_ui.js"></script> right before the closing </body> tag in your index.html.
-   - Controls opening/closing the profile modal on icon tap and suppresses repeated error banner floods.
+2. i18n_en.js
+   - Centralized English UI strings ready for a future multilingual switcher.
 
-3. firestore.rules
-   - Open Firebase Console -> Firestore Database -> Rules tab.
-   - Paste the contents of firestore.rules and click Publish to stop all permission-denied errors.
+3. profile_ui.js
+   - Controls the click-to-open profile modal (supports Escape key, close button, and outside tap).
+   - Replaces blocking window.alert() popups with a deduplicated toast queue (6-second cooldown for identical messages).
+
+4. extras.js
+   - Atomic Firestore transactions for withdrawals (winBalance) and store/voucher purchases (depositBalance + winBalance).
+   - Ensures balance deductions and requests succeed or fail together with idempotency protection so money is never lost.
+
+5. firestore.rules
+   - Secures /users, /withdrawals, /voucherOrders, /walletTx, /idMarket, /tournaments (including /players and /room), and /admins.
+   - Prevents players from editing balances, VIP, points, or admin roles while stopping permission-denied popup floods.
+
+How to Deploy:
+1. Upload styles_gaming.css, i18n_en.js, profile_ui.js, and extras.js to your GitHub repository.
+2. In your HTML pages (such as tournament.html), include in order before </body>:
+   <script src="i18n_en.js"></script>
+   <script src="profile_ui.js"></script>
+   <script src="extras.js"></script>
+3. Open Firebase Console -> Firestore Database -> Rules, paste the contents of firestore.rules, and click Publish.
+4. In Firebase Console -> Firestore Database -> Data, create a collection named 'admins' and add a document with your Admin UID as the Document ID so admin privileges are verified securely.

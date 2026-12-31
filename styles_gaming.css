@@ -1,14 +1,16 @@
-/* styles_gaming.css - Compact Avatar Trigger, Modal Profile View & Non-Overlapping Notifications */
+/* styles_gaming.css - v20 Production UI, Compact Avatar Trigger & Modal Profile */
 :root {
   --pui-bg: #0b0f19;
-  --pui-surface: rgba(20, 27, 45, 0.92);
-  --pui-surface-hover: rgba(30, 41, 59, 0.96);
+  --pui-surface: rgba(20, 27, 45, 0.94);
+  --pui-surface-hover: rgba(30, 41, 59, 0.98);
   --pui-border: rgba(148, 163, 184, 0.22);
   --pui-accent: #38bdf8;
   --pui-accent-2: #a855f7;
   --pui-accent-3: #ec4899;
-  --pui-accent-glow: rgba(56, 189, 248, 0.38);
+  --pui-accent-glow: rgba(56, 189, 248, 0.35);
   --pui-gold: #facc15;
+  --pui-success: #22c55e;
+  --pui-danger: #ef4444;
   --pui-text: #f8fafc;
   --pui-muted: #94a3b8;
   --pui-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -34,37 +36,51 @@ body {
   border-radius: 999px;
 }
 
+/* Focus Ring Accessibility */
+:focus-visible {
+  outline: 2px solid var(--pui-accent);
+  outline-offset: 2px;
+}
+
 /* =========================================================
-   COMPACT PROFILE AVATAR TRIGGER (Small Icon Only)
+   COMPACT PROFILE AVATAR TRIGGER (42px visual, 44px tap area)
    ========================================================= */
 .pui-avatar-trigger {
   position: relative;
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
-  min-height: 42px;
-  max-width: 42px;
-  max-height: 42px;
-  border-radius: 50%;
-  padding: 2px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 1px;
   border: none;
+  background: transparent;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #38bdf8, #a855f7, #ec4899);
-  box-shadow: 0 0 12px var(--pui-accent-glow);
-  transition: transform 0.2s var(--pui-ease), box-shadow 0.2s ease;
-  overflow: hidden;
   flex-shrink: 0;
 }
 
-.pui-avatar-trigger:hover {
-  transform: scale(1.07);
+.pui-avatar-trigger-inner {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #38bdf8, #a855f7, #ec4899);
+  box-shadow: 0 0 12px var(--pui-accent-glow);
+  overflow: hidden;
+  transition: transform 0.2s var(--pui-ease), box-shadow 0.2s ease;
+}
+
+.pui-avatar-trigger:hover .pui-avatar-trigger-inner {
+  transform: scale(1.06);
   box-shadow: 0 0 18px rgba(168, 85, 247, 0.65);
 }
 
-.pui-avatar-trigger:active {
+.pui-avatar-trigger:active .pui-avatar-trigger-inner {
   transform: scale(0.95);
 }
 
@@ -84,12 +100,12 @@ body {
 }
 
 /* =========================================================
-   HIDDEN BY DEFAULT PROFILE MODAL / POPUP (Opens on Click)
+   PROFILE MODAL / DRAWER (Hidden until avatar icon clicked)
    ========================================================= */
 .pui-profile-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(2, 6, 23, 0.75);
+  background: rgba(2, 6, 23, 0.78);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   z-index: 9500;
@@ -98,7 +114,7 @@ body {
   justify-content: center;
   padding: 16px;
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.22s ease;
 }
 
 .pui-profile-modal-backdrop.is-open {
@@ -106,7 +122,8 @@ body {
   opacity: 1;
 }
 
-.pui-profile-card {
+.pui-profile-card,
+#me.pui-in-modal {
   position: relative;
   width: 100%;
   max-width: 420px;
@@ -116,9 +133,10 @@ body {
   border-radius: 18px;
   background: var(--pui-surface);
   border: 1px solid var(--pui-border);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 24px var(--pui-accent-glow);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 24px var(--pui-accent-glow);
   padding: 20px;
-  animation: pui-modal-pop 0.26s var(--pui-ease);
+  margin: 0 auto;
+  animation: pui-modal-pop 0.24s var(--pui-ease);
 }
 
 .pui-profile-close {
@@ -126,13 +144,13 @@ body {
   top: 12px;
   right: 12px;
   z-index: 10;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.9);
   color: #f8fafc;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -143,7 +161,7 @@ body {
 
 .pui-profile-close:hover {
   background: rgba(239, 68, 68, 0.85);
-  transform: scale(1.06);
+  transform: scale(1.05);
 }
 
 .pui-profile-banner {
@@ -205,6 +223,34 @@ body {
   animation: pui-text-shimmer 3s linear infinite;
 }
 
+.pui-wallet-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.pui-wallet-box {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--pui-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.pui-wallet-label {
+  font-size: 0.75rem;
+  color: var(--pui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pui-wallet-value {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--pui-gold);
+  margin-top: 2px;
+}
+
 .pui-level-wrap { margin-top: 12px; }
 .pui-level-meta {
   display: flex;
@@ -228,18 +274,95 @@ body {
 }
 
 /* =========================================================
-   SIDEBAR, CARDS & BUTTONS
+   ACCESSIBLE BUTTONS (Min 44px touch target) & CARDS
+   ========================================================= */
+.pui-btn {
+  min-height: 44px;
+  background: linear-gradient(135deg, var(--pui-accent), var(--pui-accent-2));
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+.pui-btn:active { transform: scale(0.97); }
+.pui-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.pui-card {
+  background: var(--pui-surface);
+  border: 1px solid var(--pui-border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+/* =========================================================
+   NON-OVERLAPPING TOAST QUEUE (Max 2 visible, 6s dedupe)
+   ========================================================= */
+.pui-notification-container,
+.notification-container,
+.toast-container {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9950;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(350px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.pui-notification-banner,
+.notification-banner,
+.error-banner,
+.pui-toast,
+.toast {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.97);
+  border: 1px solid var(--pui-border);
+  border-left: 4px solid var(--pui-accent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  color: var(--pui-text);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  pointer-events: auto;
+  word-break: break-word;
+}
+
+.pui-notification-banner.is-error,
+.error-banner,
+.pui-toast.is-error {
+  border-left-color: var(--pui-danger);
+}
+
+.pui-notification-banner.is-success {
+  border-left-color: var(--pui-success);
+}
+
+/* =========================================================
+   SIDEBAR & SHOP GRID
    ========================================================= */
 .pui-sidebar {
   position: fixed;
   top: 0; left: 0; bottom: 0;
   width: 270px;
-  background: rgba(11, 15, 25, 0.95);
+  background: rgba(11, 15, 25, 0.96);
   border-right: 1px solid var(--pui-border);
   backdrop-filter: blur(16px);
   transform: translateX(-100%);
   opacity: 0;
-  transition: transform 0.34s var(--pui-ease), opacity 0.25s ease;
+  transition: transform 0.3s var(--pui-ease), opacity 0.22s ease;
   z-index: 9000;
   display: flex;
   flex-direction: column;
@@ -252,98 +375,27 @@ body {
   background: rgba(2, 6, 23, 0.6);
   backdrop-filter: blur(3px);
   opacity: 0; pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.22s ease;
   z-index: 8999;
 }
 .pui-sidebar-backdrop.is-open { opacity: 1; pointer-events: auto; }
 
-.pui-sidebar-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 11px 14px; border-radius: 10px;
-  color: var(--pui-muted); text-decoration: none;
-  cursor: pointer; margin-bottom: 4px;
-  border-left: 3px solid transparent;
-  transition: all 0.18s ease;
-}
-.pui-sidebar-item:hover,
-.pui-sidebar-item.is-active {
-  color: var(--pui-text);
-  border-left: 3px solid var(--pui-accent);
-  background: rgba(56, 189, 248, 0.12);
-}
-
-.pui-card {
-  background: var(--pui-surface);
-  border: 1px solid var(--pui-border);
-  border-radius: 14px;
-  padding: 16px;
-  transition: transform 0.18s var(--pui-ease), border-color 0.2s ease;
-}
-.pui-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--pui-accent);
-}
-
-.pui-btn {
-  background: linear-gradient(135deg, var(--pui-accent), var(--pui-accent-2));
-  color: #fff; border: none; border-radius: 10px;
-  padding: 9px 16px; font-weight: 600; cursor: pointer;
-}
-.pui-btn:active { transform: scale(0.96); }
-
-/* =========================================================
-   CLEAN TOAST / NOTIFICATION QUEUE (Max 2 visible, zero overlap)
-   ========================================================= */
-.pui-notification-container,
-.notification-container,
-.toast-container {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 9900;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(340px, calc(100vw - 32px));
-  pointer-events: none;
-}
-
-.pui-notification-banner,
-.notification-banner,
-.error-banner,
-.pui-toast,
-.toast {
-  position: relative;
-  width: 100%;
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.96);
-  border: 1px solid var(--pui-border);
-  border-left: 4px solid var(--pui-accent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  color: var(--pui-text);
-  font-size: 0.85rem;
-  pointer-events: auto;
-  word-break: break-word;
-}
-
-.error-banner,
-.pui-toast.is-error {
-  border-left-color: #ef4444;
-}
-
-/* =========================================================
-   COSMETIC SHOP GRID
-   ========================================================= */
 .pui-shop-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 14px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @keyframes pui-modal-pop {
-  from { opacity: 0; transform: scale(0.92) translateY(8px); }
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 @keyframes pui-gradient-shift {

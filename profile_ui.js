@@ -1,96 +1,147 @@
-// profile_ui.js - Compact Avatar Trigger, Click-to-Open Profile Modal & Spam-Free Toast Manager
+// profile_ui.js - Compact Avatar Trigger, Accessible Profile Modal & Spam-Free Toast Queue
 (function () {
   'use strict';
 
-  const RECENT_ERRORS = new Map();
-  const DEDUPE_MS = 6000;
+  const RECENT_TOASTS = new Map();
+  const DEDUPE_WINDOW_MS = 6000;
+  const MAX_VISIBLE_TOASTS = 2;
 
-  // 1. Clean Toast / Error Manager (Prevents screen flooding & overlapping)
+  function t(path, fallback) {
+    try {
+      const parts = path.split('.');
+      let cur = window.SPYBOY_I18N;
+      for (const p of parts) {
+        if (!cur || typeof cur !== 'object') return fallback;
+        cur = cur[p];
+      }
+      return typeof cur === 'string' ? cur : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
   function ensureToastContainer() {
     let container = document.querySelector('.pui-notification-container');
     if (!container) {
       container = document.createElement('div');
       container.className = 'pui-notification-container';
+      container.setAttribute('role', 'status');
+      container.setAttribute('aria-live', 'polite');
       document.body.appendChild(container);
     }
     return container;
   }
 
-  window.showGamingToast = function (message, type = 'info') {
-    if (!message) return;
-    const text = String(message).trim();
+  window.showToast = window.showGamingToast = function (rawMessage, type = 'info') {
+    if (!rawMessage) return;
+    let text = String(rawMessage).trim();
 
-    // Suppress repeated permission-denied spam within 6 seconds
+    // Normalize Firebase permission-denied errors into clean English copy
+    if (/permission[-_ ]denied|missing or insufficient permissions/i.test(text)) {
+      text = t('errors.permissionDenied', 'Access restricted. Please sign in again or contact support.');
+      type = 'error';
+    }
+
     const now = Date.now();
-    if (RECENT_ERRORS.has(text) && now - RECENT_ERRORS.get(text) < DEDUPE_MS) {
+    const lastShown = RECENT_TOASTS.get(text);
+    if (lastShown && now - lastShown < DEDUPE_WINDOW_MS) {
       return;
     }
-    RECENT_ERRORS.set(text, now);
+    RECENT_TOASTS.set(text, now);
 
     const container = ensureToastContainer();
-
-    // Keep maximum 2 banners on screen so screen never fills up
-    while (container.children.length >= 2) {
+    while (container.children.length >= MAX_VISIBLE_TOASTS) {
       container.removeChild(container.firstChild);
     }
 
     const banner = document.createElement('div');
-    banner.className = `pui-notification-banner ${type === 'error' ? 'is-error' : ''}`;
+    banner.className = 'pui-notification-banner' + (type === 'error' ? ' is-error' : type === 'success' ? ' is-success' : '');
     banner.textContent = text;
     container.appendChild(banner);
 
     setTimeout(() => {
       banner.style.opacity = '0';
-      banner.style.transition = 'opacity 0.25s ease';
-      setTimeout(() => banner.remove(), 260);
-    }, 3500);
+      banner.style.transition = 'opacity 0.22s ease';
+      setTimeout(() => banner.remove(), 240);
+    }, 4000);
   };
 
-  // 2. Compact Profile Avatar Trigger + Click-to-Open Modal
-  function initProfileModalController() {
-    const existingProfileCard = document.querySelector('.pui-profile-card');
-    if (!existingProfileCard) return;
+  // Replace blocking native window.alert() with non-blocking toast notifications
+  window.alert = function (msg) {
+    const isErr = /error|fail|denied|invalid|insufficient|wrong/i.test(String(msg));
+    window.showToast(msg, isErr ? 'error' : 'info');
+  };
 
-    // Wrap existing profile card inside modal backdrop if not already wrapped
+  function initProfileModal() {
+    // Support both .pui-profile-card and legacy #me profile container
+    const profileEl = document.querySelector('.pui-profile-card') || document.getElementById('me');
+    if (!profileEl) return;
+
+    profileEl.classList.add('pui-profile-card', 'pui-in-modal');
+
     let backdrop = document.querySelector('.pui-profile-modal-backdrop');
     if (!backdrop) {
       backdrop = document.createElement('div');
       backdrop.className = 'pui-profile-modal-backdrop';
-      existingProfileCard.parentNode.insertBefore(backdrop, existingProfileCard);
-      backdrop.appendChild(existingProfileCard);
+      backdrop.setAttribute('role', 'dialog');
+      backdrop.setAttribute('aria-modal', 'true');
+      backdrop.setAttribute('aria-label', t('profile.openProfile', 'User Profile'));
+      profileEl.parentNode.insertBefore(backdrop, profileEl);
+      backdrop.appendChild(profileEl);
     }
 
-    // Add close button inside profile card
-    if (!existingProfileCard.querySelector('.pui-profile-close')) {
+    if (!profileEl.querySelector('.pui-profile-close')) {
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'pui-profile-close';
-      closeBtn.innerHTML = '&times;';
-      closeBtn.setAttribute('aria-label', 'Close Profile');
-      closeBtn.addEventListener('click', () => backdrop.classList.remove('is-open'));
-      existingProfileCard.appendChild(closeBtn);
+      closeBtn.textContent = '×';
+      closeBtn.setAttribute('aria-label', t('profile.closeProfile', 'Close Profile'));
+      closeBtn.addEventListener('click', closeModal);
+      profileEl.appendChild(closeBtn);
     }
 
-    // Close modal when tapping outside card
+    let lastTrigger = null;
+
+    function openModal(triggerEl) {
+      lastTrigger = triggerEl || document.activeElement;
+      backdrop.classList.add('is-open');
+      const closeBtn = profileEl.querySelector('.pui-profile-close');
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function closeModal() {
+      backdrop.classList.remove('is-open');
+      if (lastTrigger && typeof lastTrigger.focus === 'function') {
+        lastTrigger.focus();
+      }
+    }
+
     backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) {
-        backdrop.classList.remove('is-open');
+      if (e.target === backdrop) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && backdrop.classList.contains('is-open')) {
+        closeModal();
       }
     });
 
-    // Attach click handler to any compact avatar trigger button
     document.querySelectorAll('.pui-avatar-trigger, [data-open-profile]').forEach((btn) => {
+      btn.setAttribute('aria-label', t('profile.openProfile', 'Open Profile'));
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        backdrop.classList.add('is-open');
+        openModal(btn);
       });
     });
+
+    window.openUserProfileModal = openModal;
+    window.closeUserProfileModal = closeModal;
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initProfileModalController);
+    document.addEventListener('DOMContentLoaded', initProfileModal);
   } else {
-    initProfileModalController();
+    initProfileModal();
   }
 })();
