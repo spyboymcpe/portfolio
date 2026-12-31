@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SPYBOY Gaming Hub — Profile, Animated Shop & Monetization</title>
+  <title>SPYBOY Gaming Hub — Complete User & Admin Control</title>
   <link rel="stylesheet" href="styles_gaming.css" />
 </head>
 <body>
@@ -11,9 +11,16 @@
   <aside class="pui-sidebar">
     <h2 style="margin:0 0 18px;font-size:1.1rem;">Navigation</h2>
     <a class="pui-sidebar-item is-active" href="#profile">Profile & Preview</a>
+    <a class="pui-sidebar-item" href="#smp-section">SMP Servers</a>
+    <a class="pui-sidebar-item" href="#tournaments-section">Tournaments</a>
+    <a class="pui-sidebar-item" href="#gear-section">Gear</a>
+    <a class="pui-sidebar-item" href="#sponsors-section">Sponsors</a>
+    <a class="pui-sidebar-item" href="#leaderboard-section">Leaderboard</a>
     <a class="pui-sidebar-item" href="#shop">Animated Cosmetic Shop</a>
     <a class="pui-sidebar-item" href="#monetization">VIP, Escrow & Creator</a>
     <a class="pui-sidebar-item" href="#marketplace">Boosted Marketplace</a>
+    <a class="pui-sidebar-item" href="#admin-cms">Admin CMS Control</a>
+    <a class="pui-sidebar-item" href="#admin-users">Player & Profile Control</a>
   </aside>
 
   <header style="display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--pui-border);position:sticky;top:0;background:rgba(11,15,25,0.9);backdrop-filter:blur(12px);z-index:500;">
@@ -23,6 +30,16 @@
   </header>
 
   <main style="max-width:1120px;margin:0 auto;padding:24px;display:grid;gap:28px;">
+    <!-- Admin-Controlled Promo Banner -->
+    <section data-cms-section="promoBanner" class="pui-card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;border-color:var(--pui-accent);">
+      <div>
+        <span class="pui-cosmetic-badge pui-rarity-legendary">Featured Promo</span>
+        <h2 style="margin:8px 0 4px;" data-promo-title>SEASON 20 SMP & RANKED FINALS</h2>
+        <p style="margin:0;color:var(--pui-muted);" data-promo-subtitle>Join official SMP servers, tournaments, sponsors, and animated cosmetic shop.</p>
+      </div>
+      <a class="pui-btn pui-btn-gold" href="#smp-section" data-promo-cta style="text-decoration:none;">Join SMP</a>
+    </section>
+
     <!-- Profile & Live Cosmetic Compositor -->
     <section id="profile" class="pui-profile-card">
       <div id="profile-preview-root">
@@ -34,8 +51,8 @@
             </div>
             <div style="padding-bottom:6px;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div class="pui-nameplate-neon" data-preview-name>SPYBOY YT</div>
-                <span id="vip-status-badge" class="pui-pill-tag">Standard Member</span>
+                <div class="pui-nameplate-neon" data-preview-name>YT_SPYBOY</div>
+                <span id="vip-status-badge" class="pui-pill-tag">Gold VIP</span>
               </div>
               <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;">
                 <span class="pui-cosmetic-badge" style="display:none;" data-preview-badge></span>
@@ -46,7 +63,7 @@
         </div>
         <div class="pui-level-wrap">
           <div class="pui-level-meta">
-            <span>Level 24 • Pro Gamer</span>
+            <span>Level 24 • Legend</span>
             <span>68% (6,800 / 10,000 XP)</span>
           </div>
           <div class="pui-level-bar">
@@ -56,7 +73,36 @@
       </div>
     </section>
 
-    <!-- Animated Cosmetic Shop (3,240 Procedural Items + Live Preview) -->
+    <!-- SMP Servers Section -->
+    <section id="smp-section" data-cms-section="smpSection">
+      <h2 style="margin:0 0 12px;">Official SMP Servers</h2>
+      <div id="smp-servers-mount" class="pui-econ-grid"></div>
+    </section>
+
+    <!-- Tournaments Section -->
+    <section id="tournaments-section" data-cms-section="tournamentsSection">
+      <h2 style="margin:0 0 12px;">Tournaments</h2>
+      <div id="tournaments-mount" class="pui-econ-grid"></div>
+    </section>
+
+    <!-- Gear Section -->
+    <section id="gear-section" data-cms-section="gearSection">
+      <h2 style="margin:0 0 12px;">Gaming Gear</h2>
+      <div id="gear-mount" class="pui-econ-grid"></div>
+    </section>
+
+    <!-- Sponsors Section -->
+    <section id="sponsors-section" data-cms-section="sponsorsSection">
+      <h2 style="margin:0 0 12px;">Sponsors & Partners</h2>
+      <div id="sponsors-mount" class="pui-econ-grid"></div>
+    </section>
+
+    <!-- Live Leaderboard Section -->
+    <section id="leaderboard-section" data-cms-section="leaderboardSection">
+      <div id="leaderboard-mount"></div>
+    </section>
+
+    <!-- Animated Cosmetic Shop -->
     <section id="shop">
       <h2 style="margin:0 0 12px;">Animated Cosmetic Shop (3,240 Items • Live Preview)</h2>
       <div id="cosmetic-shop-mount"></div>
@@ -66,8 +112,7 @@
     <section id="monetization">
       <h2 style="margin:0 0 12px;">VIP Pass, Creator Referral & Escrow Protection</h2>
       <div class="pui-econ-grid">
-        <!-- VIP Subscription -->
-        <div class="pui-card">
+        <div class="pui-card" data-cms-card="vip">
           <span class="pui-cosmetic-badge pui-rarity-legendary">Recurring VIP</span>
           <h3 style="margin:10px 0 6px;">VIP Pro Membership</h3>
           <p style="margin:0 0 14px;font-size:0.88rem;color:var(--pui-muted);">
@@ -76,7 +121,6 @@
           <button id="activate-vip-btn" class="pui-btn pui-btn-gold" style="width:100%;">Activate VIP Pass</button>
         </div>
 
-        <!-- Creator Code System -->
         <div class="pui-card">
           <span class="pui-cosmetic-badge pui-rarity-epic">Creator Partner</span>
           <h3 style="margin:10px 0 6px;">Support-a-Creator Code</h3>
@@ -90,8 +134,7 @@
           <div id="creator-code-status" style="margin-top:8px;font-size:0.8rem;color:var(--pui-accent);"></div>
         </div>
 
-        <!-- Escrow Protection Preview -->
-        <div class="pui-card">
+        <div class="pui-card" data-cms-card="escrow">
           <span class="pui-cosmetic-badge pui-rarity-rare">Escrow Guard</span>
           <h3 style="margin:10px 0 6px;">Safe Escrow Trade Calculator</h3>
           <p style="margin:0 0 10px;font-size:0.88rem;color:var(--pui-muted);">
@@ -128,9 +171,26 @@
         </div>
       </div>
     </section>
+
+    <!-- Admin CMS Control Panel -->
+    <section id="admin-cms">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <h2 style="margin:0;">Admin CMS Control Panel</h2>
+        <button class="pui-btn" onclick="window.AdminCMSBridge && window.AdminCMSBridge.syncToFirestore()">☁ Sync to Firestore</button>
+      </div>
+      <div id="admin-cms-mount"></div>
+    </section>
+
+    <!-- Admin User & Profile Management -->
+    <section id="admin-users">
+      <h2 style="margin:0 0 12px;">Player Profiles, Points, Coins & Delete Control</h2>
+      <div id="admin-users-mount"></div>
+    </section>
   </main>
 
   <script src="cosmetic_shop.js"></script>
   <script src="ui_layer_enhanced.js"></script>
+  <script src="admin_cms_bridge.js"></script>
+  <script src="admin_user_leaderboard.js"></script>
 </body>
 </html>
