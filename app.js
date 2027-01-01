@@ -1,87 +1,53 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-const app = initializeApp({
-  apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw",
-  authDomain: "tournament-37ae2.firebaseapp.com",
-  projectId: "tournament-37ae2",
-  appId: "1:330551232132:web:5ba611aa159b4f7352a4d1"
-});
+const app = initializeApp({ apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw", authDomain: "tournament-37ae2.firebaseapp.com", projectId: "tournament-37ae2", appId: "1:330551232132:web:5ba611aa159b4f7352a4d1" });
 export const auth = A.getAuth(app), db = F.getFirestore(app);
 export { A, F };
-
 export const $ = id => document.getElementById(id);
-export function el(tag, text, props = {}) {
-  const n = document.createElement(tag);
-  if (text != null) n.textContent = text;
-  return Object.assign(n, props);
-}
+export function el(tag, text, props = {}) { const n = document.createElement(tag); if (text != null) n.textContent = text; return Object.assign(n, props); }
 export const add = (parent, ...kids) => { parent.append(...kids.filter(Boolean)); return parent; };
-export const btn = (text, onclick) => el("button", text, { type: "button", onclick });
+export const btn = (text, onclick) => el("button", text, { onclick });
 export const input = (placeholder, type = "text") => el("input", null, { placeholder, type, maxLength: 300 });
-export const fail = e => {
-  const msg = "Error: " + (e?.code || e?.message || "Unexpected error");
-  if (window.PremiumUI?.toast) window.PremiumUI.toast(msg, "error", true);
-  else alert(msg);
-};
-export const login = () => {
-  const provider = new A.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  return A.signInWithPopup(auth, provider).catch(() => fail({ message: "Sign-in failed. Please try again." }));
-};
-export const link = (text, url) => {
-  const safe = window.CoreLayer?.isSafeHttpsUrl ? window.CoreLayer.isSafeHttpsUrl(url) : /^https:\/\//.test(url || "");
-  return safe ? el("a", text, { href: url, target: "_blank", rel: "noopener noreferrer" }) : null;
-};
-
+export const fail = e => alert("Error: " + (e.code || e.message));
+export const login = () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(fail);
+export const link = (text, url) => /^https:\/\//.test(url || "") ? el("a", text, { href: url, target: "_blank", rel: "noopener" }) : null;
 export function tabs(names) {
   names.forEach(([id, label], i) => {
     $(id).hidden = i > 0;
-    const b = btn(label, () => {
-      names.forEach(([x]) => $(x).hidden = x !== id);
-      [...$("nav").children].forEach(c => {
-        c.classList.toggle("on", c === b);
-        c.setAttribute("aria-selected", c === b);
-      });
-      document.querySelector("dialog.mod[open]")?.close();
-      scrollTo({ top: 0 });
-    });
-    b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", !i);
+    const b = btn(label, () => { names.forEach(([x]) => $(x).hidden = x !== id); [...$("nav").children].forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-selected", c === b); }); document.querySelector("dialog.mod[open]")?.close(); scrollTo({ top: 0 }); });
+    b.setAttribute("role", "tab"); b.setAttribute("aria-selected", !i);
     if (!i) b.className = "on";
     $("nav").append(b);
   });
-  window.PremiumUI?.attachTabPill?.($("nav"));
 }
-
 const css = el("style", `
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
-:root{--sb-bg:#05040c;--sb-surface:#120e2bcc;--sb-accent:#00f0ff;--sb-gold:#ffd23f;--sb-text:#f4f2ff;--sb-muted:#a5b4fc}
-body{margin:auto;max-width:720px;padding:16px;background:radial-gradient(circle at 10% 0,#1c1150,transparent 45%),radial-gradient(circle at 100% 30%,#003b4a,transparent 45%),var(--sb-bg);background-attachment:fixed;color:var(--sb-text);font-family:'Chakra Petch',sans-serif;line-height:1.5;font-variant-numeric:tabular-nums;overflow-x:hidden}
-header{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#140c33,#2a0f4f 60%,#062f45);border:1px solid #00f0ff66;box-shadow:0 0 24px #00f0ff33,inset 0 -3px 0 #ff2e88}
-header b{background:var(--sb-gold);color:#141033;border-radius:14px;padding:14px;font-size:1.5rem}
-header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid var(--sb-gold)}
-h1{font-size:1.4rem;margin:0;text-transform:uppercase;letter-spacing:1px}
-#nav{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;padding:10px 0;background:#05040ce6;z-index:10;scrollbar-width:none}
-#nav button{flex:0 0 auto}
-.card{background:var(--sb-surface);backdrop-filter:blur(12px);border:1px solid #ffffff1f;border-radius:16px;padding:14px;margin:14px 0;box-shadow:0 8px 30px #0008,inset 0 1px 0 #ffffff14;transition:transform .2s,border-color .2s,box-shadow .2s}
-.card:hover{transform:translateY(-2px);border-color:#00f0ff88;box-shadow:0 0 22px #00f0ff33}
+body{margin:auto;max-width:560px;padding:16px;background:radial-gradient(circle at top,#3b1d7a,#0b0820 60%) fixed;color:#f4f2ff;font-family:'Chakra Petch',sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#ff3d81,#7b2ff7 55%,#00c2ff)}
+header b{background:#ffd23f;color:#141033;border-radius:14px;padding:14px;font-size:1.5rem}
+h1{font-size:1.4rem;margin:0}
+#nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;padding:10px 0;background:#0b0820;z-index:10}
+.card{background:#1b1440;border:1px solid #4b39a8;border-radius:16px;padding:14px;margin:14px 0}
 .card img{width:100%;border-radius:10px}
-.card>img:not(.av){aspect-ratio:16/9;object-fit:cover}
-input,textarea,button,select{font:inherit;box-sizing:border-box;border-radius:10px;padding:11px;margin:4px 6px 4px 0;min-height:44px}
-input,textarea,select{width:100%;background:#0b0820;color:#fff;border:1px solid #ffffff2b}
-button{background:#2d2266;color:#fff;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ffffff1a;transition:transform .12s,filter .2s,box-shadow .2s}
-button:hover:not(:disabled){filter:brightness(1.2)}
-button:active:not(:disabled){transform:scale(.97)}
-button:disabled{opacity:.55;cursor:not-allowed}
-button.on,.go{background:linear-gradient(90deg,#ffd23f,#ff8a3d);color:#141033}
-a{color:#00e5c0;display:inline-flex;align-items:center;min-height:44px;margin-right:12px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #3a2d80;padding:8px 0}
-.row span{flex:1;min-width:180px}
+input,textarea,button{font:inherit;box-sizing:border-box;border:0;border-radius:10px;padding:11px;margin:4px 4px 4px 0}
+input,textarea{width:100%;background:#fff;color:#141033}
+button{background:#2d2266;color:#fff;font-weight:700;white-space:nowrap;cursor:pointer}
+button.on,.go{background:#ffd23f;color:#141033}
+a{color:#00e5c0;display:inline-block;margin-right:12px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid #3a2d80;padding:8px 0}
+.row span{flex:1}
 .room{white-space:pre-line;border:2px dashed #00e5c0;border-radius:10px;padding:10px}
+body{background:radial-gradient(circle at 10% 0,#2a1b6b,transparent 55%),radial-gradient(circle at 100% 35%,#064e63,transparent 50%),#07061a;background-attachment:fixed;line-height:1.5}
+header{box-shadow:0 8px 30px #7b2ff766}
+header img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #ffd23f}
+.card{background:linear-gradient(160deg,#1d1748,#110d2c);box-shadow:0 8px 24px #0006}
+.go,button.on{background:linear-gradient(90deg,#ffd23f,#ff8a3d)}
+#nav button{flex:1}
 img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #00e5c0}
-.tag{background:#00e5c0;color:#062b25;border-radius:20px;padding:2px 10px;font-size:.8rem;font-weight:700}
+.tag{background:#00e5c0;color:#062b25;border-radius:20px;padding:0 10px;font-size:.8rem;font-weight:700}
+select{font:inherit;padding:10px;border-radius:10px}
+.card{transition:transform .2s,box-shadow .2s}.card:hover{transform:translateY(-3px);box-shadow:0 0 20px #7b4dff99}
 .gold,.rainbow{background:linear-gradient(90deg,#b8860b,#fff3a0,#ffd700,#b8860b);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:fx 3s linear infinite}
 .rainbow{background-image:linear-gradient(90deg,red,orange,yellow,lime,cyan,violet,red)}
 @keyframes fx{to{background-position:200%}}
@@ -91,45 +57,48 @@ img.av,.card img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;bo
 .fx-2{color:#ff3d81;text-shadow:0 0 10px #ff3d81}
 .fx-3{color:#ffd23f;text-shadow:0 0 10px #ffd23f}
 .fx-4{color:#a855f7;text-shadow:0 0 10px #a855f7}
-.frame-1,.card img.av.frame-1{border-color:#00f3ff;box-shadow:0 0 12px #00f3ff}
-.frame-2,.card img.av.frame-2{border-color:#ff3d81;box-shadow:0 0 12px #ff3d81}
-.frame-3,.card img.av.frame-3{border-color:#ffd23f;box-shadow:0 0 12px #ffd23f}
-.frame-4,.card img.av.frame-4{border-color:#22c55e;box-shadow:0 0 12px #22c55e}
+.frame-1{border-color:#00f3ff;box-shadow:0 0 12px #00f3ff}
+.frame-2{border-color:#ff3d81;box-shadow:0 0 12px #ff3d81}
+.frame-3{border-color:#ffd23f;box-shadow:0 0 12px #ffd23f}
+.frame-4{border-color:#22c55e;box-shadow:0 0 12px #22c55e}
 .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .cat-btn{padding:14px 10px;text-align:center;border:1px solid #4b39a8;background:#1b1440;border-radius:14px}
-.cat-btn.active{border-color:#00f0ff;background:linear-gradient(135deg,#3b1d7a,#1b1440);box-shadow:0 0 16px #00f0ff55}
+.cat-btn.active{border-color:#ffd23f;background:linear-gradient(135deg,#3b1d7a,#1b1440);box-shadow:0 0 14px #ffd23f55}
 .voucher-box{border:1px dashed #00e5c0;border-radius:12px;padding:10px;margin:8px 0;background:#0d0924}
+body{max-width:720px;background:radial-gradient(circle at 10% 0,#1c1150,transparent 45%),radial-gradient(circle at 100% 30%,#003b4a,transparent 45%),#05040c;background-attachment:fixed;font-variant-numeric:tabular-nums}
+header{background:linear-gradient(135deg,#140c33,#2a0f4f 60%,#062f45);border:1px solid #00f0ff66;box-shadow:0 0 24px #00f0ff33,inset 0 -3px 0 #ff2e88}
+h1{text-transform:uppercase;letter-spacing:1px}
+.card{background:#120e2bcc;backdrop-filter:blur(12px);border:1px solid #ffffff1f;box-shadow:0 8px 30px #0008,inset 0 1px 0 #ffffff14}
+.card:hover{transform:translateY(-2px);border-color:#00f0ff88;box-shadow:0 0 22px #00f0ff33}
+#nav{background:#05040ce6;scrollbar-width:none}#nav button{flex:0 0 auto}
+button{min-height:42px;border:1px solid #ffffff1a;transition:transform .12s,filter .2s,box-shadow .2s}
+button:hover{filter:brightness(1.2)}button:active{transform:scale(.96)}
 :focus-visible{outline:2px solid #00f0ff;outline-offset:2px}
+input,textarea,select{background:#0b0820;color:#fff;border:1px solid #ffffff2b}
+.cat-btn.active{border-color:#00f0ff;box-shadow:0 0 16px #00f0ff55}
 .spotlight{border-color:#22c55e;background:linear-gradient(135deg,#0b3b2a,#120e2b);box-shadow:0 0 28px #22c55e44}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.grid .card{margin:0}
+.card>img:not(.av){aspect-ratio:16/9;object-fit:cover}
 .ph{aspect-ratio:16/9;display:grid;place-items:center;font-size:2.5rem;border-radius:10px;background:linear-gradient(135deg,#2a1b6b,#064e63)}
 #ads{aspect-ratio:3/1}.ad-empty{flex:0 0 100%;display:grid;place-items:center;border:1px dashed #ffffff33;border-radius:16px;box-sizing:border-box}
 #mail-bar.unread{border-color:#ffd23f;box-shadow:0 0 18px #ffd23f66}
-#mailbox{position:fixed;top:0;bottom:0;right:0;width:min(90vw,380px);margin:0;overflow:auto;z-index:50;background:#0d0a22f7;transform:translateX(105%);visibility:hidden;transition:transform .25s}
+#mailbox{position:fixed;top:0;bottom:0;right:0;width:min(90vw,380px);margin:0;overflow:auto;z-index:50;background:#0d0a22f7;transform:translateX(105%);visibility:hidden;transition:.25s}
 #mailbox.open{transform:none;visibility:visible}
 .preview{position:sticky;top:62px;z-index:5;display:flex;gap:12px;align-items:center;padding:8px;border-radius:12px;background:#0b0820f2}
+.card img.av.neon,.card img.av.frame-1{border-color:#00f3ff}.card img.av.fire,.card img.av.frame-2{border-color:#ff3d81}.card img.av.frame-3{border-color:#ffd23f}.card img.av.frame-4{border-color:#22c55e}
 .mod-cat-badge{display:inline-block;background:#00e5c022;color:#00e5c0;border:1px solid #00e5c055;border-radius:20px;padding:2px 10px;font-size:.78rem;font-weight:700;margin-bottom:6px}
-.btn-download{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:8px 14px;border-radius:10px;background:linear-gradient(90deg,#ffd23f,#ff8a3d);color:#141033;font-weight:700;text-decoration:none}
-.empty-state{text-align:center;padding:24px 16px;border:1px dashed #ffffff33;border-radius:14px;color:var(--sb-muted)}
+.btn-download{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:10px;background:linear-gradient(90deg,#ffd23f,#ff8a3d);color:#141033;font-weight:700;text-decoration:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `);
 document.head.append(css);
-
-export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av " + (u.frame || ""), alt: "", loading: "lazy" }) : el("span", "👤");
+export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av " + (u.frame || ""), alt: "" }) : el("span", "👤");
 export const badge = text => text ? el("span", text, { className: "tag" }) : null;
-
 export async function shrink(file, max) {
-  if (window.CoreLayer?.validateImageFile) {
-    const check = await window.CoreLayer.validateImageFile(file);
-    if (!check.ok) throw new Error(check.error);
-  }
   const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
-  const c = el("canvas", null, { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  const c = el("canvas", null, { width: img.width * k, height: img.height * k });
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  const webp = c.toDataURL("image/webp", 0.78);
-  return webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/jpeg", 0.72);
+  return c.toDataURL("image/jpeg", 0.7);
 }
-
 export function buildCosmeticsCatalog(total = 3050) {
   const styles = ["gold", "rainbow", "fx-1", "fx-2", "fx-3", "fx-4"];
   const frames = ["neon", "fire", "frame-1", "frame-2", "frame-3", "frame-4"];
@@ -148,6 +117,7 @@ export function buildCosmeticsCatalog(total = 3050) {
 }
 
 export const DEFAULT_MODS = [
+  // MCPE & Minecraft Mods (25 Items)
   { id: "mod-01", name: "OptiFine HD", game: "Minecraft", category: "Mods", subcategory: "Performance", version: "1.21", status: "Active", featured: true, downloadUrl: "https://optifine.net/downloads", developer: "sp614x" },
   { id: "mod-02", name: "Sodium", game: "Minecraft", category: "Mods", subcategory: "Performance", version: "1.21", status: "Active", featured: true, downloadUrl: "https://modrinth.com/mod/sodium", developer: "JellySquid" },
   { id: "mod-03", name: "Iris Shaders", game: "Minecraft", category: "Mods", subcategory: "Graphics", version: "1.21", status: "Active", featured: true, downloadUrl: "https://modrinth.com/mod/iris", developer: "Coderbot" },
@@ -173,6 +143,8 @@ export const DEFAULT_MODS = [
   { id: "mod-23", name: "Alex's Mobs", game: "Minecraft", category: "Mods", subcategory: "Mobs", version: "1.20.1", status: "Active", featured: false, downloadUrl: "https://www.curseforge.com/minecraft/mc-mods/alexs-mobs", developer: "AlexThe666" },
   { id: "mod-24", name: "Create: Above and Beyond", game: "Minecraft", category: "Mods", subcategory: "Tech", version: "1.18.2", status: "Active", featured: false, downloadUrl: "https://www.modrinth.com/modpack/create-above-and-beyond", developer: "Simibubi" },
   { id: "mod-25", name: "JEHG (Just Enough HarvestCraft)", game: "Minecraft", category: "Mods", subcategory: "Utility", version: "1.20.1", status: "Active", featured: false, downloadUrl: "https://www.curseforge.com/minecraft/mc-mods/jehg", developer: "ModDev" },
+
+  // Shaders (20 Items)
   { id: "shader-01", name: "BSL Shaders", game: "Minecraft", category: "Shaders", subcategory: "Realistic", version: "v8.2", status: "Active", featured: true, downloadUrl: "https://bitslablab.com/", developer: "Capttatsu" },
   { id: "shader-02", name: "Complementary Reimagined", game: "Minecraft", category: "Shaders", subcategory: "Realistic", version: "r5.2", status: "Active", featured: true, downloadUrl: "https://www.complementary.dev/reimagined/", developer: "EminGT" },
   { id: "shader-03", name: "Sildur's Vibrant Shaders", game: "Minecraft", category: "Shaders", subcategory: "Vibrant", version: "v1.50", status: "Active", featured: false, downloadUrl: "https://sildurs-shaders.github.io/downloads/", developer: "Sildur" },
@@ -193,6 +165,8 @@ export const DEFAULT_MODS = [
   { id: "shader-18", name: "KUDA Shaders", game: "Minecraft", category: "Shaders", subcategory: "Vibrant", version: "v6.5.56", status: "Active", featured: false, downloadUrl: "https://dedelner.net/kuda-shaders/", developer: "DeDelner" },
   { id: "shader-19", name: "Naelego's Cel Shaders", game: "Minecraft", category: "Shaders", subcategory: "Stylized", version: "1.0", status: "Active", featured: false, downloadUrl: "https://www.curseforge.com/minecraft/customization/naelegos-cel-shaders", developer: "Naelego" },
   { id: "shader-20", name: "Ebin Shaders", game: "Minecraft", category: "Shaders", subcategory: "Vibrant", version: "1.2", status: "Active", featured: false, downloadUrl: "https://modrinth.com/shader/ebin", developer: "Cr0a5t" },
+
+  // Skin Packs (15 Items)
   { id: "skin-01", name: "Technoblade Memorial Pack", game: "Minecraft", category: "Skins", subcategory: "PvP", version: "v1", status: "Active", featured: true, downloadUrl: "https://www.minecraftskins.com/", developer: "Community" },
   { id: "skin-02", name: "Dream SMP Members", game: "Minecraft", category: "Skins", subcategory: "Roleplay", version: "v5", status: "Active", featured: false, downloadUrl: "https://www.minecraftskins.com/", developer: "SkinMasters" },
   { id: "skin-03", name: "Anime Heroes Pack", game: "Minecraft", category: "Skins", subcategory: "Anime", version: "v3", status: "Active", featured: false, downloadUrl: "https://www.minecraftskins.com/", developer: "OtakuSkins" },
@@ -208,6 +182,8 @@ export const DEFAULT_MODS = [
   { id: "skin-13", name: "Streamer Legacy Pack", game: "Minecraft", category: "Skins", subcategory: "Roleplay", version: "v2", status: "Active", featured: false, downloadUrl: "https://www.minecraftskins.com/", developer: "FanArt" },
   { id: "skin-14", name: "Pro PvP Capes Pack", game: "Minecraft", category: "Skins", subcategory: "PvP", version: "v5", status: "Active", featured: false, downloadUrl: "https://www.minecraftskins.com/", developer: "PvP_God" },
   { id: "skin-15", name: "Gods of Olympus", game: "Minecraft", category: "Skins", subcategory: "Fantasy", version: "v1", status: "Active", featured: false, downloadUrl: "https://www.minecraftskins.com/", developer: "Mythos" },
+
+  // Texture Packs (15 Items)
   { id: "tex-01", name: "Bare Bones Texture Pack", game: "Minecraft", category: "Texture Packs", subcategory: "Clean", version: "v1.20", status: "Active", featured: true, downloadUrl: "https://www.curseforge.com/minecraft/texture-packs/bare-bones", developer: "RobotPantaloons" },
   { id: "tex-02", name: "Faithful 32x", game: "Minecraft", category: "Texture Packs", subcategory: "Default+", version: "1.21", status: "Active", featured: true, downloadUrl: "https://faithful.team/", developer: "Faithful Team" },
   { id: "tex-03", name: "John Smith Legacy", game: "Minecraft", category: "Texture Packs", subcategory: "Medieval", version: "1.20", status: "Active", featured: false, downloadUrl: "https://www.johnsmithlegacy.co.uk/", developer: "JohnSmith Team" },
@@ -223,6 +199,8 @@ export const DEFAULT_MODS = [
   { id: "tex-13", name: "Dokucraft Light", game: "Minecraft", category: "Texture Packs", subcategory: "RPG", version: "1.20", status: "Active", featured: false, downloadUrl: "https://dokucraft.co.uk/", developer: "Dokucraft Team" },
   { id: "tex-14", name: "SenseCraft", game: "Minecraft", category: "Texture Packs", subcategory: "Clean", version: "1.20", status: "Active", featured: false, downloadUrl: "https://www.curseforge.com/minecraft/texture-packs/sensecraft", developer: "Sense" },
   { id: "tex-15", name: "FurfSky Reborn", game: "Minecraft", category: "Texture Packs", subcategory: "Hypixel", version: "1.8.9", status: "Active", featured: false, downloadUrl: "https://furfsky.net/", developer: "FurfSky Team" },
+
+  // Clients (10 Items)
   { id: "client-01", name: "Lunar Client", game: "Minecraft", category: "Clients", subcategory: "PvP", version: "v3.1.2", status: "Active", featured: true, downloadUrl: "https://lunarclient.com/", developer: "Moonsworth" },
   { id: "client-02", name: "Badlion Client", game: "Minecraft", category: "Clients", subcategory: "PvP", version: "v3.17", status: "Active", featured: true, downloadUrl: "https://client.badlion.net/", developer: "Badlion" },
   { id: "client-03", name: "Fabric Loader", game: "Minecraft", category: "Clients", subcategory: "Modding", version: "0.16.0", status: "Active", featured: true, downloadUrl: "https://fabricmc.net/", developer: "Fabric Team" },
@@ -233,6 +211,8 @@ export const DEFAULT_MODS = [
   { id: "client-08", name: "Labymod 4", game: "Minecraft", category: "Clients", subcategory: "All-in-one", version: "4.2.0", status: "Active", featured: false, downloadUrl: "https://labymod.net/", developer: "LabyMedia" },
   { id: "client-09", name: "Salwyrr Client", game: "Minecraft", category: "Clients", subcategory: "PvP", version: "v1.0", status: "Active", featured: false, downloadUrl: "https://salwyrr.com/", developer: "Salwyrr" },
   { id: "client-10", name: "Quilt Loader", game: "Minecraft", category: "Clients", subcategory: "Modding", version: "0.23.0", status: "Active", featured: false, downloadUrl: "https://quiltmc.org/", developer: "Quilt Team" },
+
+  // MC Worlds (15 Items)
   { id: "world-01", name: "Survival Mega Base", game: "Minecraft", category: "Worlds", subcategory: "Survival", version: "1.20", status: "Active", featured: true, downloadUrl: "https://www.mediafire.com/", developer: "BuilderPro" },
   { id: "world-02", name: "Skyblock Ultimate", game: "Minecraft", category: "Worlds", subcategory: "Skyblock", version: "1.21", status: "Active", featured: true, downloadUrl: "https://www.curseforge.com/minecraft/worlds/skyblock", developer: "NoobCrew" },
   { id: "world-03", name: "Modern City Map", game: "Minecraft", category: "Worlds", subcategory: "City", version: "1.20", status: "Active", featured: false, downloadUrl: "https://www.planetminecraft.com/", developer: "CityBuilder" },

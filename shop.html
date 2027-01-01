@@ -3,11 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';" />
   <title>Cosmic Item Shop (3000+) — SPYBOY HUB</title>
-  <link rel="stylesheet" href="style.css" />
-  <script src="core_security_reliability.js"></script>
-  <script src="ui_layer.js"></script>
+  <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
   <div id="nav-mount"></div>
@@ -17,6 +14,7 @@
       <span class="badge badge-purple">Steam Points Model</span>
     </div>
 
+    <!-- Live Nameplate Preview Box -->
     <div class="card" style="margin-bottom:16px;border-color:var(--purple);">
       <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div>
@@ -24,16 +22,17 @@
           <div style="font-size:1.35rem;margin-top:4px;" id="preview-name" class="fx-glow">Spyboy</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" onclick="setPreview('fx-glow')" class="btn btn-outline btn-sm">Test Glowing</button>
-          <button type="button" onclick="setPreview('fx-rainbow')" class="btn btn-outline btn-sm">Test Rainbow</button>
-          <button type="button" onclick="setPreview('fx-gold')" class="btn btn-outline btn-sm">Test Royal Gold</button>
+          <button onclick="setPreview('fx-glow')" class="btn btn-outline btn-sm">Test Glowing</button>
+          <button onclick="setPreview('fx-rainbow')" class="btn btn-outline btn-sm">Test Rainbow</button>
+          <button onclick="setPreview('fx-gold')" class="btn btn-outline btn-sm">Test Royal Gold</button>
         </div>
       </div>
     </div>
 
+    <!-- Search & Category Filter -->
     <div class="grid-2" style="margin-bottom:12px;">
-      <input type="text" id="shop-search" placeholder="Search 3,000+ items (e.g. Rainbow, Dragon, Cosmic, Frame)..." />
-      <select id="shop-cat" aria-label="Filter items by category">
+      <input type="text" id="shop-search" placeholder="Search 3,000+ items (e.g. Rainbow, Dragon, Cosmic, Frame)..." oninput="renderShop()" />
+      <select id="shop-cat" onchange="renderShop()">
         <option value="ALL">All Categories (3,003 Items)</option>
         <option value="Name Effect">Glowing & Rainbow Name Effects</option>
         <option value="Nameplate">Cosmic Nameplates</option>
@@ -47,157 +46,66 @@
     <div id="shop-grid" class="grid-3"></div>
   </div>
 
+  <script src="assets/app.js"></script>
   <script>
-    const ALLOWED_CSS = new Set([
-      "fx-glow", "fx-rainbow", "fx-gold", "gold", "rainbow",
-      "fx-1", "fx-2", "fx-3", "fx-4", "neon", "fire",
-      "frame-1", "frame-2", "frame-3", "frame-4"
-    ]);
-    const limiter = new window.CoreLayer.RateLimiter();
-    function safeCss(cls) { return ALLOWED_CSS.has(cls) ? cls : "fx-glow"; }
-
-    function getHubState() {
-      try {
-        const raw = localStorage.getItem("spyboy_hub_state_v1");
-        if (raw) return JSON.parse(raw);
-      } catch {}
-      return { user: { username: "Spyboy", deposit: 500, effect: "fx-glow", inventory: [] } };
-    }
-    function saveHubState(state) {
-      try { localStorage.setItem("spyboy_hub_state_v1", JSON.stringify(state)); } catch {}
-    }
-
-    function getCosmicCatalog() {
-      if (Array.isArray(window.__COSMIC_CATALOG__)) return window.__COSMIC_CATALOG__;
-      const types = ["Name Effect", "Nameplate", "Avatar Frame", "Profile Badge", "Kill Banner", "Chat Aura"];
-      const cssPool = ["fx-glow", "fx-rainbow", "fx-gold", "fx-1", "fx-2", "fx-3", "fx-4", "neon", "fire"];
-      const items = [];
-      for (let i = 1; i <= 3003; i++) {
-        const type = types[i % types.length];
-        const css = cssPool[i % cssPool.length];
-        items.push({ id: "cosmic-" + i, name: `${type} #${i}`, type, css, price: 25 + (i % 175) });
-      }
-      window.__COSMIC_CATALOG__ = items;
-      return items;
-    }
-
-    function renderNavbar(active) {
-      const mount = document.getElementById("nav-mount");
-      if (!mount) return;
-      mount.replaceChildren();
-      const nav = document.createElement("div");
-      nav.className = "nav-links";
-      [
-        ["tournament.html", "Arena Hub", "arena"],
-        ["tournaments.html", "Tournaments", "tournaments"],
-        ["shop.html", "Cosmic Shop", "shop"],
-        ["marketplace.html", "Escrow Market", "marketplace"],
-        ["mods.html", "Mods", "mods"],
-        ["community.html", "Community", "community"],
-        ["vault.html", "VIP Vault", "vault"],
-        ["profile.html", "Profile", "profile"]
-      ].forEach(([href, label, key]) => {
-        const a = document.createElement("a");
-        a.href = href;
-        a.textContent = label;
-        a.className = "nav-pill" + (active === key ? " active" : "");
-        nav.appendChild(a);
-      });
-      mount.appendChild(nav);
-    }
-
-    renderNavbar("shop");
+    renderNavbar('shop');
     const state = getHubState();
     const catalog = getCosmicCatalog();
-    const previewEl = document.getElementById("preview-name");
-    if (state.user) {
-      previewEl.textContent = state.user.username || "Spyboy";
-      previewEl.className = safeCss(state.user.effect);
-    }
-    function setPreview(cls) { previewEl.className = safeCss(cls); }
 
-    let searchTimer = null;
-    document.getElementById("shop-search").addEventListener("input", () => {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(renderShop, 200);
-    });
-    document.getElementById("shop-cat").addEventListener("change", renderShop);
+    if (state.user) {
+      document.getElementById('preview-name').textContent = state.user.username;
+      document.getElementById('preview-name').className = state.user.effect || 'fx-glow';
+    }
+
+    function setPreview(cls) {
+      document.getElementById('preview-name').className = cls;
+    }
 
     function renderShop() {
-      const q = document.getElementById("shop-search").value.trim().toLowerCase();
-      const cat = document.getElementById("shop-cat").value;
+      const q = document.getElementById('shop-search').value.toLowerCase();
+      const cat = document.getElementById('shop-cat').value;
       const filtered = catalog.filter(item => {
-        const matchCat = cat === "ALL" || item.type === cat;
-        const matchQ = !q || item.name.toLowerCase().includes(q) || item.type.toLowerCase().includes(q);
+        const matchCat = cat === 'ALL' || item.type === cat;
+        const matchQ = item.name.toLowerCase().includes(q) || item.type.toLowerCase().includes(q);
         return matchCat && matchQ;
       });
-      const grid = document.getElementById("shop-grid");
-      grid.replaceChildren();
+
+      // Render top 60 matching items cleanly for mobile speed while keeping all 3,003 searchable
       const slice = filtered.slice(0, 60);
-      if (!slice.length) {
-        const empty = document.createElement("div");
-        empty.className = "empty-state";
-        empty.textContent = "No matching cosmetics found.";
-        grid.appendChild(empty);
-        return;
-      }
-      const inventory = Array.isArray(state.user?.inventory) ? state.user.inventory : [];
-      const frag = document.createDocumentFragment();
-      slice.forEach(item => {
-        const owned = inventory.includes(item.id);
-        const card = document.createElement("div");
-        card.className = "card";
-        const body = document.createElement("div");
-        body.className = "card-body";
-        const badge = document.createElement("span");
-        badge.className = "badge badge-blue";
-        badge.textContent = item.type;
-        const preview = document.createElement("div");
-        preview.style.cssText = "margin:10px 0;font-size:1.05rem;";
-        preview.className = safeCss(item.css);
-        preview.textContent = `${state.user?.username || "Spyboy"} — ${item.name}`;
-        const foot = document.createElement("div");
-        foot.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap;";
-        const priceEl = document.createElement("span");
-        priceEl.style.cssText = "font-weight:700;color:var(--accent);";
-        priceEl.textContent = window.PremiumUI?.Format ? window.PremiumUI.Format.currency(item.price, "INR") : "₹" + item.price;
-        const actions = document.createElement("div");
-        actions.style.cssText = "display:flex;gap:6px;";
-        const prevBtn = document.createElement("button");
-        prevBtn.type = "button";
-        prevBtn.className = "btn btn-outline btn-sm";
-        prevBtn.textContent = "Preview";
-        prevBtn.onclick = () => setPreview(item.css);
-        const buyBtn = document.createElement("button");
-        buyBtn.type = "button";
-        buyBtn.className = `btn ${owned ? "btn-success" : "btn-primary"} btn-sm`;
-        buyBtn.textContent = owned ? "Equip" : "Buy";
-        buyBtn.onclick = () => buyItem(item.id, item.css, item.price);
-        actions.append(prevBtn, buyBtn);
-        foot.append(priceEl, actions);
-        body.append(badge, preview, foot);
-        card.appendChild(body);
-        frag.appendChild(card);
-      });
-      grid.appendChild(frag);
+      document.getElementById('shop-grid').innerHTML = slice.map(item => {
+        const owned = state.user && state.user.inventory.includes(item.id);
+        return `
+          <div class="card">
+            <div class="card-body">
+              <span class="badge badge-blue">${item.type}</span>
+              <div style="margin:10px 0;font-size:1.05rem;" class="${item.css}">
+                ${state.user ? state.user.username : 'Spyboy'} — ${item.name}
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+                <span style="font-weight:700;color:var(--accent);">₹${item.price}</span>
+                <div style="display:flex;gap:6px;">
+                  <button onclick="setPreview('${item.css}')" class="btn btn-outline btn-sm">Preview</button>
+                  <button onclick="buyItem('${item.id}', '${item.css}', ${item.price})" class="btn ${owned?'btn-success':'btn-primary'} btn-sm">
+                    ${owned ? 'Equip' : 'Buy'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function buyItem(id, css, price) {
-      const gate = limiter.allow("shop-buy", 6, 5000);
-      if (!gate.ok) return window.PremiumUI?.toast?.(`Slow down — try again in ${gate.retryAfterSec}s.`, "error");
-      if (!state.user) return window.PremiumUI?.toast?.("Please Sign In first!", "error");
-      state.user.inventory = Array.isArray(state.user.inventory) ? state.user.inventory : [];
-      const safePrice = Math.max(0, Number(price) || 0);
+      if (!state.user) return alert("Please Sign In first!");
       if (!state.user.inventory.includes(id)) {
-        const deposit = Number(state.user.deposit || 0);
-        if (deposit < safePrice) return window.PremiumUI?.toast?.("Insufficient Deposit Balance!", "error");
-        state.user.deposit = Math.round((deposit - safePrice) * 100) / 100;
+        if (state.user.deposit < price) return alert("Insufficient Deposit Balance!");
+        state.user.deposit -= price;
         state.user.inventory.push(id);
       }
-      state.user.effect = safeCss(css);
+      state.user.effect = css;
       saveHubState(state);
-      previewEl.className = state.user.effect;
-      window.PremiumUI?.toast?.("Item unlocked & equipped on your profile!", "success");
+      alert("Item unlocked & equipped on your profile!");
       renderShop();
     }
 

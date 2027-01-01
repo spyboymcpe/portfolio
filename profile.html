@@ -3,107 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';" />
   <title>Social Player Profile — SPYBOY HUB</title>
-  <link rel="stylesheet" href="style.css" />
-  <script src="core_security_reliability.js"></script>
-  <script src="ui_layer.js"></script>
-  <script src="hub_shared.js"></script>
+  <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
   <div id="nav-mount"></div>
   <div class="container" id="profile-mount"></div>
 
+  <script src="assets/app.js"></script>
   <script>
     renderNavbar('profile');
     const state = getHubState();
     const mount = document.getElementById('profile-mount');
-    const ALLOWED_FX = new Set(['fx-glow', 'fx-rainbow', 'fx-gold', 'gold', 'rainbow', 'fx-1', 'fx-2', 'fx-3', 'fx-4']);
-    mount.replaceChildren();
 
     if (!state.user) {
-      const card = document.createElement('div');
-      card.className = 'card';
-      const body = document.createElement('div');
-      body.className = 'card-body';
-      const h3 = document.createElement('h3');
-      h3.textContent = 'Not Signed In';
-      const p = document.createElement('p');
-      p.style.cssText = 'margin:8px 0;color:var(--text-muted);';
-      p.textContent = 'Please sign in on the Arena Hub page to view and customize your Social Profile.';
-      const a = document.createElement('a');
-      a.href = 'tournament.html';
-      a.className = 'btn btn-primary';
-      a.textContent = 'Go to Arena Hub';
-      body.append(h3, p, a);
-      card.appendChild(body);
-      mount.appendChild(card);
+      mount.innerHTML = `<div class="card"><div class="card-body"><h3>Not Signed In</h3><p style="margin:8px 0;color:var(--text-muted);">Please sign in on the Hub page to view and customize your Social Profile.</p><a href="index.html#login" class="btn btn-primary">Go to Login</a></div></div>`;
     } else {
       const u = state.user;
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.style.marginBottom = '16px';
+      mount.innerHTML = `
+        <div class="card" style="margin-bottom:16px;">
+          <div style="height:110px;background:linear-gradient(90deg,#1d4ed8,#7c3aed);"></div>
+          <div class="card-body" style="margin-top:-36px;">
+            <div style="width:72px;height:72px;border-radius:50%;background:#0f172a;border:3px solid #3b82f6;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800;">
+              ${u.username[0].toUpperCase()}
+            </div>
+            <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h2 class="${u.effect || 'fx-glow'}">${u.username}</h2>
+                <div style="font-size:0.82rem;color:var(--text-muted);">${u.email} • Guild: ${u.guild}</div>
+              </div>
+              <span class="badge badge-purple">XP: ${u.xp} • ${u.inventory.length} Cosmic Items</span>
+            </div>
+            <p style="margin:12px 0;font-size:0.9rem;">${u.bio}</p>
 
-      const banner = document.createElement('div');
-      banner.style.cssText = 'height:110px;background:linear-gradient(90deg,#1d4ed8,#7c3aed);';
+            <div class="section-title"><span>✏️ Edit Profile Bio</span></div>
+            <textarea id="bio-input" rows="2">${u.bio}</textarea>
+            <button onclick="saveBio()" class="btn btn-primary btn-sm">Update Profile</button>
+          </div>
+        </div>
+      `;
+    }
 
-      const body = document.createElement('div');
-      body.className = 'card-body';
-      body.style.marginTop = '-36px';
-
-      const avatar = document.createElement('div');
-      avatar.style.cssText = 'width:72px;height:72px;border-radius:50%;background:#0f172a;border:3px solid #3b82f6;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800;';
-      avatar.textContent = (u.username || 'S')[0].toUpperCase();
-
-      const headerRow = document.createElement('div');
-      headerRow.style.cssText = 'margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
-
-      const info = document.createElement('div');
-      const nameEl = document.createElement('h2');
-      nameEl.className = ALLOWED_FX.has(u.effect) ? u.effect : 'fx-glow';
-      nameEl.textContent = u.username || 'Spyboy';
-
-      const sub = document.createElement('div');
-      sub.style.cssText = 'font-size:0.82rem;color:var(--text-muted);';
-      sub.textContent = `${u.email || ''} • Guild: ${u.guild || 'None'}`;
-      info.append(nameEl, sub);
-
-      const xpBadge = document.createElement('span');
-      xpBadge.className = 'badge badge-purple';
-      const invCount = Array.isArray(u.inventory) ? u.inventory.length : 0;
-      xpBadge.textContent = `XP: ${u.xp || 0} • ${invCount} Cosmic Items`;
-      headerRow.append(info, xpBadge);
-
-      const bioDisplay = document.createElement('p');
-      bioDisplay.style.cssText = 'margin:12px 0;font-size:0.9rem;';
-      bioDisplay.textContent = u.bio || '';
-
-      const editTitle = document.createElement('div');
-      editTitle.className = 'section-title';
-      const editSpan = document.createElement('span');
-      editSpan.textContent = '✏️ Edit Profile Bio';
-      editTitle.appendChild(editSpan);
-
-      const bioInput = document.createElement('textarea');
-      bioInput.id = 'bio-input';
-      bioInput.rows = 2;
-      bioInput.maxLength = 240;
-      bioInput.value = u.bio || '';
-
-      const saveBtn = document.createElement('button');
-      saveBtn.type = 'button';
-      saveBtn.className = 'btn btn-primary btn-sm';
-      saveBtn.textContent = 'Update Profile';
-      saveBtn.onclick = () => {
-        state.user.bio = bioInput.value.trim();
-        saveHubState(state);
-        bioDisplay.textContent = state.user.bio;
-        window.PremiumUI?.toast?.('Social Profile Updated!', 'success');
-      };
-
-      body.append(avatar, headerRow, bioDisplay, editTitle, bioInput, saveBtn);
-      card.append(banner, body);
-      mount.appendChild(card);
+    function saveBio() {
+      state.user.bio = document.getElementById('bio-input').value;
+      saveHubState(state);
+      alert("Social Profile Updated!");
+      location.reload();
     }
   </script>
 </body>

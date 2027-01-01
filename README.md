@@ -1,13 +1,15 @@
-# SPYBOY Gaming Hub — Complete Updated Deployment Package
+# Combined Master Update Package (Security + Reliability + Premium UI)
+
+Upload this folder directly to your GitHub repository. Everything is combined so a single upload deploys all updates together.
 
 ## Included Files
-1. `index.html` — Complete UI integrating Profile Live Preview, 3,240-item Animated Cosmetic Shop, VIP Membership, Creator Referral Codes, Escrow Calculator, and Boosted Marketplace.
-2. `styles_gaming.css` — GPU-accelerated sidebar transitions, custom thin gaming scrollbar, neon nameplates, animated banners, frames, avatars, and bracket glow effects.
-3. `cosmetic_shop.js` — Client-side procedural engine generating 3,240 animated cosmetics (Frames, Banners, Names, Avatars, Badges, Bracket animations) with zero server load and live profile compositing.
-4. `ui_layer_enhanced.js` — Sidebar navigation, smooth XP bar animation, creator code binding, listing boost toggle, VIP status, and escrow fee calculator.
-5. `firestore.rules` — Production-ready Firestore Security Rules covering Users, Sessions, Escrow Orders, Marketplace Listings/Boosts, Creator Codes, Tournament Entries/Predictions, Cosmetics Inventory, VIP Subscriptions, MFA Admin Gateway, and Immutable Audit Logs.
+1. `app_master_bundle.js` — Single combined file containing **Security**, **Reliability**, and all **10 Premium UI** modules (`CoreLayer` + `PremiumUI`). Include `<script src="app_master_bundle.js"></script>` in your `index.html`.
+2. `core_security_reliability.js` — Standalone Security & Reliability module (SSRF check, generic login errors, retry/timeout fetch, SHA-256 audit log builder, device session info, multi-region locale).
+3. `ui_layer.js` — Standalone Premium UI module (Ctrl+K Command Palette, Onboarding Tour, Hide Advanced Options, Autosave/Restore Drafts, Multi-step Forms, Search Filters, Deep Links, Tooltips, Bulk Actions, Country Date/Currency Formatting).
+4. `README.md` — Integration guide.
 
-## Deploy Firestore Rules
-```bash
-firebase deploy --only firestore:rules
+## Quick HTML Integration
+Add this single line before `</body>` in your `index.html`:
+```html
+<script src="./app_master_bundle.js"></script>
 ```

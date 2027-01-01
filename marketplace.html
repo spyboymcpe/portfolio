@@ -3,12 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';" />
   <title>Escrow Market & Split Wallet — SPYBOY HUB</title>
-  <link rel="stylesheet" href="style.css" />
-  <script src="core_security_reliability.js"></script>
-  <script src="ui_layer.js"></script>
-  <script src="hub_shared.js"></script>
+  <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
   <div id="nav-mount"></div>
@@ -24,8 +20,8 @@
           <div style="color:var(--text-muted);font-size:0.82rem;">DEPOSIT BALANCE (Entry & Shop)</div>
           <h2 style="margin:6px 0 12px;color:#60a5fa;" id="dep-bal">₹0</h2>
           <div style="display:flex;gap:8px;">
-            <input type="number" id="dep-input" min="1" max="50000" placeholder="Amount (₹)" style="margin:0;" />
-            <button type="button" id="add-dep-btn" class="btn btn-success">Add Funds</button>
+            <input type="number" id="dep-input" placeholder="Amount (₹)" style="margin:0;" />
+            <button onclick="addDeposit()" class="btn btn-success">Add Funds</button>
           </div>
         </div>
       </div>
@@ -34,8 +30,8 @@
           <div style="color:var(--text-muted);font-size:0.82rem;">WINNING BALANCE (Withdrawable)</div>
           <h2 style="margin:6px 0 12px;color:#34d399;" id="win-bal">₹0</h2>
           <div style="display:flex;gap:8px;">
-            <input type="number" id="win-input" min="20" placeholder="Withdraw (₹)" style="margin:0;" />
-            <button type="button" id="withdraw-btn" class="btn btn-primary">Withdraw</button>
+            <input type="number" id="win-input" placeholder="Withdraw (₹)" style="margin:0;" />
+            <button onclick="reqWithdraw()" class="btn btn-primary">Withdraw</button>
           </div>
         </div>
       </div>
@@ -48,98 +44,55 @@
     <div id="market-grid" class="grid-2"></div>
   </div>
 
+  <script src="assets/app.js"></script>
   <script>
     renderNavbar('marketplace');
     const state = getHubState();
-    const limiter = new window.CoreLayer.RateLimiter();
 
     function refreshWallet() {
       if (state.user) {
-        document.getElementById('dep-bal').textContent = '₹' + Number(state.user.deposit || 0);
-        document.getElementById('win-bal').textContent = '₹' + Number(state.user.win || 0);
+        document.getElementById('dep-bal').textContent = '₹' + state.user.deposit;
+        document.getElementById('win-bal').textContent = '₹' + state.user.win;
       }
     }
 
-    document.getElementById('add-dep-btn').addEventListener('click', () => {
-      const gate = limiter.allow('add-dep', 3, 5000);
-      if (!gate.ok) return window.PremiumUI?.toast?.(`Wait ${gate.retryAfterSec}s before adding again.`, 'error');
-      if (!state.user) return window.PremiumUI?.toast?.('Please Sign In first!', 'error');
-      const inp = document.getElementById('dep-input');
-      const v = Math.round(Number(inp.value) * 100) / 100;
-      if (!v || v <= 0 || v > 50000) return window.PremiumUI?.toast?.('Enter a valid amount (₹1 – ₹50,000).', 'error');
-      state.user.deposit = Math.round((Number(state.user.deposit || 0) + v) * 100) / 100;
+    function addDeposit() {
+      if (!state.user) return alert("Please Sign In first!");
+      const v = parseInt(document.getElementById('dep-input').value);
+      if (!v || v <= 0) return alert("Enter valid amount");
+      state.user.deposit += v;
       saveHubState(state);
-      inp.value = '';
       refreshWallet();
-      window.PremiumUI?.toast?.(`₹${v} added to Deposit Balance!`, 'success');
-    });
-
-    document.getElementById('withdraw-btn').addEventListener('click', () => {
-      const gate = limiter.allow('withdraw', 2, 10000);
-      if (!gate.ok) return window.PremiumUI?.toast?.(`Wait ${gate.retryAfterSec}s before requesting again.`, 'error');
-      if (!state.user) return window.PremiumUI?.toast?.('Please Sign In first!', 'error');
-      const inp = document.getElementById('win-input');
-      const v = Math.round(Number(inp.value) * 100) / 100;
-      const curWin = Number(state.user.win || 0);
-      if (!v || v < 20 || v > curWin) {
-        return window.PremiumUI?.toast?.('Enter at least ₹20 within your Winning Balance.', 'error');
-      }
-      state.user.win = Math.round((curWin - v) * 100) / 100;
-      saveHubState(state);
-      inp.value = '';
-      refreshWallet();
-      window.PremiumUI?.toast?.(`Withdrawal request for ₹${v} submitted to Admin!`, 'success');
-    });
-
-    function renderMarket() {
-      const grid = document.getElementById('market-grid');
-      grid.replaceChildren();
-      (state.marketplace || []).forEach(m => {
-        const card = document.createElement('div');
-        card.className = 'card';
-        const body = document.createElement('div');
-        body.className = 'card-body';
-
-        const head = document.createElement('div');
-        head.style.cssText = 'display:flex;justify-content:space-between;';
-        const game = document.createElement('span');
-        game.className = 'badge badge-blue';
-        game.textContent = m.game;
-        const st = document.createElement('span');
-        st.className = 'badge badge-green';
-        st.textContent = m.status;
-        head.append(game, st);
-
-        const title = document.createElement('h3');
-        title.style.margin = '8px 0 4px';
-        title.textContent = m.title;
-
-        const desc = document.createElement('p');
-        desc.style.cssText = 'font-size:0.83rem;color:var(--text-muted);margin-bottom:10px;';
-        desc.textContent = m.desc;
-
-        const foot = document.createElement('div');
-        foot.style.cssText = 'display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:10px;gap:8px;';
-        const price = document.createElement('strong');
-        price.style.cssText = 'font-size:1.1rem;color:var(--accent);';
-        price.textContent = '₹' + m.price;
-
-        const buyBtn = document.createElement('button');
-        buyBtn.type = 'button';
-        buyBtn.className = 'btn btn-primary btn-sm';
-        buyBtn.textContent = 'Request Escrow Buy';
-        buyBtn.onclick = () => {
-          window.PremiumUI?.toast?.('Escrow Ticket Created! Admin will verify credentials before releasing funds.', 'success');
-        };
-
-        foot.append(price, buyBtn);
-        body.append(head, title, desc, foot);
-        card.appendChild(body);
-        grid.appendChild(card);
-      });
+      alert(`₹${v} added to Deposit Balance!`);
     }
 
-    renderMarket();
+    function reqWithdraw() {
+      if (!state.user) return alert("Please Sign In first!");
+      const v = parseInt(document.getElementById('win-input').value);
+      if (!v || v <= 0 || v > state.user.win) return alert("Invalid or insufficient Winning Balance!");
+      state.user.win -= v;
+      saveHubState(state);
+      refreshWallet();
+      alert(`Withdrawal request for ₹${v} submitted to Admin!`);
+    }
+
+    document.getElementById('market-grid').innerHTML = state.marketplace.map(m => `
+      <div class="card">
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;">
+            <span class="badge badge-blue">${m.game}</span>
+            <span class="badge badge-green">${m.status}</span>
+          </div>
+          <h3 style="margin:8px 0 4px;">${m.title}</h3>
+          <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:10px;">${m.desc}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:10px;">
+            <strong style="font-size:1.1rem;color:var(--accent);">₹${m.price}</strong>
+            <button onclick="alert('Escrow Ticket Created! Admin will verify credentials before releasing funds.')" class="btn btn-primary btn-sm">Request Escrow Buy</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
     refreshWallet();
   </script>
 </body>
