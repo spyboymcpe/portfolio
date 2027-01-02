@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Tournaments</title></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Tournaments</title><link rel="stylesheet" href="styles_gaming.css?v=18"></head>
 <body>
 <header><img src="logo.jpg" alt="SpyBoy logo" onerror="this.outerHTML='<b>SB</b>'"><div><h1>SpyBoy Tournaments</h1>FF + MCPE | Tournaments, SMP & Store</div></header>
 <div id="ads" style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:12px;border-radius:16px"></div>
@@ -15,10 +15,15 @@
 <div id="sponsor"></div>
 <div id="creator"></div><div id="style"></div><div id="mods"></div><div id="clans"></div><div id="help"></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=12";
-import { paidWrite } from "./money.js?v=13";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=18";
+import { draft, mountProfile, notify, publicProfile, searchBox } from "./profile_ui.js?v=18";
+import { paidWrite, once, orderId, orderDone } from "./money.js?v=14";
 tabs([["matches","🎮 Arena"],["leaders","🏆 Leaders"],["wallet","💰 Wallet"],["sponsor","🤝 Sponsor"],["creator","🎬 Creator"],["style","🎁 Store & Shop"],["mods","🧩 Mods"],["clans","🛡️ Clans"],["help","⚖️ Dispute"]]);
-import("./extras.js?v=13");
+import("./extras.js?v=18");
+
+window.alert = text => notify(text);
+searchBox($("matches"), $("nav"), "Search matches and listings");
+const profileUi = mountProfile(document.querySelector("header"), $("me"));
 
 const col = (...p) => F.collection(db, ...p);
 const ref = (...p) => F.doc(db, ...p);
@@ -83,8 +88,8 @@ function play(id) {
 }
 
 function authForm() {
-  const tag = input("Gamertag (for Register only)"), email = input("Email", "email"), pass = input("New password (at least 6 characters)", "password"), role = pickRole();
-  tag.maxLength = 20;
+  const tag = input("Gamertag (for Register only)"), email = input("Email", "email"), pass = input("Password (6+ characters)", "password"), role = pickRole();
+  tag.maxLength = 20; email.autocomplete = "email"; pass.autocomplete = "current-password";
   return [
     el("h3", "Login / Register"), tag, email, pass,
     el("p", "Do not use your Gmail password. Create a new one for this site."), role,
@@ -97,7 +102,10 @@ function authForm() {
       } catch (e) { fail(e); }
     }),
     btn("Login", () => A.signInWithEmailAndPassword(auth, email.value.trim(), pass.value).catch(fail)),
-    btn("Forgot password?", () => A.sendPasswordResetEmail(auth, email.value.trim()).then(() => alert("Reset link sent to your email"), fail))
+    btn("Forgot password?", () => {
+      const sent = () => alert("If that email has an account, a reset link is on its way.");
+      return A.sendPasswordResetEmail(auth, email.value.trim()).then(sent, e => e.code === "auth/user-not-found" ? sent() : fail(e));
+    })
   ];
 }
 
@@ -153,6 +161,7 @@ const bell = btn("🔔 Turn on match notifications", async () => {
 
 function profile() {
   const box = $("me"); box.replaceChildren();
+  profileUi.update(user ? me : null);
   if (!user) return add(box, ...authForm(), bell);
   if (!me) {
     const tag = input("Enter your gamertag"), role = pickRole(); tag.maxLength = 20;
@@ -173,26 +182,29 @@ function profile() {
       alert("Saved");
     } catch (e) { fail(e); }
   }));
-  add(box, add(el("div", null, { className: "row" }), face(me), el("span", me.tag, { className: me.fx || "" }), badge(me.badge), badge(me.vip), el("b", `🏆 ₹${getWin(me)} | 💳 ₹${getDep(me)} | ⭐ ${me.points || 0}`)),
-    me.bio && el("p", me.bio), edit, bell, btn("Logout", () => A.signOut(auth)));
+  add(box, me.bio && el("p", me.bio), edit, bell, btn("Logout", () => A.signOut(auth)));
 }
 
 function renderIdMarket() {
-  const title = input("ID শিরোনাম (যেমন: FF Level 72 Evo Max ID)");
-  const game = input("গেম (Free Fire / Minecraft)");
-  const price = input("দাম (₹)", "number");
-  const details = input("ID বিবরণ ও যোগাযোগের তথ্য");
+  const title = input("ID title (e.g. FF Level 72 Evo Max ID)");
+  const game = input("Game (Free Fire / Minecraft)");
+  const price = input("Price (₹)", "number");
+  const details = input("ID description (no phone or email)");
+  const contact = input("Contact details (only the admin sees this)");
   const photo = el("input", null, { type: "file", accept: "image/*" });
 
+  const clearDraft = draft("sb_draft_id", [title, game, price]);
+
   const postCard = card(
-    el("h3", "🆔 নতুন গেমিং ID বিক্রি করুন (Escrow Protected)"),
-    el("p", "প্ল্যাটফর্ম এসক্রো ফি: সফল বিক্রিতে মাত্র ৪.৫% চার্জ প্রযোজ্য।"),
-    title, game, price, details, el("p", "ID স্ক্রিনশট:"), photo,
-    btn("লিস্টিং পোস্ট করুন", async () => {
-      if (!me) return alert("আগে লগইন করুন");
-      if (!title.value.trim() || Number(price.value) < 10) return alert("সঠিক টাইটেল ও দাম দিন");
+    el("h3", "🆔 Sell a gaming ID (escrow protected)"),
+    el("p", "Platform escrow fee: 4.5% on a successful sale."),
+    title, game, price, details, contact, el("p", "ID screenshot:"), photo,
+    btn("Post listing", async () => {
+      if (!me) return alert("Log in first");
+      if (!title.value.trim() || Number(price.value) < 10) return alert("Enter a title and a price of at least ₹10");
       try {
-        await F.addDoc(col("idMarket"), {
+        const listing = F.doc(col("idMarket")), batch = F.writeBatch(db);
+        batch.set(listing, {
           sellerUid: user.uid,
           sellerTag: me.tag,
           title: title.value.trim(),
@@ -204,30 +216,33 @@ function renderIdMarket() {
           boosted: false,
           createdAt: F.serverTimestamp()
         });
-        [title, game, price, details, photo].forEach(i => i.value = "");
-        alert("ID মার্কেটে পোস্ট হয়েছে!");
+        batch.set(ref("idMarket", listing.id, "private", "contact"), { contact: contact.value.trim() });
+        await batch.commit();
+        [title, game, price, details, contact, photo].forEach(i => i.value = "");
+        clearDraft();
+        alert("Your ID is listed.");
       } catch (e) { fail(e); }
     })
   );
 
   const items = idListings.map(item => card(
     item.boosted && badge("⚡ Featured ID"),
-    item.photo && el("img", null, { src: item.photo, alt: item.title }),
+    item.photo && el("img", null, { loading: "lazy", src: item.photo, alt: item.title }),
     el("h3", `${item.title} — ₹${item.price}`),
-    el("p", `🎮 ${item.game} | সেলার: ${item.sellerTag}`),
+    el("p", `🎮 ${item.game} | Seller: ${item.sellerTag}`),
     el("p", item.details),
     item.status === "available"
-      ? btn(`🛒 কিনুন (₹${item.price})`, async () => {
-          if (!me) return alert("আগে লগইন করুন");
-          if (item.sellerUid === user.uid) return alert("নিজের ID কিনতে পারবেন না");
-          if (!confirm(`₹${item.price} দিয়ে এই ID অর্ডার করবেন? টাকা অ্যাডমিন এসক্রোতে সুরক্ষিত থাকবে।`)) return;
+      ? btn(`🛒 Buy (₹${item.price})`, async () => {
+          if (!me) return alert("Log in first");
+          if (item.sellerUid === user.uid) return alert("You cannot buy your own ID");
+          if (!confirm(`Order this ID for ₹${item.price}? The admin holds the money in escrow.`)) return;
           try {
             await spendCash(user.uid, item.price, `ID Purchase: ${item.title}`, "idMarket", item.id,
               tx => tx.update(ref("idMarket", item.id), { status: "escrow_pending", buyerUid: user.uid, buyerTag: me.tag }));
-            alert("অর্ডার সফল! অ্যাডমিন ভেরিফিকেশন শেষে আপনার ইনবক্সে ID ডিটেইলস পাঠানো হবে।");
+            alert("Order placed. The ID details will reach your inbox after the admin checks it.");
           } catch (e) { fail(e); }
         })
-      : el("b", `স্ট্যাটাস: ${item.status === "sold" ? "✅ বিক্রি সম্পন্ন" : "⏳ এসক্রো ভেরিফিকেশন চলছে"}`)
+      : el("b", `Status: ${item.status === "sold" ? "✅ Sold" : "⏳ Escrow check in progress"}`)
   ));
 
   return [postCard, ...items];
@@ -261,14 +276,14 @@ function render() {
     return hubOk && subOk;
   });
 
-  $("matches").replaceChildren(hubBar(), ...smpSpotlight, chips(), ...shown.map(t => {
+  $("matches").replaceChildren(hubBar(), ...smpSpotlight, chips(), ...(shown.length ? [] : [Object.assign(card(el("p", "No matches here yet. Try another category.")), { className: "card empty" })]), ...shown.map(t => {
     const count = el("h3"), list = el("div"), status = el("p"), roomText = el("div"), room = add(el("div", null, { className: "room", hidden: true }), roomText, btn("📋 Copy", () => navigator.clipboard.writeText(roomText.textContent.replace("🔑 ", "")).then(() => alert("Copied"))));
     const fee = Number(t.entryFee) || 0;
     const join = btn(fee > 0 ? `⚔️ Join (₹${fee})` : "⚔️ Join match", async () => {
       if (!me) return alert("Log in and create a profile first");
       try {
         if (fee > 0) {
-          if (!confirm(`এই ম্যাচে এন্ট্রি ফি ₹${fee} (আগে Win Balance থেকে কাটা হবে)। জয়েন করবেন?`)) return;
+          if (!confirm(`Entry fee ₹${fee}, taken from your Win balance first. Join?`)) return;
         }
         const seat = ref("tournaments", t.id, "players", user.uid);
         const player = { tag: me.tag, paidFee: fee, joinedAt: F.serverTimestamp() };
@@ -277,7 +292,7 @@ function render() {
       } catch (e) { fail(e); }
     });
     join.className = "go"; join.hidden = true;
-    const box = card(t.photo && el("img", null, { src: t.photo, alt: t.name }), el("h2", t.name),
+    const box = card(t.photo && el("img", null, { loading: "lazy", src: t.photo, alt: t.name }), el("h2", t.name),
       el("p", `🎮 ${t.game}  📅 ${t.date}  ${fee > 0 ? "| 🎟️ Entry: ₹" + fee : "| 🆓 Free Entry"}`),
       el("p", `🏆 Prize: ${t.prize || 0} points ${t.cashPrize ? "+ ₹" + t.cashPrize + " Win Cash" : ""}`),
       t.sponsor && el("p", "🤝 Sponsored by " + t.sponsor), el("p", t.details), ytId(t.link) ? btn("▶ Watch live here", () => play(ytId(t.link))) : link("▶ Video / Live", t.link),
@@ -300,59 +315,62 @@ function render() {
 }
 
 function wallet() {
-  if (!me) return $("wallet").replaceChildren(card(el("p", "Wallet देखने के लिए login करो।")));
+  if (!me) return $("wallet").replaceChildren(card(el("p", "Tap the profile icon and log in to see your wallet.")));
   const existingLedger = $("wallet-ledger") || el("div", null, { id: "wallet-ledger" });
   const winBal = getWin(me);
   const depBal = getDep(me);
 
-  const wAmt = input("উইথড্র টাকা (₹) — শুধু Win Balance থেকে", "number");
-  const wUpi = input("আপনার UPI ID (যেমন: name@upi)");
-  const points = input("कितने points redeem करने हैं", "number"), upi = input("अपनी UPI ID");
+  const wAmt = input("Withdraw amount (₹), from Win balance only", "number");
+  const wUpi = input("Your UPI ID (e.g. name@upi)");
+  const points = input("Points to redeem", "number"), upi = input("Your UPI ID");
 
   $("wallet").replaceChildren(
     card(
-      el("h2", `💰 মোট ব্যালেন্স: ₹ ${Math.round((winBal + depBal) * 100) / 100}`),
-      row("🏆 Win Balance (Withdraw / Store যোগ্য)", `₹ ${winBal}`),
-      row("💳 Deposit Balance (Match / Store যোগ্য)", `₹ ${depBal}`),
+      el("h2", `💰 Total balance: ₹ ${Math.round((winBal + depBal) * 100) / 100}`),
+      row("🏆 Win Balance (Withdraw / Store)", `₹ ${winBal}`),
+      row("💳 Deposit Balance (Match / Store)", `₹ ${depBal}`),
       row("⭐ Tournament Points", `${me.points || 0} pts`),
       el("hr"),
-      el("h3", "💸 টাকা উত্তোলন (Money Withdraw)"),
-      el("p", "টুর্নামেন্ট জিতে পাওয়া Win Balance সরাসরি আপনার UPI-তে উইথড্র করুন (ন্যূনতম ₹20)।"),
+      el("h3", "💸 Withdraw money"),
+      el("p", "Withdraw your Win balance to your UPI (minimum ₹20)."),
       wAmt, wUpi,
-      btn("Withdraw Request পাঠান", async () => {
+      btn("Send withdraw request", () => once("withdraw", async () => {
         const amt = Number(wAmt.value);
-        if (!amt || amt < 20 || amt > winBal || !wUpi.value.includes("@")) return alert("সঠিক টাকা (ন্যূনতম ₹20 এবং Win Balance-এর মধ্যে) ও UPI ID দিন");
+        if (!amt || amt < 20 || amt > winBal || !wUpi.value.includes("@")) return alert("Enter an amount from ₹20 up to your Win balance, and your UPI ID");
         try {
-          const req = F.doc(col("withdrawals"));
+          const order = `withdraw:${user.uid}:${amt}:${wUpi.value.trim()}`;
+          const req = orderId(order, () => F.doc(col("withdrawals")));
           await paidWrite(F, db, user.uid, amt, "withdrawals", req.id,
             tx => tx.set(req, { uid: user.uid, tag: me.tag, amount: amt, upi: wUpi.value.trim(), status: "pending", createdAt: F.serverTimestamp() }));
+          orderDone(order);
           await F.addDoc(col("walletTx"), { uid: user.uid, type: "withdraw_request", points: 0, cash: -amt, note: "UPI: " + wUpi.value.trim(), status: "pending", createdAt: F.serverTimestamp() }).catch(() => {});
           wAmt.value = wUpi.value = "";
-          alert("উইথড্র রিকোয়েস্ট পাঠানো হয়েছে! অ্যাডমিন যাচাই করে পেমেন্ট পাঠিয়ে দেবেন।");
+          alert("Withdraw request sent. The admin will check it and pay you.");
         } catch (e) { fail(e); }
-      }),
+      })),
       ...withdrawMine.map(w => row(`Withdraw ₹${w.amount} (${w.upi})`, w.status))
     ),
     card(
       el("h3", "⭐ Points Redeem"),
-      el("p", "Points सिर्फ़ जीतने पर मिलते हैं। 18 से कम हो तो parents की UPI ID दो।"), points, upi,
-      btn("Redeem request भेजो", () => {
+      el("p", "Points are earned only by winning. If you are under 18, use a parent's UPI ID."), points, upi,
+      btn("Send redeem request", () => once("redeem", () => {
         const n = Number(points.value);
-        if (!Number.isInteger(n) || n < 1 || n > (me.points || 0) || !upi.value.includes("@")) return alert("Points या UPI ID गलत है");
-        F.addDoc(col("redeems"), { uid: user.uid, tag: me.tag, points: n, upi: upi.value.trim(), status: "pending" }).then(() => alert("Request भेज दी"), fail);
-      }),
+        if (!Number.isInteger(n) || n < 1 || n > (me.points || 0) || !upi.value.includes("@")) return alert("Check the points and UPI ID");
+        return F.addDoc(col("redeems"), { uid: user.uid, tag: me.tag, points: n, upi: upi.value.trim(), status: "pending" }).then(() => alert("Request sent"), fail);
+      })),
       ...mine.map(r => row(r.points + " points", r.status))
     ),
     existingLedger
   );
 }
 
-const fields = ["आपका नाम","YouTube channel का नाम","आपका email","Sponsor amount (₹)","किस तरह का tournament / promotion चाहिए"].map(p => input(p));
-add($("sponsor"), card(el("h2", "🤝 Tournament sponsor करो"), ...fields, btn("भेजो", () => {
+const fields = ["Your name","YouTube channel name","Your email","Sponsor amount (₹)","What tournament or promotion do you want?"].map(p => input(p));
+const clearSponsor = draft("sb_draft_sponsor", [fields[0], fields[1], fields[3], fields[4]]);
+add($("sponsor"), card(el("h2", "🤝 Sponsor a tournament"), ...fields, btn("Send", () => {
   if (!user) return login();
   const [name, channel, email, budget, message] = fields.map(f => f.value.trim());
-  if (!name || !channel || !email.includes("@")) return alert("नाम, channel और email भरो");
-  F.addDoc(col("sponsors"), { name, channel, email, budget, message }).then(() => { fields.forEach(f => f.value = ""); alert("मिल गया, email पर जवाब आएगा"); }, fail);
+  if (!name || !channel || !email.includes("@")) return alert("Enter name, channel and email");
+  F.addDoc(col("sponsors"), { name, channel, email, budget, message }).then(() => { fields.forEach(f => f.value = ""); clearSponsor(); alert("Received. We will reply by email."); }, fail);
 })));
 
 F.onSnapshot(F.query(col("tournaments"), F.orderBy("createdAt", "desc")), async s => {
@@ -368,7 +386,7 @@ F.onSnapshot(F.query(col("idMarket"), F.orderBy("createdAt", "desc")), s => {
   if (activeHub === "IDSELL") render();
 }, () => {});
 
-F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc"), F.limit(20)), s =>
+F.onSnapshot(F.query(col("profiles"), F.orderBy("points", "desc"), F.limit(20)), s =>
   $("leaders").replaceChildren(card(el("h2", "🏆 Leaderboard"), ...(s.empty ? [el("p", "No players yet.")] : s.docs.map((d, i) => {
     const p = d.data();
     return add(el("div", null, { className: "row" }), el("b", ["🥇","🥈","🥉"][i] || "#" + (i + 1)), face(p),
@@ -399,7 +417,12 @@ A.onAuthStateChanged(auth, u => {
   const update = () => { profile(); wallet(); studio(); render(); };
   update();
   if (!user) return;
-  offMe = F.onSnapshot(ref("users", user.uid), d => { me = d.data() || null; update(); }, fail);
+  let shared = "";
+  offMe = F.onSnapshot(ref("users", user.uid), d => {
+    me = d.data() || null; update();
+    const copy = me && publicProfile(me);
+    if (copy && JSON.stringify(copy) !== shared) { shared = JSON.stringify(copy); F.setDoc(ref("profiles", user.uid), copy).catch(() => { shared = ""; }); }
+  }, fail);
   offMine = F.onSnapshot(F.query(col("redeems"), F.where("uid", "==", user.uid)), s => { mine = s.docs.map(d => d.data()); wallet(); }, fail);
   offWithdraw = F.onSnapshot(F.query(col("withdrawals"), F.where("uid", "==", user.uid)), s => { withdrawMine = s.docs.map(d => d.data()); wallet(); }, () => {});
   offMail = F.onSnapshot(col("users", user.uid, "mail"), s => {

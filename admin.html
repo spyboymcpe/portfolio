@@ -1,20 +1,23 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Admin</title></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Admin</title><link rel="stylesheet" href="styles_gaming.css?v=18"></head>
 <body>
 <header><b>SB</b><h1>Admin panel</h1></header>
 <div id="start"></div>
 <div id="panel" hidden><div id="nav"></div>
 <div id="m"><div id="form" class="card"></div><div id="list"></div></div><div id="p"></div><div id="r"></div><div id="s"></div><div id="x"></div><div id="b"><div id="bform" class="card"></div><div id="blist"></div></div></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link, shrink } from "./app.js?v=12";
-import { settle } from "./money.js?v=13";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link, shrink } from "./app.js?v=18";
+import { idleAfter, notify, publicProfile } from "./profile_ui.js?v=18";
+import { settle } from "./money.js?v=14";
+window.alert = text => notify(text);
+idleAfter(15 * 60 * 1000, () => { if (auth.currentUser) A.signOut(auth); });
 tabs([["m","🎮 Matches"],["p","👥 Players"],["r","💰 Withdraw & Redeem"],["s","🤝 Sponsors"],["b","📢 Banners"],["x","➕ Store & Extras"]]);
 const col = (...p) => F.collection(db, ...p), ref = (...p) => F.doc(db, ...p);
 const card = (...kids) => add(el("div", null, { className: "card" }), ...kids);
 const line = (text, ...kids) => add(el("div", null, { className: "row" }), el("span", text), ...kids);
 const give = (uid, n) => F.updateDoc(ref("users", uid), { points: F.increment(n) }).catch(fail);
 
-const names = { mode: "Mode (1v1, 2v2, 4v4, SMP)", name: "Match name", game: "Game (Free Fire / Minecraft / SMP)", date: "Date and time", max: "Slots", entryFee: "Entry Fee (₹)", prize: "Winner prize (points)", cashPrize: "Winner Win Cash (₹)", sponsor: "Sponsor का नाम", link: "Video / live link (https://)", details: "Rules" };
+const names = { mode: "Mode (1v1, 2v2, 4v4, SMP)", name: "Match name", game: "Game (Free Fire / Minecraft / SMP)", date: "Date and time", max: "Slots", entryFee: "Entry Fee (₹)", prize: "Winner prize (points)", cashPrize: "Winner Win Cash (₹)", sponsor: "Sponsor name", link: "Video / live link (https://)", details: "Rules" };
 const f = Object.fromEntries(Object.entries(names).map(([k, v]) => [k, input(v, ["max","entryFee","prize","cashPrize"].includes(k) ? "number" : "text")]));
 const file = el("input", null, { type: "file", accept: "image/*" });
 add($("form"), el("h2", "New match"), ...Object.values(f), el("p", "📷 Match photo"), file, btn("➕ Add match", async () => {
@@ -27,10 +30,10 @@ add($("form"), el("h2", "New match"), ...Object.values(f), el("p", "📷 Match p
   } catch (e) { fail(e); }
 }));
 
-const bfile = el("input", null, { type: "file", accept: "image/*" }), burl = input("Banner का link (https://)");
-add($("bform"), el("h2", "नया banner"), el("p", "चौड़ी photo चुनो (3:1)"), bfile, burl, btn("➕ Banner add करो", async () => {
+const bfile = el("input", null, { type: "file", accept: "image/*" }), burl = input("Banner link (https://)");
+add($("bform"), el("h2", "New banner"), el("p", "Choose a wide photo (3:1)"), bfile, burl, btn("➕ Add banner", async () => {
   const url = burl.value.trim();
-  if (!bfile.files[0] || !url.startsWith("https://")) return alert("Photo चुनो और https:// वाला link डालो");
+  if (!bfile.files[0] || !url.startsWith("https://")) return alert("Choose a photo and enter an https:// link");
   try {
     const photo = await shrink(bfile.files[0], 800);
     await F.addDoc(col("banners"), { url, photo });
@@ -84,7 +87,14 @@ function start() {
     }));
   }, fail);
 
-  F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc")), s => $("p").replaceChildren(card(el("h2", "Players: " + s.size),
+  F.onSnapshot(F.query(col("users"), F.orderBy("points", "desc")), s => {
+    // Keep the public copy current when a player's record changes (prizes, tags, VIP).
+    s.docChanges().filter(c => c.type === "modified").forEach(c => F.setDoc(ref("profiles", c.doc.id), publicProfile(c.doc.data())).catch(fail));
+    $("p").replaceChildren(card(el("h2", "Players: " + s.size),
+    btn("Rebuild public leaderboard", async () => {
+      for (const d of s.docs) await F.setDoc(ref("profiles", d.id), publicProfile(d.data()));
+      alert("Leaderboard rebuilt for " + s.size + " players");
+    }),
     ...s.docs.map(d => {
       const u = d.data();
       const pick = el("select");
@@ -94,12 +104,12 @@ function start() {
       const win = Number(u.winBalance ?? u.cashBalance ?? 0);
       const dep = Number(u.depositBalance ?? 0);
       return add(line(`${u.tag}  ⭐ ${u.points || 0}  🏆 ₹${win}  💳 ₹${dep}  [${d.id}]`, pick, vipPick(d),
-        btn("✕ User", () => confirm("Delete this user?") && F.deleteDoc(d.ref).catch(fail)),
+        btn("✕ User", () => confirm("Delete this user?") && Promise.all([F.deleteDoc(d.ref), F.deleteDoc(ref("profiles", d.id))]).catch(fail)),
         btn("± Points", () => {
-          const n = Math.trunc(Number(prompt("कितने points? काटने के लिए -10 लिखो")));
+          const n = Math.trunc(Number(prompt("How many points? Use -10 to remove")));
           if (n) give(d.id, n);
         })), face(u));
-    }))), fail);
+    }))); }, fail);
 
   let wDocs = [], rDocs = [], vDocs = [], dDocs = [];
   const renderFin = () => {
@@ -119,15 +129,15 @@ function start() {
       card(el("h2", "🎟️ Pending Redeem Code Orders (Auto-Reveal)"), ...(vDocs.length ? vDocs.map(d => {
         const q = d.data(), open = !q.code;
         return line(`${q.tag}: ${q.title} (₹${q.price}) — ${q.code ? "✅ Code: " + q.code : "⏳ Pending"}`,
-          open && btn("🔑 কোড দিন (Send)", () => {
-            const code = prompt(`${q.tag}-এর জন্য ${q.title} রিডিম কোড লিখুন:`);
-            if (code && code.trim()) F.updateDoc(d.ref, { code: code.trim(), status: "completed" }).then(() => alert("কোড ইউজারের প্রোফাইলে রিভিল হয়েছে!"), fail);
+          open && btn("🔑 Send code", () => {
+            const code = prompt(`Redeem code for ${q.tag} (${q.title}):`);
+            if (code && code.trim()) F.updateDoc(d.ref, { code: code.trim(), status: "completed" }).then(() => alert("Code is now visible to the player."), fail);
           }));
-      }) : [el("p", "কোনো ভাউচার অর্ডার নেই।")])),
+      }) : [el("p", "No voucher orders.")])),
       card(el("h2", "💸 Money Withdraw Requests"), ...(wDocs.length ? wDocs.map(d => {
         const q = d.data(), open = q.status === "pending";
         return line(`${q.tag}: ₹${q.amount}, UPI: ${q.upi} (${q.status})`,
-          open && btn("✅ Paid", () => confirm("UPI-তে টাকা পাঠানো হয়েছে?") && settle(F, db, d.ref, w => w.status === "pending", tx => tx.update(d.ref, { status: "paid" })).catch(fail)),
+          open && btn("✅ Paid", () => confirm("Have you sent the money by UPI?") && settle(F, db, d.ref, w => w.status === "pending", tx => tx.update(d.ref, { status: "paid" })).catch(fail)),
           open && btn("❌ Reject & Refund", () => settle(F, db, d.ref, w => w.status === "pending", async tx => {
             const uRef = ref("users", q.uid);
             const uSnap = await tx.get(uRef);
@@ -137,13 +147,13 @@ function start() {
             tx.update(uRef, { winBalance: newWin, cashBalance: Math.round((newWin + curDep) * 100) / 100 });
             tx.update(d.ref, { status: "rejected" });
           }).catch(fail)));
-      }) : [el("p", "কোনো উইথড্র রিকোয়েস্ট নেই।")])),
+      }) : [el("p", "No withdraw requests.")])),
       card(el("h2", "⭐ Points Redeem Requests"), ...rDocs.map(d => {
         const q = d.data(), open = q.status === "pending";
         return line(`${q.tag}: ${q.points} points, UPI ${q.upi} (${q.status})`,
-          open && btn("✅ पैसा भेज दिया", () => confirm("UPI से भेज दिया?") && settle(F, db, d.ref, r => r.status === "pending", async tx => {
+          open && btn("✅ Money sent", () => confirm("Sent by UPI?") && settle(F, db, d.ref, r => r.status === "pending", async tx => {
             const u = await tx.get(ref("users", q.uid));
-            if (u.data().points < q.points) throw new Error("Points कम हैं");
+            if (u.data().points < q.points) throw new Error("Not enough points");
             tx.update(u.ref, { points: u.data().points - q.points });
             tx.update(d.ref, { status: "paid" });
           }).catch(fail)),
@@ -168,7 +178,7 @@ A.onAuthStateChanged(auth, u => {
   const ok = u?.email === "ytspyboy@gmail.com";
   $("panel").hidden = !ok;
   $("start").replaceChildren(...(ok ? [] : [btn("Admin Google login", login)]));
-  if (ok && !started) { started = true; start(); import("./admin-extras.js?v=13"); }
+  if (ok && !started) { started = true; start(); import("./admin-extras.js?v=18"); }
 });
 </script>
 </body></html>

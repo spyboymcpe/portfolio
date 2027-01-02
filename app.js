@@ -1,15 +1,20 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { busy, checkImage, errorText, notify } from "./profile_ui.js?v=18";
+import * as C from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 const app = initializeApp({ apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw", authDomain: "tournament-37ae2.firebaseapp.com", projectId: "tournament-37ae2", appId: "1:330551232132:web:5ba611aa159b4f7352a4d1" });
+// Bot protection. Paste the reCAPTCHA Enterprise SITE key (public, not a secret). Empty = off.
+const RECAPTCHA_SITE_KEY = "";
+if (RECAPTCHA_SITE_KEY) C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
 export const auth = A.getAuth(app), db = F.getFirestore(app);
 export { A, F };
 export const $ = id => document.getElementById(id);
 export function el(tag, text, props = {}) { const n = document.createElement(tag); if (text != null) n.textContent = text; return Object.assign(n, props); }
 export const add = (parent, ...kids) => { parent.append(...kids.filter(Boolean)); return parent; };
-export const btn = (text, onclick) => el("button", text, { onclick });
-export const input = (placeholder, type = "text") => el("input", null, { placeholder, type, maxLength: 300 });
-export const fail = e => alert("Error: " + (e.code || e.message));
+export const btn = (text, onclick) => el("button", text, { onclick: onclick && busy(onclick, fail) });
+export const input = (placeholder, type = "text") => el("input", null, { placeholder, ariaLabel: placeholder, type, maxLength: 300 });
+export const fail = e => notify(errorText(e), "error");
 export const login = () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(fail);
 export const link = (text, url) => /^https:\/\//.test(url || "") ? el("a", text, { href: url, target: "_blank", rel: "noopener" }) : null;
 export function tabs(names) {
@@ -18,8 +23,11 @@ export function tabs(names) {
     const b = btn(label, () => { names.forEach(([x]) => $(x).hidden = x !== id); [...$("nav").children].forEach(c => { c.classList.toggle("on", c === b); c.setAttribute("aria-selected", c === b); }); document.querySelector("dialog.mod[open]")?.close(); scrollTo({ top: 0 }); });
     b.setAttribute("role", "tab"); b.setAttribute("aria-selected", !i);
     if (!i) b.className = "on";
+    b.addEventListener("click", () => history.replaceState(null, "", "#" + id));
     $("nav").append(b);
   });
+  const wanted = names.findIndex(([id]) => "#" + id === location.hash);
+  if (wanted > 0) $("nav").children[wanted].click();
 }
 const css = el("style", `
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
@@ -91,9 +99,10 @@ input,textarea,select{background:#0b0820;color:#fff;border:1px solid #ffffff2b}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `);
 document.head.append(css);
-export const face = u => u?.photo ? el("img", null, { src: u.photo, className: "av " + (u.frame || ""), alt: "" }) : el("span", "👤");
+export const face = u => u?.photo ? el("img", null, { loading: "lazy", src: u.photo, className: "av " + (u.frame || ""), alt: "" }) : el("span", "👤");
 export const badge = text => text ? el("span", text, { className: "tag" }) : null;
 export async function shrink(file, max) {
+  checkImage(file);
   const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
   const c = el("canvas", null, { width: img.width * k, height: img.height * k });
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);

@@ -1,80 +1,246 @@
 rules_version = '2';
+// Players can spend their own balance, never add to it. Only the admin adds money.
+// Anything not listed here is refused.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
-    }
+    function isSignedIn() { return request.auth != null; }
     function isAdmin() {
-      return isSignedIn() && request.auth.token.email == "ytspyboy@gmail.com";
+      return isSignedIn()
+        && request.auth.token.email == "ytspyboy@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+    function isMe(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    function winOf(d) { return d.get('winBalance', d.get('cashBalance', 0)); }
+    function depOf(d) { return d.get('depositBalance', 0); }
+    function same(a, b) { return math.abs(a - b) < 0.001; }
+    function userPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+
+    // Used on the record being paid for: this same write must take exactly `amount`
+    // from my balance and point lastOp at this record.
+    function paid(col, id, amount) {
+      let before = get(userPath()).data;
+      let after = getAfter(userPath()).data;
+      return amount > 0
+        && same(winOf(before) + depOf(before) - winOf(after) - depOf(after), amount)
+        && after.lastOp.col == col && after.lastOp.id == id;
+    }
+
+    function catalogPrice(id) {
+      let n = int(id.split('-')[1]);
+      return n % 2 == 0 ? 25 + (n % 75) : 40 + (n % 120);
+    }
+    function itemPrice(id) {
+      return id in ['gold', 'rainbow', 'neon', 'fire']
+        ? {'gold': 50, 'rainbow': 100, 'neon': 30, 'fire': 60}[id]
+        : (id.matches('cos-[1-9][0-9]{0,3}') && int(id.split('-')[1]) <= 3050
+            ? catalogPrice(id)
+            : get(/databases/$(database)/documents/shopItems/$(id)).data.price);
+    }
+    function voucherPrice(id) {
+      return id in ['gp-10', 'gp-20', 'gp-50', 'gp-100']
+        ? {'gp-10': 11, 'gp-20': 22, 'gp-50': 53, 'gp-100': 105}[id]
+        : get(/databases/$(database)/documents/voucherPacks/$(id)).data.price;
     }
 
     match /users/{uid} {
-      allow read: if true;
-      allow create: if isSignedIn() && request.auth.uid == uid;
-      allow update: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      // Balances are private. Other players only see /profiles.
+      allow read: if isAdmin() || isMe(uid);
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['tag','points','winBalance','depositBalance','cashBalance','role'])
+        && request.resource.data.tag is string
+        && request.resource.data.tag.size() >= 3 && request.resource.data.tag.size() <= 20
+        && request.resource.data.points == 0 && request.resource.data.winBalance == 0
+        && request.resource.data.depositBalance == 0 && request.resource.data.cashBalance == 0
+        && request.resource.data.role in ['player', 'creator'];
+      allow update: if isAdmin() || (isMe(uid) && (profileEdit() || pointsPurchase() || spend()));
       allow delete: if isAdmin();
 
+      function profileEdit() {
+        let d = request.resource.data;
+        return changed().hasOnly(['bio','photo','banner','role','matches','wins','kills','clan','fx','fxId','frame','frameId'])
+          && (!changed().hasAny(['role']) || d.role in ['player', 'creator'])
+          && (!changed().hasAny(['fxId']) || d.fxId in resource.data.get('owned', []))
+          && (!changed().hasAny(['frameId']) || d.frameId in resource.data.get('owned', []));
+      }
+      function pointsPurchase() {
+        let d = request.resource.data;
+        let owned = resource.data.get('owned', []);
+        return changed().hasOnly(['points','owned','last'])
+          && d.last is string && !(d.last in owned)
+          && d.owned == owned.concat([d.last])
+          && d.points == resource.data.points - itemPrice(d.last)
+          && d.points >= 0;
+      }
+      function spend() {
+        let d = request.resource.data;
+        let spent = winOf(resource.data) + depOf(resource.data) - winOf(d) - depOf(d);
+        return changed().hasOnly(['winBalance','depositBalance','cashBalance','lastOp'])
+          && spent > 0
+          && winOf(d) >= 0 && depOf(d) >= 0
+          && winOf(d) <= winOf(resource.data) && depOf(d) <= depOf(resource.data)
+          && same(d.cashBalance, winOf(d) + depOf(d))
+          && (same(depOf(d), depOf(resource.data)) || same(winOf(d), 0))
+          && spendTarget(d.lastOp.col, d.lastOp.id, spent);
+      }
+      // The record must be new (or newly bought) in this same write and cost what was taken.
+      function spendTarget(col, id, spent) {
+        return col == 'withdrawals' ? withdrawalOk(id, spent)
+          : col == 'voucherOrders' ? voucherOk(id, spent)
+          : col == 'idMarket' ? listingOk(id, spent)
+          : col == 'tournaments' && joinOk(id, spent);
+      }
+      function withdrawalOk(id, spent) {
+        let p = /databases/$(database)/documents/withdrawals/$(id);
+        return !exists(p) && getAfter(p).data.uid == uid && same(getAfter(p).data.amount, spent)
+          && same(depOf(request.resource.data), depOf(resource.data));
+      }
+      function voucherOk(id, spent) {
+        let p = /databases/$(database)/documents/voucherOrders/$(id);
+        return !exists(p) && getAfter(p).data.uid == uid && same(getAfter(p).data.price, spent);
+      }
+      function listingOk(id, spent) {
+        let p = /databases/$(database)/documents/idMarket/$(id);
+        return get(p).data.status == 'available' && getAfter(p).data.status == 'escrow_pending'
+          && getAfter(p).data.buyerUid == uid && same(get(p).data.price, spent);
+      }
+      function joinOk(id, spent) {
+        let p = /databases/$(database)/documents/tournaments/$(id)/players/$(uid);
+        return !exists(p) && existsAfter(p)
+          && same(get(/databases/$(database)/documents/tournaments/$(id)).data.entryFee, spent);
+      }
+
       match /mail/{mid} {
-        allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+        allow read: if isAdmin() || isMe(uid);
         allow write: if isAdmin();
+      }
+    }
+
+    // Public copy for the leaderboard and clans. A player's copy must match the real profile.
+    match /profiles/{uid} {
+      allow read: if true;
+      allow write: if isAdmin() || (isMe(uid) && matchesUser());
+      function matchesUser() {
+        let shown = ['tag','points','bio','photo','badge','vip','fx','frame','clan'];
+        return request.resource.data.keys().hasOnly(shown)
+          && !request.resource.data.diff(getAfter(userPath()).data).affectedKeys().hasAny(shown);
       }
     }
 
     match /tournaments/{tid} {
       allow read: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.owner == request.auth.uid);
+      allow create: if isAdmin() || (isSignedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.approved == false
+        && request.resource.data.prize == 0 && request.resource.data.cashPrize == 0
+        && request.resource.data.winner == ''
+        && request.resource.data.entryFee >= 0);
+      allow update: if isAdmin() || (isSignedIn() && resource.data.owner == request.auth.uid
+        && changed().hasOnly(['name','game','date','max','link','details','photo','open']));
+      // A match with an entry fee may hold players' money, so only the admin removes it.
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.owner == request.auth.uid
+        && resource.data.get('entryFee', 0) == 0);
 
       match /players/{pid} {
         allow read: if true;
-        allow create, update: if isSignedIn() && request.auth.uid == pid;
-        allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == pid);
+        allow create: if isMe(pid) && joinAllowed();
+        allow delete: if isAdmin() || isMe(pid);
+
+        function joinAllowed() {
+          let t = get(/databases/$(database)/documents/tournaments/$(tid)).data;
+          let fee = t.get('entryFee', 0);
+          let d = request.resource.data;
+          return d.keys().hasOnly(['tag','paidFee','joinedAt'])
+            && t.open == true && t.get('approved', true) != false
+            && d.tag == get(userPath()).data.tag
+            && d.paidFee == fee
+            && (fee == 0 || paid('tournaments', tid, fee));
+        }
       }
 
       match /private/{docId} {
         allow read: if isAdmin()
-                    || (isSignedIn() && get(/databases/$(database)/documents/tournaments/$(tid)).data.owner == request.auth.uid)
-                    || (isSignedIn() && exists(/databases/$(database)/documents/tournaments/$(tid)/players/$(request.auth.uid)));
-        allow write: if isAdmin() || (isSignedIn() && get(/databases/$(database)/documents/tournaments/$(tid)).data.owner == request.auth.uid);
+          || (isSignedIn() && get(/databases/$(database)/documents/tournaments/$(tid)).data.owner == request.auth.uid)
+          || (isSignedIn() && exists(/databases/$(database)/documents/tournaments/$(tid)/players/$(request.auth.uid)));
+        allow write: if isAdmin()
+          || (isSignedIn() && get(/databases/$(database)/documents/tournaments/$(tid)).data.owner == request.auth.uid);
       }
     }
 
-    match /banners/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
+    match /withdrawals/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount >= 20
+        && paid('withdrawals', id, request.resource.data.amount);
+      allow update, delete: if isAdmin();
     }
 
-    match /notices/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
+    match /voucherOrders/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending' && request.resource.data.code == ''
+        && request.resource.data.price == voucherPrice(request.resource.data.packId)
+        && paid('voucherOrders', id, request.resource.data.price);
+      allow update, delete: if isAdmin();
     }
 
-    match /packs/{id} {
+    match /idMarket/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if isSignedIn() && request.resource.data.sellerUid == request.auth.uid
+        && request.resource.data.status == 'available' && request.resource.data.boosted == false
+        && request.resource.data.price >= 10;
+      allow update: if isAdmin() || (isSignedIn()
+        && resource.data.status == 'available' && resource.data.sellerUid != request.auth.uid
+        && changed().hasOnly(['status','buyerUid','buyerTag'])
+        && request.resource.data.status == 'escrow_pending'
+        && request.resource.data.buyerUid == request.auth.uid
+        && paid('idMarket', id, resource.data.price));
+      allow delete: if isAdmin();
+
+      // Seller contact details: only the seller and the admin.
+      match /private/{docId} {
+        allow read: if isAdmin() || (isSignedIn()
+          && get(/databases/$(database)/documents/idMarket/$(id)).data.sellerUid == request.auth.uid);
+        allow write: if isAdmin() || (isSignedIn()
+          && getAfter(/databases/$(database)/documents/idMarket/$(id)).data.sellerUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['contact'])
+          && request.resource.data.contact is string && request.resource.data.contact.size() <= 300);
+      }
     }
 
-    match /shopItems/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
+    // A player asks; the admin checks the payment and adds the balance.
+    // The id is the payment reference, so the same payment cannot be sent twice.
+    match /depositRequests/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','tag','amount','ref','status','createdAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 1 && request.resource.data.amount <= 100000
+        && request.resource.data.ref is string
+        && request.resource.data.ref == id
+        && id.matches('[A-Z0-9]{6,40}');
+      allow update, delete: if isAdmin();
     }
 
-    match /communityListings/{id} {
-      allow read: if true;
-      allow create: if isSignedIn() && request.resource.data.authorUid == request.auth.uid;
-      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+    // History shown to the player. Not proof of payment.
+    match /walletTx/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin() || (isSignedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.type in ['spend','withdraw_request','voucher_buy','shop_buy']
+        && request.resource.data.cash <= 0 && request.resource.data.points <= 0);
+      allow update, delete: if isAdmin();
     }
 
-    match /vault/{id} {
-      allow read: if isAdmin() || (isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vip != null
-                  && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vip != "");
-      allow write: if isAdmin();
-    }
-
-    match /guilds/{id} {
-      allow read: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.owner == request.auth.uid);
+    match /redeems/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.points is int && request.resource.data.points > 0
+        && request.resource.data.points <= get(userPath()).data.points;
+      allow update, delete: if isAdmin();
     }
 
     match /disputes/{id} {
@@ -87,5 +253,28 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
       allow create: if isSignedIn();
     }
+
+    match /guilds/{id} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.owner == request.auth.uid;
+      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.owner == request.auth.uid);
+    }
+
+    match /communityListings/{id} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.authorUid == request.auth.uid;
+      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+    }
+
+    match /vault/{id} {
+      allow read: if isAdmin() || (isSignedIn() && get(userPath()).data.get('vip', '') != '');
+      allow write: if isAdmin();
+    }
+
+    match /banners/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /notices/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /packs/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /shopItems/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /voucherPacks/{id} { allow read: if true; allow write: if isAdmin(); }
   }
 }

@@ -1,5 +1,5 @@
-import { auth, db, F, A, $, el, add, btn, input, fail, link, shrink, buildCosmeticsCatalog, DEFAULT_MODS } from "./app.js?v=12";
-import { paidWrite } from "./money.js?v=13";
+import { auth, db, F, A, $, el, add, btn, input, fail, link, shrink, buildCosmeticsCatalog, DEFAULT_MODS } from "./app.js?v=18";
+import { paidWrite, once, orderId, orderDone } from "./money.js?v=14";
 const NORMALIZED_DEFAULT_MODS = DEFAULT_MODS.map(m => ({
   id: m.id,
   name: m.name,
@@ -22,7 +22,7 @@ const BASE_ITEMS = {
 const COSMETICS = buildCosmeticsCatalog(3050);
 let user = null, me = null, users = [], guilds = [], packs = [], vault = [], tickets = [], shopDocs = [], voucherPacks = [], myVouchers = [], myDeposits = [], txList = [], offs = [], tried = {}, shopPage = 0, shopQuery = "", shopTier = "ALL", shopTimer, modQ = "", modCat = "All";
 const mine = data => F.updateDoc(ref("users", user.uid), data).catch(fail);
-const need = () => card(el("p", "Log in on the Arena page and create a profile first."));
+const need = () => card(el("p", "Tap the profile icon, log in and create a profile first."));
 
 function logTx(type, points, cash, note) {
   if (!user) return;
@@ -33,7 +33,8 @@ async function buyVoucherWithWinFirst(pack) {
   const price = Number(pack.price) || 0;
   if (!user || !me) return alert("Log in first");
   try {
-    const order = F.doc(col("voucherOrders"));
+    const key = `voucher:${user.uid}:${pack.id}`;
+    const order = orderId(key, () => F.doc(col("voucherOrders")));
     await paidWrite(F, db, user.uid, price, "voucherOrders", order.id, tx => tx.set(order, {
       uid: user.uid,
       tag: me.tag,
@@ -45,8 +46,9 @@ async function buyVoucherWithWinFirst(pack) {
       status: "pending",
       createdAt: F.serverTimestamp()
     }));
+    orderDone(key);
     logTx("voucher_buy", 0, -price, `Voucher: ${pack.title}`);
-    alert("ভাউচার অর্ডার সফল হয়েছে! নিচে 'আপনার কেনা রিডিম কোড' সেকশনে অ্যাডমিন কোড দেওয়ার সাথে সাথে স্বয়ংক্রিয়ভাবে ভেসে উঠবে।");
+    alert("Voucher ordered. The code appears under 'Your redeem codes' when the admin adds it.");
   } catch (e) { fail(e); }
 }
 
@@ -97,20 +99,20 @@ function style() {
   $("style").replaceChildren(
     card(
       el("h3", "🎁 Play Store & Gift Card Redeem Store"),
-      el("p", `উইন ব্যালেন্স: ₹${winBal} | ডিপোজিট ব্যালেন্স: ₹${depBal} (প্রথমে Win Balance থেকে কাটবে)`),
+      el("p", `Win balance: ₹${winBal} | Deposit balance: ₹${depBal} (Win balance is used first)`),
       ...storeList.map(v => add(el("div", null, { className: "row" }),
         el("span", `🎟️ ${v.title} — ₹${v.price}`),
-        btn(`কিনুন ₹${v.price}`, () => buyVoucherWithWinFirst(v))
+        btn(`Buy ₹${v.price}`, () => once("voucher:" + v.id, () => buyVoucherWithWinFirst(v)))
       )),
-      el("h4", "📦 আপনার কেনা রিডিম কোড (Auto-Reveal)"),
+      el("h4", "📦 Your redeem codes"),
       ...(myVouchers.length ? myVouchers.map(o => add(el("div", null, { className: "voucher-box" }),
         el("b", `▶ ${o.brand || "Google Play"} — ${o.title} (₹${o.price})`),
         o.code
           ? add(el("div", null, { className: "row" }),
-              el("b", `🔑 কোড: ${o.code}`, { style: "color:#00e5c0;font-size:1.1rem" }),
-              btn("📋 Copy", () => navigator.clipboard.writeText(o.code).then(() => alert("রিডিম কোড কপি হয়েছে!"))))
-          : el("p", "⏳ Pending Admin Code... (অ্যাডমিন কোড বসালেই এখানে স্বয়ংক্রিয়ভাবে দেখাবে)", { style: "color:#ffd23f;margin:4px 0 0" })
-      )) : [el("p", "এখনো কোনো ভাউচার কেনা হয়নি।")])
+              el("b", `🔑 Code: ${o.code}`, { style: "color:#00e5c0;font-size:1.1rem" }),
+              btn("📋 Copy", () => navigator.clipboard.writeText(o.code).then(() => alert("Redeem code copied"))))
+          : el("p", "⏳ Waiting for the admin to add the code", { style: "color:#ffd23f;margin:4px 0 0" })
+      )) : [el("p", "No vouchers bought yet.")])
     ),
     card(
       me.banner && el("img", null, { src: me.banner, alt: "" }),
@@ -138,7 +140,7 @@ function style() {
           btn(me[item.slot + "Id"] === id ? "✓ Equipped" : own ? "Equip" : "Buy", () => {
             tried = {};
             if (own) return mine({ [item.slot]: equipCls, [item.slot + "Id"]: id });
-            if ((me.points || 0) < item.price) return alert("Points কম আছে");
+            if ((me.points || 0) < item.price) return alert("Not enough points");
             mine({ points: (me.points || 0) - item.price, owned: [...(me.owned || []), id], last: id });
             logTx("shop_buy", -item.price, 0, item.name);
           })
@@ -259,17 +261,21 @@ function moneyLedger() {
   const refCode = input("UPI / UTR Ref ID");
   const depBal = Number(me.depositBalance ?? 0);
   $("wallet-ledger").replaceChildren(card(
-    el("h3", `💳 Deposit Balance যোগ করুন (বর্তমান Deposit: ₹${depBal})`),
+    el("h3", `💳 Add deposit balance (current: ₹${depBal})`),
     amt,
     refCode,
-    btn("Send deposit for checking", () => {
-      const cash = Number(amt.value), utr = refCode.value.trim();
+    btn("Send deposit for checking", () => once("deposit", () => {
+      const cash = Number(amt.value), utr = refCode.value.trim().toUpperCase();
       if (!(cash >= 1 && cash <= 100000)) return alert("Enter an amount from 1 to 100000");
-      if (utr.length < 6 || utr.length > 40) return alert("Enter the UPI / UTR reference of your payment");
-      F.addDoc(col("depositRequests"), { uid: user.uid, tag: me.tag, amount: cash, ref: utr, status: "pending", createdAt: F.serverTimestamp() })
-        .then(() => alert("Sent. Your balance is added after the admin checks the payment."), fail);
-      amt.value = refCode.value = "";
-    }),
+      if (!/^[A-Z0-9]{6,40}$/.test(utr)) return alert("Enter the UPI / UTR reference: letters and numbers only");
+      // The reference is the record id, so one payment can be sent only once.
+      const sent = F.setDoc(ref("depositRequests", utr), { uid: user.uid, tag: me.tag, amount: cash, ref: utr, status: "pending", createdAt: F.serverTimestamp() })
+        .then(() => {
+          amt.value = refCode.value = "";
+          alert("Sent. Your balance is added after the admin checks the payment.");
+        }, e => e.code === "permission-denied" ? alert("Refused. This reference may already have been sent.") : fail(e));
+      return sent;
+    })),
     ...myDeposits.map(d => add(el("div", null, { className: "row" }), el("span", `Deposit ₹${d.amount} (${d.ref})`), el("b", d.status))),
     el("h4", "📜 Wallet Transaction History"),
     ...txList.map(t => add(el("div", null, { className: "row" }), el("span", `${t.type} — ${t.note || ""}`), el("b", `⭐ ${t.points || 0} | ₹ ${t.cash || 0}`)))
@@ -279,7 +285,7 @@ function moneyLedger() {
 const all = () => { style(); mods(); clans(); help(); moneyLedger(); };
 const list = (q, set, onErr = () => {}) => F.onSnapshot(q, s => { set(s.docs.map(d => ({ id: d.id, ...d.data() }))); all(); }, onErr);
 
-list(col("users"), v => users = v);
+list(col("profiles"), v => users = v);
 list(col("guilds"), v => guilds = v);
 list(col("packs"), v => packs = v);
 list(col("shopItems"), v => shopDocs = v);

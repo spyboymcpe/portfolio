@@ -31,3 +31,16 @@ export function settle(F, db, ref, isOpen, apply) {
     await apply(tx, snap.data());
   });
 }
+
+// A second tap while the first is still working joins it instead of sending again.
+const running = new Map();
+export function once(key, fn) {
+  if (!running.has(key)) running.set(key, Promise.resolve().then(fn).finally(() => running.delete(key)));
+  return running.get(key);
+}
+
+// The same order keeps the same record id until it succeeds, so a retry after a lost
+// reply is refused by the rules instead of charging again.
+const ids = new Map();
+export const orderId = (key, make) => ids.get(key) ?? ids.set(key, make()).get(key);
+export const orderDone = key => ids.delete(key);
