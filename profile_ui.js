@@ -14,7 +14,8 @@ export const busy = (action, onError) => function (e) {
   const r = action.call(this, e);
   if (!r?.then) return r;
   this.disabled = true;
-  return r.catch(onError).finally(() => { this.disabled = false; });
+  this.setAttribute?.("aria-busy", "true");
+  return r.catch(onError).finally(() => { this.disabled = false; this.removeAttribute?.("aria-busy"); });
 };
 
 // Only photos, and not huge ones, are accepted for upload.
@@ -151,6 +152,7 @@ export function mountProfile(header, body) {
 }
 
 if (typeof window !== "undefined") {
+  window.addEventListener("unhandledrejection", e => notify(errorText(e.reason), "error"));
   window.addEventListener("offline", () => notify("You are offline. Changes may not be saved.", "error"));
   window.addEventListener("online", () => notify("You are back online."));
 }

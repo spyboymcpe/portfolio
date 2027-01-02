@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { busy, checkImage, errorText, notify } from "./profile_ui.js?v=18";
+import { busy, checkImage, errorText, notify } from "./profile_ui.js?v=19";
 import * as C from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 const app = initializeApp({ apiKey: "AIzaSyCglQVgvqo_YZ35hIGmEvK1cVxHrY9tCOw", authDomain: "tournament-37ae2.firebaseapp.com", projectId: "tournament-37ae2", appId: "1:330551232132:web:5ba611aa159b4f7352a4d1" });
 // Bot protection. Paste the reCAPTCHA Enterprise SITE key (public, not a secret). Empty = off.

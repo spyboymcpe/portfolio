@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Tournaments</title><link rel="stylesheet" href="styles_gaming.css?v=18"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Tournaments</title><link rel="stylesheet" href="styles_gaming.css?v=19"></head>
 <body>
 <header><img src="logo.jpg" alt="SpyBoy logo" onerror="this.outerHTML='<b>SB</b>'"><div><h1>SpyBoy Tournaments</h1>FF + MCPE | Tournaments, SMP & Store</div></header>
 <div id="ads" style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:12px;border-radius:16px"></div>
@@ -9,17 +9,17 @@
 <div id="player"></div>
 <div id="me" class="card"></div>
 <div id="nav"></div>
-<main id="matches">Loading...</main>
-<div id="leaders"></div>
+<main id="matches"><div class="pui-skeleton" role="status" aria-label="Loading"></div><div class="pui-skeleton" role="status" aria-label="Loading"></div></main>
+<div id="leaders"><div class="pui-skeleton" role="status" aria-label="Loading"></div><div class="pui-skeleton" role="status" aria-label="Loading"></div></div>
 <div id="wallet"><div id="wallet-ledger"></div></div>
 <div id="sponsor"></div>
 <div id="creator"></div><div id="style"></div><div id="mods"></div><div id="clans"></div><div id="help"></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=18";
-import { draft, mountProfile, notify, publicProfile, searchBox } from "./profile_ui.js?v=18";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, link, tabs, face, badge, shrink } from "./app.js?v=19";
+import { draft, mountProfile, notify, publicProfile, searchBox } from "./profile_ui.js?v=19";
 import { paidWrite, once, orderId, orderDone } from "./money.js?v=14";
 tabs([["matches","🎮 Arena"],["leaders","🏆 Leaders"],["wallet","💰 Wallet"],["sponsor","🤝 Sponsor"],["creator","🎬 Creator"],["style","🎁 Store & Shop"],["mods","🧩 Mods"],["clans","🛡️ Clans"],["help","⚖️ Dispute"]]);
-import("./extras.js?v=18");
+import("./extras.js?v=19");
 
 window.alert = text => notify(text);
 searchBox($("matches"), $("nav"), "Search matches and listings");

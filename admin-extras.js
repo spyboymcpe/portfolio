@@ -1,5 +1,5 @@
-import { db, F, $, el, add, btn, input, fail, shrink, seedDefaultMods, DEFAULT_MODS } from "./app.js?v=18";
-import { publicProfile } from "./profile_ui.js?v=18";
+import { db, F, $, el, add, btn, input, fail, shrink, seedDefaultMods, DEFAULT_MODS } from "./app.js?v=19";
+import { publicProfile } from "./profile_ui.js?v=19";
 import { settle, once } from "./money.js?v=14";
 const col = n => F.collection(db, n);
 const card = (...k) => add(el("div", null, { className: "card" }), ...k);

@@ -1,4 +1,4 @@
-import { auth, db, F, A, $, el, add, btn, input, fail, link, shrink, buildCosmeticsCatalog, DEFAULT_MODS } from "./app.js?v=18";
+import { auth, db, F, A, $, el, add, btn, input, fail, link, shrink, buildCosmeticsCatalog, DEFAULT_MODS } from "./app.js?v=19";
 import { paidWrite, once, orderId, orderDone } from "./money.js?v=14";
 const NORMALIZED_DEFAULT_MODS = DEFAULT_MODS.map(m => ({
   id: m.id,

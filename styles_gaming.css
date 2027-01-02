@@ -39,3 +39,16 @@ html .cat-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 html .cat-grid button { min-width: 0; white-space: normal; }
 
 .pui-search { box-sizing: border-box; width: 100%; margin: 10px 0 0; }
+
+.pui-skeleton { height: 130px; margin: 14px 0; border-radius: 16px; background: linear-gradient(100deg, #1b1440 40%, #2c2168 50%, #1b1440 60%) 0 0 / 200% 100%; animation: pui-shine 1.2s linear infinite; }
+@keyframes pui-shine { to { background-position-x: -200%; } }
+
+html button[aria-busy="true"]::before { content: ""; display: inline-block; width: 1em; height: 1em; margin-right: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: pui-spin .7s linear infinite; }
+@keyframes pui-spin { to { transform: rotate(360deg); } }
+
+.pui-profile-modal-backdrop[open] .pui-profile-panel { animation: pui-up .22s ease-out; }
+main:not([hidden]), #leaders:not([hidden]), #wallet:not([hidden]) { animation: pui-fade .18s ease-out; }
+@keyframes pui-up { from { transform: translateY(24px); opacity: 0; } }
+@keyframes pui-fade { from { opacity: 0; } }
+/* People who ask their phone for less motion get none. */
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }

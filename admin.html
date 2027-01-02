@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Admin</title><link rel="stylesheet" href="styles_gaming.css?v=18"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpyBoy Admin</title><link rel="stylesheet" href="styles_gaming.css?v=19"></head>
 <body>
 <header><b>SB</b><h1>Admin panel</h1></header>
 <div id="start"></div>
 <div id="panel" hidden><div id="nav"></div>
 <div id="m"><div id="form" class="card"></div><div id="list"></div></div><div id="p"></div><div id="r"></div><div id="s"></div><div id="x"></div><div id="b"><div id="bform" class="card"></div><div id="blist"></div></div></div>
 <script type="module">
-import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link, shrink } from "./app.js?v=18";
-import { idleAfter, notify, publicProfile } from "./profile_ui.js?v=18";
+import { auth, db, A, F, $, el, add, btn, input, fail, login, tabs, face, link, shrink } from "./app.js?v=19";
+import { idleAfter, notify, publicProfile } from "./profile_ui.js?v=19";
 import { settle } from "./money.js?v=14";
 window.alert = text => notify(text);
 idleAfter(15 * 60 * 1000, () => { if (auth.currentUser) A.signOut(auth); });
@@ -178,7 +178,7 @@ A.onAuthStateChanged(auth, u => {
   const ok = u?.email === "ytspyboy@gmail.com";
   $("panel").hidden = !ok;
   $("start").replaceChildren(...(ok ? [] : [btn("Admin Google login", login)]));
-  if (ok && !started) { started = true; start(); import("./admin-extras.js?v=18"); }
+  if (ok && !started) { started = true; start(); import("./admin-extras.js?v=19"); }
 });
 </script>
 </body></html>
